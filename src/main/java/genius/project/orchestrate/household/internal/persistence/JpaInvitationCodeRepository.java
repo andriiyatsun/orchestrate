@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -64,5 +65,11 @@ public class JpaInvitationCodeRepository implements InvitationCodeRepository {
     @Transactional
     public void deleteByHouseholdId(UUID householdId) {
         codeRepository.deleteByHouseholdId(householdId);
+    }
+
+    @Override
+    @Transactional
+    public int deleteExpiredBefore(Instant cutoff) {
+        return codeRepository.deleteExpiredBefore(cutoff);
     }
 }

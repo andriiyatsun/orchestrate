@@ -3,6 +3,7 @@ package genius.project.orchestrate.household.internal;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,5 +40,12 @@ public class InMemoryInvitationCodeRepository implements InvitationCodeRepositor
     @Override
     public void deleteByHouseholdId(UUID householdId) {
         byHousehold.remove(householdId);
+    }
+
+    @Override
+    public int deleteExpiredBefore(Instant cutoff) {
+        int before = byHousehold.size();
+        byHousehold.values().removeIf(c -> c.expiresAt().isBefore(cutoff));
+        return before - byHousehold.size();
     }
 }
