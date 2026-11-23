@@ -1,3 +1,4 @@
+UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01 00:00:00';
 DELETE FROM audit_log;
 DELETE FROM scheduled_swaps;
 DELETE FROM swap_requests;
