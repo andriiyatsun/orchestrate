@@ -1,0 +1,192 @@
+# Звіт: Spring Boot Actuator — захист службових ендпоінтів і динамічна зміна рівня логування (Лекція 11)
+
+## 1. Мета
+
+Підключити Spring Boot Actuator до застосунку Orchestrate, відокремити публічні перевірки стану від адміністративних
+ендпоінтів, захистити їх через Spring Security та показати зміну рівня логування пакета без перезапуску.
+
+## 2. Конфігурація Actuator
+
+Залежність `build.gradle.kts`:
+
+```kotlin
+implementation("org.springframework.boot:spring-boot-starter-actuator")
+```
+
+`src/main/resources/application.properties`:
+
+```properties
+management.endpoints.web.exposure.include=health,info,metrics,loggers
+management.endpoints.access.default=read-only
+management.endpoint.loggers.access=unrestricted
+management.endpoint.health.show-details=when-authorized
+management.endpoint.health.roles=ADMIN
+
+# Базовий рівень пакета для сценарію динамічної зміни рівня логування
+logging.level.genius.project.orchestrate.audit=INFO
+```
+
+| Налаштування | Ефект |
+|---|---|
+| `exposure.include` | У вебі доступні лише `health`, `info`, `metrics`, `loggers`; `env`, `beans`, `heapdump` не експонуються |
+| `access.default=read-only` | Усі ендпоінти за замовчуванням дозволяють лише читання |
+| `loggers.access=unrestricted` | Для `loggers` дозволено ще й зміну рівня (`POST`) |
+| `health.show-details=when-authorized`, `roles=ADMIN` | Деталі стану (БД, диск) бачить лише `ADMIN`; анонімний клієнт отримує тільки `status` |
+
+## 3. Конфігурація безпеки
+
+Файл `identity/internal/ActuatorSecurityConfiguration.java` — окремий `SecurityFilterChain` з найвищим пріоритетом:
+
+```java
+@Bean
+@Order(0)
+SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
+    return http
+            .securityMatchers(matchers -> matchers
+                    .requestMatchers(EndpointRequest.toAnyEndpoint())
+                    .requestMatchers("/actuator/**"))
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .httpBasic(Customizer.withDefaults())
+            .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(EndpointRequest.to("health", "info")).permitAll()
+                    .anyRequest().hasRole("ADMIN"))
+            .build();
+}
+```
+
+Ланцюг розділяє три рівні доступу:
+
+| Ресурс | Правило |
+|---|---|
+| `/actuator/health`, `/actuator/info` | публічні (перевірки для балансувальника, Kubernetes) |
+| решта `/actuator/**` (`loggers`, `metrics`, неекспоновані `env`, `beans`) | лише роль `ADMIN`, автентифікація HTTP Basic без сесій |
+| `/api/**` | окремий ланцюг `apiFilterChain` (JWT); без токена — `401` |
+| решта вебу | `webFilterChain` (форма входу `/login`) |
+
+Ланцюг охоплює весь `/actuator/**`, а не лише експоновані ендпоінти: інакше запит до неекспонованого
+ендпоінта потрапив би у вебланцюг і отримав би перенаправлення на `/login` замість `404`.
+
+Роль `ADMIN` береться з колонки `users.role` через `JpaUserDetailsService` (authority `ROLE_ADMIN`),
+тому один і той самий обліковий запис працює і для Actuator (Basic), і для бізнес-API (JWT).
+
+## 4. Запуск і перевірка
+
+Застосунок запущено у профілі `dev` (H2, JDK 25):
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "dev"
+.\gradlew bootRun
+```
+
+Для перевірки використано dev-користувачів, яких створює `DevUserSeeder` (пароль за замовчуванням `dev-password-123`):
+
+| Користувач | Роль | Призначення в перевірці |
+|---|---|---|
+| `dev.admin@orchestrate.test` | `ADMIN` (виставляє `DevAdminRoleAssignment`) | адміністративні операції |
+| `dev.resident@orchestrate.test` | `USER` | перевірка заборони доступу (`403`) |
+| `dev.owner@orchestrate.test` | `USER` | бізнес-операція зі створення дому (JWT) |
+
+Усі кроки автоматизовано скриптом `scripts/actuator-check.sh`; повний вивід — `evidence/01-actuator-check.txt`.
+
+```sh
+sh scripts/actuator-check.sh
+```
+
+### 4.1. Блокування неавторизованого доступу
+
+| № | Запит | Очікувано | Отримано |
+|---|---|---|---|
+| 1 | `GET /actuator/health` без пароля | 200 | **200** |
+| 2 | `GET /actuator/info` без пароля | 200 | **200** |
+| 3 | `GET /actuator/loggers` без пароля | 401 | **401** |
+| 4 | `GET /actuator/metrics` без пароля | 401 | **401** |
+| 5 | `GET /actuator/env` без пароля | 401 | **401** |
+| 6 | `GET /actuator/loggers` з хибним паролем | 401 | **401** |
+| 7 | `GET /actuator/loggers`, користувач без ролі `ADMIN` | 403 | **403** |
+| 8 | `GET /actuator/loggers`, `ADMIN` | 200 | **200** |
+| 9 | `GET /actuator/metrics`, `ADMIN` | 200 | **200** |
+| 10 | `GET /actuator/env`, `ADMIN` (не експонований) | 404 | **404** |
+| 11 | `GET /api/v1/households` без токена | 401 | **401** |
+
+Заголовки відповідей (`evidence/03-http-responses.txt`): для запиту без пароля сервер повертає
+`401` із `WWW-Authenticate: Basic realm="Realm"`, для користувача без ролі — `403`.
+
+Деталі `health` залежать від ролі:
+
+```text
+Анонімно:  {"groups":["liveness","readiness"],"status":"UP"}
+ADMIN:     {"components":{"db":{...,"status":"UP"},"diskSpace":{...},"livenessState":...,"readinessState":...},"status":"UP"}
+```
+
+**Скріншоти:**
+
+![Запуск застосунку](evidence/img-01-startup.png)
+![health без пароля — 200](evidence/img-02-health-anonymous.png)
+![loggers без пароля — 401](evidence/img-03-loggers-401.png)
+![loggers від користувача без ролі — 403](evidence/img-04-loggers-403.png)
+![loggers від ADMIN — 200](evidence/img-05-loggers-admin.png)
+
+## 5. Сценарій динамічної зміни рівня логування
+
+Пакет: `genius.project.orchestrate.audit`. Аспект `AuditLoggingAspect` пише повідомлення
+`Audited operation started/finished` на рівні `DEBUG` для кожного методу з `@AuditAction`.
+Бізнес-операція сценарію — створення домогосподарства (`POST /api/v1/households`, дія `CREATE_HOUSEHOLD`).
+
+| Крок | Команда | Результат |
+|---|---|---|
+| 1 | `GET /actuator/loggers/genius.project.orchestrate.audit` | `{"configuredLevel":"INFO","effectiveLevel":"INFO"}` |
+| 2 | `POST /api/v1/households` (власник, JWT) | `201`; у консолі лише `INFO`-рядок `Household created`, рядків аспекту немає |
+| 3 | `POST /actuator/loggers/genius.project.orchestrate.audit` `{"configuredLevel":"DEBUG"}` (ADMIN) | `204` |
+| 4 | `GET /actuator/loggers/genius.project.orchestrate.audit` | `{"configuredLevel":"DEBUG","effectiveLevel":"DEBUG"}` |
+| 5 | `POST /api/v1/households` (та сама операція) | `201`; у консолі з'явились `DEBUG`-повідомлення аспекту |
+| 6 | `POST /actuator/loggers/genius.project.orchestrate.audit` `{"configuredLevel":null}` | `204`, рівень скинуто |
+
+Застосунок під час сценарію не перезапускався.
+
+Приклад зміни рівня:
+
+```powershell
+curl.exe -X POST -u dev.admin@orchestrate.test:dev-password-123 `
+  -H "Content-Type: application/json" `
+  -d '{\"configuredLevel\":\"DEBUG\"}' `
+  http://localhost:8080/actuator/loggers/genius.project.orchestrate.audit
+```
+
+### 5.1. Діагностичні повідомлення в консолі
+
+Фрагмент консолі (`evidence/02-console-log.txt`, SQL Hibernate прибрано). Перший запис — операція до зміни рівня,
+наступні — після переходу на `DEBUG`:
+
+```text
+17:15:54.804 [http-nio-8080-exec-7] INFO  [traceId=c3cd2957-…] g.p.o.h.i.HouseholdServiceImpl - Household created: householdId=e1e79a7c-…, ownerId=00000000-…-0000000000d1
+17:15:56.394 [http-nio-8080-exec-10] DEBUG [traceId=f1a31e9f-…] g.p.o.a.internal.AuditLoggingAspect - Audited operation started: action=CREATE_HOUSEHOLD, method=HouseholdServiceImpl.createHousehold(..), userId=00000000-…-0000000000d1
+17:15:56.439 [http-nio-8080-exec-10] INFO  [traceId=f1a31e9f-…] g.p.o.h.i.HouseholdServiceImpl - Household created: householdId=8840100f-…, ownerId=00000000-…-0000000000d1
+17:15:56.450 [http-nio-8080-exec-10] DEBUG [traceId=f1a31e9f-…] g.p.o.a.internal.AuditLoggingAspect - Audited operation finished: action=CREATE_HOUSEHOLD, method=HouseholdServiceImpl.createHousehold, success=true, durationMs=46
+```
+
+До зміни рівня `DEBUG`-рядків аспекту немає; після — з'являються пара `started` / `finished` з тим самим `traceId`.
+
+**Скріншоти консолі:**
+
+![Консоль до зміни рівня](evidence/img-06-console-before.png)
+![Зміна рівня на DEBUG](evidence/img-07-set-debug.png)
+![Консоль після зміни рівня](evidence/img-08-console-after.png)
+
+### 5.2. Скидання рівня
+
+Після `{"configuredLevel":null}` налаштований рівень пакета видаляється, і пакет успадковує рівень батьківського
+логера: `GET` повертає `{"effectiveLevel":"DEBUG"}` без `configuredLevel`. Батьківський логер
+`genius.project.orchestrate` має рівень `DEBUG` у `logback-test.xml`, який лежить у `src/main/resources` і тому діє
+в усіх профілях, отже скидання повертає пакет до `DEBUG`, а не до `INFO` із `application.properties`. Щоб повернути
+`INFO`, надішліть `{"configuredLevel":"INFO"}`.
+
+## 6. Висновки
+
+- Actuator підключено; експоновано лише `health`, `info`, `metrics`, `loggers`, решта недоступні (`404`).
+- Публічними є тільки `health` і `info`; решта вимагає HTTP Basic з роллю `ADMIN`: без пароля — `401`,
+  без ролі — `403`, для `ADMIN` — `200`. Деталі `health` бачить лише `ADMIN`.
+- Бізнес-API лишається під власним JWT-ланцюгом і не залежить від правил Actuator.
+- Рівень логування пакета змінено через `POST /actuator/loggers/...` без перезапуску; `DEBUG`-повідомлення
+  аспекту аудиту з'явились у консолі одразу після зміни.
