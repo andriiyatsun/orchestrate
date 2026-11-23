@@ -1062,17 +1062,18 @@ docker compose exec app tail -n 50 logs/app.log
 | `ORCHESTRATE_ADMIN_EMAIL` | логін адміністратора; порожні обидві змінні — адміністратор не створюється |
 | `ORCHESTRATE_ADMIN_PASSWORD` | пароль, мінімум 12 символів; задано лише одну змінну або короткий пароль — застосунок не стартує |
 
-У профілі `dev` за замовчуванням `admin@orchestrate.test` / `admin-password-123`.
+У профілі `dev` адміністратор — `dev.admin@orchestrate.test` / `dev-password-123` (його створює `DevUserSeeder`,
+роль `ADMIN` виставляє `DevAdminRoleAssignment`).
 
 **Зміна рівня логування без перезапуску.** Пакет `genius.project.orchestrate.audit` базово має рівень `INFO`
 (`application.properties`). На `DEBUG` аспект аудиту пише `Audited operation started/finished` для кожної
 бізнес-операції з `@AuditAction`.
 
 ```bash
-curl -u admin@orchestrate.test:admin-password-123 http://localhost:8080/actuator/loggers/genius.project.orchestrate.audit
-curl -X POST -u admin@orchestrate.test:admin-password-123 -H 'Content-Type: application/json' \
+curl -u dev.admin@orchestrate.test:dev-password-123 http://localhost:8080/actuator/loggers/genius.project.orchestrate.audit
+curl -X POST -u dev.admin@orchestrate.test:dev-password-123 -H 'Content-Type: application/json' \
   -d '{"configuredLevel": "DEBUG"}' http://localhost:8080/actuator/loggers/genius.project.orchestrate.audit
-curl -X POST -u admin@orchestrate.test:admin-password-123 -H 'Content-Type: application/json' \
+curl -X POST -u dev.admin@orchestrate.test:dev-password-123 -H 'Content-Type: application/json' \
   -d '{"configuredLevel": null}' http://localhost:8080/actuator/loggers/genius.project.orchestrate.audit
 ```
 
