@@ -34,6 +34,9 @@ dependencies {
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.modulith:spring-modulith-events-api")
 
+    implementation("net.javacrumbs.shedlock:shedlock-spring:7.12.0")
+    implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0")
+
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
 
     implementation(project(":orchestrate-notification-starter"))
