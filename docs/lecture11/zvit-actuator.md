@@ -120,13 +120,36 @@ sh scripts/actuator-check.sh
 ADMIN:     {"components":{"db":{...,"status":"UP"},"diskSpace":{...},"livenessState":...,"readinessState":...},"status":"UP"}
 ```
 
-**Скріншоти:**
+**Скріншоти (одна команда — один знімок):**
 
-![Запуск застосунку](evidence/img-01-startup.png)
-![health без пароля — 200](evidence/img-02-health-anonymous.png)
-![loggers без пароля — 401](evidence/img-03-loggers-401.png)
-![loggers від користувача без ролі — 403](evidence/img-04-loggers-403.png)
-![loggers від ADMIN — 200](evidence/img-05-loggers-admin.png)
+Запуск застосунку: команда й початок завантаження, потім завершений старт.
+
+![Команда запуску](evidence/shot-01-bootrun-command.png)
+![Застосунок запущено](evidence/shot-02-startup-complete.png)
+
+Публічні ендпоінти без пароля: `200`.
+
+![health без пароля — 200](evidence/shot-03-health-anonymous.png)
+![info без пароля — 200](evidence/shot-04-info-anonymous.png)
+
+Службові ендпоінти без пароля або з хибним паролем: `401`.
+
+![loggers без пароля — 401](evidence/shot-05-loggers-anonymous-401.png)
+![metrics без пароля — 401](evidence/shot-06-metrics-anonymous-401.png)
+![loggers із хибним паролем — 401](evidence/shot-07-loggers-wrong-password-401.png)
+
+Користувач без ролі `ADMIN`: `403`.
+
+![loggers від користувача без ролі — 403](evidence/shot-08-loggers-user-403.png)
+
+`ADMIN`: `200` для експонованого ендпоінта, `404` для неекспонованого.
+
+![loggers від ADMIN — 200](evidence/shot-09-loggers-admin-200.png)
+![env від ADMIN — 404](evidence/shot-10-env-admin-404.png)
+
+Бізнес-API без JWT: `401`.
+
+![API без токена — 401](evidence/shot-11-business-api-without-token-401.png)
 
 ## 5. Сценарій динамічної зміни рівня логування
 
@@ -168,11 +191,32 @@ curl.exe -X POST -u dev.admin@orchestrate.test:dev-password-123 `
 
 До зміни рівня `DEBUG`-рядків аспекту немає; після — з'являються пара `started` / `finished` з тим самим `traceId`.
 
-**Скріншоти консолі:**
+**Скріншоти сценарію (одна команда — один знімок, консоль застосунку окремими знімками):**
 
-![Консоль до зміни рівня](evidence/img-06-console-before.png)
-![Зміна рівня на DEBUG](evidence/img-07-set-debug.png)
-![Консоль після зміни рівня](evidence/img-08-console-after.png)
+Крок 1. Початковий рівень пакета — `INFO`.
+
+![Початковий рівень INFO](evidence/shot-12-level-info.png)
+
+Крок 2. Створення домогосподарства до зміни рівня (вхід власника і `POST`, відповідь `201`) та консоль застосунку:
+лише `INFO`-рядок `Household created`, рядків `Audited operation …` немає.
+
+![Створення домогосподарства до зміни рівня](evidence/shot-13-household-before-debug.png)
+![Консоль до зміни рівня](evidence/shot-14-console-before-debug.png)
+
+Крок 3. Зміна рівня на `DEBUG` без перезапуску (`204`) і перевірка (`effectiveLevel: DEBUG`).
+
+![POST DEBUG](evidence/shot-15-set-debug.png)
+![Рівень DEBUG](evidence/shot-16-level-debug.png)
+
+Крок 4. Та сама операція після зміни рівня (`201`) та консоль: з'явилась пара `DEBUG`-рядків
+`Audited operation started` / `finished` (нижні рядки знімка).
+
+![Створення домогосподарства після зміни рівня](evidence/shot-17-household-after-debug.png)
+![Консоль після зміни рівня](evidence/shot-18-console-after-debug.png)
+
+Крок 5. Скидання налаштованого рівня (`configuredLevel: null`).
+
+![Скидання рівня](evidence/shot-19-reset-level.png)
 
 ### 5.2. Скидання рівня
 
@@ -182,7 +226,30 @@ curl.exe -X POST -u dev.admin@orchestrate.test:dev-password-123 `
 в усіх профілях, отже скидання повертає пакет до `DEBUG`, а не до `INFO` із `application.properties`. Щоб повернути
 `INFO`, надішліть `{"configuredLevel":"INFO"}`.
 
-## 6. Висновки
+## 6. Автоматизовані тести
+
+Налаштування безпеки та сценарій зміни рівня логування покрито тестами (Spring Boot Test, MockMvc, H2; Docker не потрібен).
+Запуск:
+
+```powershell
+.\gradlew :test --tests "*AdminAccountInitializerTest" --tests "*ActuatorSecurityIntegrationTest" --tests "*LoggersEndpointIntegrationTest"
+```
+
+Результат: `BUILD SUCCESSFUL`, усі 31 тест пройшли.
+
+| Клас | Тестів | Пройшло | Що перевіряє |
+|---|---|---|---|
+| `AdminAccountInitializerTest` | 9 | 9 | створення й підвищення адміністратора, нормалізація email, відмова старту при одній змінній або короткому паролі, повторний запуск нічого не змінює |
+| `ActuatorSecurityIntegrationTest` | 14 | 14 | `health` та `info` без пароля, `401` / `403` / `200` для `loggers` і `metrics`, деталі `health` лише для `ADMIN`, `404` для неекспонованих `env` і `beans`, бізнес-API без JWT і з Basic-даними — `401` |
+| `LoggersEndpointIntegrationTest` | 8 | 8 | початковий рівень `INFO`, зміна на `DEBUG`, поява `DEBUG`-рядків аспекту в консолі лише після зміни, їх зникнення після повернення на `INFO`, скидання `configuredLevel`, `401` без пароля, `403` для користувача без ролі, `400` для невідомого рівня |
+
+Тести перевіряють ті самі правила, що й ручна перевірка з розділів 4 і 5: `LoggersEndpointIntegrationTest` захоплює
+вивід консолі й підтверджує, що рядки `Audited operation started/finished` з'являються тільки після `POST` з рівнем `DEBUG`.
+
+Інші інтеграційні тести проєкту використовують Testcontainers (PostgreSQL) і потребують запущеного Docker; на машині,
+де виконувалась перевірка, Docker не було, тому вони тут не запускались.
+
+## 7. Висновки
 
 - Actuator підключено; експоновано лише `health`, `info`, `metrics`, `loggers`, решта недоступні (`404`).
 - Публічними є тільки `health` і `info`; решта вимагає HTTP Basic з роллю `ADMIN`: без пароля — `401`,
@@ -190,3 +257,4 @@ curl.exe -X POST -u dev.admin@orchestrate.test:dev-password-123 `
 - Бізнес-API лишається під власним JWT-ланцюгом і не залежить від правил Actuator.
 - Рівень логування пакета змінено через `POST /actuator/loggers/...` без перезапуску; `DEBUG`-повідомлення
   аспекту аудиту з'явились у консолі одразу після зміни.
+- Правила доступу та зміну рівня логування підтверджено автоматизованими тестами (31 тест, усі пройшли).
