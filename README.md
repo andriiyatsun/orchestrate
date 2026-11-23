@@ -1077,7 +1077,7 @@ curl -X POST -u admin@orchestrate.test:admin-password-123 -H 'Content-Type: appl
 ```
 
 Повний сценарій (401 без пароля → INFO → бізнес-операція → DEBUG → та сама операція → скидання):
-`scripts/loggers-scenario.sh`. Зміна діє до перезапуску застосунку.
+`scripts/actuator-check.sh`. Зміна діє до перезапуску застосунку.
 
 **Тести:** `identity/internal/ActuatorSecurityIntegrationTest` (401/403/200/404, деталі `health` лише для ADMIN,
 бізнес-API без JWT), `identity/internal/LoggersEndpointIntegrationTest` (INFO → DEBUG → скидання, DEBUG-рядки в
