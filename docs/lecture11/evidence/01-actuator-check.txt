@@ -1,35 +1,35 @@
 == Частина 1. Доступ до Actuator (http://localhost:8080/actuator) ==
-OK    GET /health без пароля (публічний)           200
-OK    GET /info без пароля (публічний)             200
-OK    GET /loggers без пароля                               401
-OK    GET /metrics без пароля                               401
-OK    GET /env без пароля (не експонований)   401
-OK    GET /loggers з хибним паролем                    401
-OK    GET /loggers від звичайного користувача (Basic) 403
-OK    GET /loggers від ADMIN                                      200
-OK    GET /metrics від ADMIN                                      200
-OK    GET /env від ADMIN (не експонований)          404
-OK    GET /api/v1/households без токена                     401
+OK    GET /health без пароля (публічний) -> 200
+OK    GET /info без пароля (публічний) -> 200
+OK    GET /loggers без пароля -> 401
+OK    GET /metrics без пароля -> 401
+OK    GET /env без пароля (не експонований) -> 401
+OK    GET /loggers з хибним паролем -> 401
+OK    GET /loggers від звичайного користувача (Basic) -> 403
+OK    GET /loggers від ADMIN -> 200
+OK    GET /metrics від ADMIN -> 200
+OK    GET /env від ADMIN (не експонований) -> 404
+OK    GET /api/v1/households без токена -> 401
 
 GET /actuator/health (анонімно):
 {"groups":["liveness","readiness"],"status":"UP"}
 GET /actuator/health (ADMIN, деталі показано when-authorized):
-{"components":{"db":{"details":{"database":"H2","validationQuery":"isValid()"},"status":"UP"},"diskSpace":{"details":{"total":300912996352,"free":213334851584,"threshold":10485760,"path":"D:\\uni\\spring-boot\\orchestrate\\.","exists":true},"status":"UP"},"livenessState":{"status":"UP"},"ping":{"status":"UP"},"readinessState":{"status":"UP"},"ssl":{"details":{"expiringChains":[],"invalidChains":[],"validChains":[]},"status":"UP"}},"groups":["liveness","readiness"],"status":"UP"}
+{"components":{"db":{"details":{"database":"H2","validationQuery":"isValid()"},"status":"UP"},"diskSpace":{"details":{"total":300912996352,"free":213321351168,"threshold":10485760,"path":"D:\\uni\\spring-boot\\orchestrate\\.","exists":true},"status":"UP"},"livenessState":{"status":"UP"},"ping":{"status":"UP"},"readinessState":{"status":"UP"},"ssl":{"details":{"expiringChains":[],"invalidChains":[],"validChains":[]},"status":"UP"}},"groups":["liveness","readiness"],"status":"UP"}
 
 == Частина 2. Динамічна зміна рівня логування (genius.project.orchestrate.audit) ==
 1) Поточний рівень:
 {"configuredLevel":"INFO","effectiveLevel":"INFO"}
 2) Бізнес-операція на INFO (DEBUG-рядків аспекту в консолі бути не має)
    >>> MARK: операція до зміни рівня
-OK    POST /api/v1/households                                        201
+OK    POST /api/v1/households -> 201
 3) Зміна рівня на DEBUG без перезапуску:
-OK    POST /loggers/genius.project.orchestrate.audit {DEBUG}         204
+OK    POST /loggers/genius.project.orchestrate.audit {DEBUG} -> 204
 {"configuredLevel":"DEBUG","effectiveLevel":"DEBUG"}
 4) Бізнес-операція на DEBUG (у консолі мають з'явитись 'Audited operation started/finished')
    >>> MARK: операція після зміни рівня
-OK    POST /api/v1/households                                        201
+OK    POST /api/v1/households -> 201
 5) Скидання рівня:
-OK    POST /loggers/genius.project.orchestrate.audit {null}          204
+OK    POST /loggers/genius.project.orchestrate.audit {null} -> 204
 {"effectiveLevel":"DEBUG"}
 
 Усі перевірки пройдені.

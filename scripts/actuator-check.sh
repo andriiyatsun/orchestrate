@@ -17,9 +17,9 @@ json_field() {
 
 check() {
     if [ "$2" = "$3" ]; then
-        printf 'OK    %-62s %s\n' "$1" "$3"
+        printf 'OK    %s -> %s\n' "$1" "$3"
     else
-        printf 'FAIL  %-62s очікувалось %s, отримано %s\n' "$1" "$2" "$3"
+        printf 'FAIL  %s -> очікувалось %s, отримано %s\n' "$1" "$2" "$3"
         FAILED=1
     fi
 }
