@@ -19,4 +19,9 @@ public interface SpringDataScheduledSwapRepository
     @Modifying
     @Query("DELETE FROM ScheduledSwapEntity s WHERE s.choreId = :choreId AND s.cycleNumber < :currentCycleNumber")
     void deleteExpired(@Param("choreId") UUID choreId, @Param("currentCycleNumber") int currentCycleNumber);
+
+    @Modifying
+    @Query("DELETE FROM ScheduledSwapEntity s WHERE s.cycleNumber < "
+            + "(SELECT r.currentCycleNumber FROM RotationScheduleEntity r WHERE r.choreId = s.choreId)")
+    int deleteAllExpired();
 }

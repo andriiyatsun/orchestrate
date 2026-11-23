@@ -14,6 +14,11 @@ import java.util.concurrent.ConcurrentHashMap;
 class InMemoryScheduledSwapRepository implements ScheduledSwapRepository {
 
     private final Map<UUID, ScheduledSwap> store = new ConcurrentHashMap<>();
+    private final InMemoryRotationRepository rotationRepository;
+
+    InMemoryScheduledSwapRepository(InMemoryRotationRepository rotationRepository) {
+        this.rotationRepository = rotationRepository;
+    }
 
     @Override
     public ScheduledSwap save(ScheduledSwap swap) {
@@ -41,5 +46,14 @@ class InMemoryScheduledSwapRepository implements ScheduledSwapRepository {
     public void deleteExpired(UUID choreId, int currentCycleNumber) {
         store.values().removeIf(s ->
                 s.choreId().equals(choreId) && s.cycleNumber() < currentCycleNumber);
+    }
+
+    @Override
+    public int deleteAllExpired() {
+        int before = store.size();
+        store.values().removeIf(s -> rotationRepository.findByChoreId(s.choreId())
+                .filter(r -> s.cycleNumber() < r.currentCycleNumber())
+                .isPresent());
+        return before - store.size();
     }
 }

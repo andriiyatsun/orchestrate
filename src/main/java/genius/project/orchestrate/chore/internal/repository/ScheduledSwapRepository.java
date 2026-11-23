@@ -12,4 +12,6 @@ public interface ScheduledSwapRepository {
     List<ScheduledSwap> findByChoreIdAndCycleNumber(UUID choreId, int cycleNumber);
 
     void deleteExpired(UUID choreId, int currentCycleNumber);
+
+    int deleteAllExpired();
 }

@@ -39,4 +39,10 @@ public class JpaScheduledSwapRepository implements ScheduledSwapRepository {
     public void deleteExpired(UUID choreId, int currentCycleNumber) {
         repository.deleteExpired(choreId, currentCycleNumber);
     }
+
+    @Override
+    @Transactional
+    public int deleteAllExpired() {
+        return repository.deleteAllExpired();
+    }
 }
