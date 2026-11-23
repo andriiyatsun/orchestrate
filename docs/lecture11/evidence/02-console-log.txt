@@ -1,0 +1,7 @@
+# Консоль застосунку (профіль dev): рядки журналу під час сценарію; SQL Hibernate прибрано.
+# Перша операція — рівень пакета audit = INFO; друга — після POST /actuator/loggers/... {DEBUG}.
+
+17:15:54.804 [http-nio-8080-exec-7] INFO  [traceId=c3cd2957-38fb-489a-96d7-50c50bfa51e1] g.p.o.h.i.HouseholdServiceImpl - Household created: householdId=e1e79a7c-dd31-4a6c-bb78-324cedd13a2c, ownerId=00000000-0000-0000-0000-0000000000d1
+17:15:56.394 [http-nio-8080-exec-10] DEBUG [traceId=f1a31e9f-fde6-492b-b3f3-05b648ab7221] g.p.o.a.internal.AuditLoggingAspect - Audited operation started: action=CREATE_HOUSEHOLD, method=HouseholdServiceImpl.createHousehold(..), userId=00000000-0000-0000-0000-0000000000d1
+17:15:56.439 [http-nio-8080-exec-10] INFO  [traceId=f1a31e9f-fde6-492b-b3f3-05b648ab7221] g.p.o.h.i.HouseholdServiceImpl - Household created: householdId=8840100f-cbef-49c6-9658-f42650a6034f, ownerId=00000000-0000-0000-0000-0000000000d1
+17:15:56.450 [http-nio-8080-exec-10] DEBUG [traceId=f1a31e9f-fde6-492b-b3f3-05b648ab7221] g.p.o.a.internal.AuditLoggingAspect - Audited operation finished: action=CREATE_HOUSEHOLD, method=HouseholdServiceImpl.createHousehold, success=true, durationMs=46
