@@ -1,0 +1,5 @@
+12:48:07.743 [main] INFO  [traceId=] o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+12:48:07.749 [main] INFO  [traceId=] g.p.o.OrchestrateApplication - Started OrchestrateApplication in 2.975 seconds (process running for 3.293)
+12:48:07.763 [orchestrate-scheduler-1] INFO  [traceId=] g.p.o.c.i.PendingCompletionReminderJob - Pending completion reminder: awaiting confirmation longer than PT24H count=0, cutoff=2026-11-28T10:48:07.761645Z
+12:48:11.802 [main] INFO  [traceId=] o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8082 (http) with context path '/'
+12:48:11.807 [main] INFO  [traceId=] g.p.o.OrchestrateApplication - Started OrchestrateApplication in 3.014 seconds (process running for 3.298)

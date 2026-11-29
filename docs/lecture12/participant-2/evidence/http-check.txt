@@ -1,0 +1,2 @@
+port 8080: health HTTP 200
+port 8082: health HTTP 200
