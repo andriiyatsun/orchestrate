@@ -72,4 +72,10 @@ public class JpaInvitationCodeRepository implements InvitationCodeRepository {
     public int deleteExpiredBefore(Instant cutoff) {
         return codeRepository.deleteExpiredBefore(cutoff);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countActive(Instant now) {
+        return codeRepository.countByExpiresAtAfter(now);
+    }
 }

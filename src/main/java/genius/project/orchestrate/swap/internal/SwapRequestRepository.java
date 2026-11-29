@@ -26,5 +26,8 @@ public interface SwapRequestRepository {
 
     long countByStatus(UUID choreId, SwapRequestStatus status);
 
+    /** Number of swap requests with the given status across all chores. */
+    long countAllByStatus(SwapRequestStatus status);
+
     Map<SwapRequestStatus, Long> countGroupedByStatus(UUID choreId);
 }

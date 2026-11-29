@@ -14,4 +14,7 @@ public interface InvitationCodeRepository {
     boolean existsByCode(String code);
     void deleteByHouseholdId(UUID householdId);
     int deleteExpiredBefore(Instant cutoff);
+
+    /** Number of codes that have not expired yet at the given moment. */
+    long countActive(Instant now);
 }

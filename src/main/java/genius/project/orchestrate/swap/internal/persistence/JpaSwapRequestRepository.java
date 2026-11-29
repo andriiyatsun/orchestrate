@@ -74,6 +74,11 @@ class JpaSwapRequestRepository implements SwapRequestRepository {
     }
 
     @Override
+    public long countAllByStatus(SwapRequestStatus status) {
+        return repository.countByStatus(status);
+    }
+
+    @Override
     public Map<SwapRequestStatus, Long> countGroupedByStatus(UUID choreId) {
         Map<SwapRequestStatus, Long> counts = new EnumMap<>(SwapRequestStatus.class);
         for (SwapRequestStatus status : SwapRequestStatus.values()) {
