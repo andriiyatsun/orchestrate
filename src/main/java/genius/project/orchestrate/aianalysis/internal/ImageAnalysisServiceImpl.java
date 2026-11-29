@@ -1,15 +1,21 @@
 package genius.project.orchestrate.aianalysis.internal;
 
 import genius.project.orchestrate.aianalysis.ImageAnalysisService;
+import genius.project.orchestrate.aianalysis.PhotoStatus;
+import genius.project.orchestrate.aianalysis.RoomZone;
 import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
@@ -29,7 +35,19 @@ import java.util.stream.Collectors;
 @Service
 class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
+    private static final Logger log = LoggerFactory.getLogger(ImageAnalysisServiceImpl.class);
+
     private static final String USER_PROMPT = "Analyze this room photo and suggest household chores.";
+
+    /**
+     * Резервний результат, який зберігається, коли модель недоступна або повернула некоректну відповідь.
+     * Поле fallback у записі історії = true; статус POOR_QUALITY обрано, бо пропозицій немає і фото не розпізнано.
+     */
+    static final RoomAnalysisResult FALLBACK_RESULT = new RoomAnalysisResult(
+            PhotoStatus.POOR_QUALITY,
+            RoomZone.OTHER,
+            "Аналіз тимчасово недоступний, спробуйте пізніше",
+            List.of());
 
     private final ChatClient chatClient;
     private final ImageAnalysisRepository repository;
@@ -60,15 +78,17 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
         MimeType mimeType = MimeTypeUtils.parseMimeType(contentType);
 
         long startedAt = System.nanoTime();
-        RoomAnalysisResult result = chatClient.prompt()
-                .user(user -> user
-                        .text(USER_PROMPT)
-                        .media(mimeType, new ByteArrayResource(content)))
-                .call()
-                .entity(RoomAnalysisResult.class);
+        RoomAnalysisResult result;
+        boolean fallback;
+        try {
+            result = requestModel(mimeType, content);
+            fallback = false;
+        } catch (RuntimeException ex) {
+            log.warn("Room photo analysis failed, saving fallback result: {}", ex.getMessage());
+            result = FALLBACK_RESULT;
+            fallback = true;
+        }
         long processingTimeMs = (System.nanoTime() - startedAt) / 1_000_000;
-
-        validate(result);
 
         ImageAnalysisEntity saved = repository.save(new ImageAnalysisEntity(
                 UUID.randomUUID(),
@@ -79,11 +99,37 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 result.summary(),
                 serializeSuggestions(result.suggestions()),
                 model,
-                false,
+                fallback,
                 processingTimeMs,
                 Instant.now(clock)));
 
         return toResponse(saved, result);
+    }
+
+    @Override
+    public Page<ImageAnalysisResponse> findHistory(RoomZone dominantZone, PhotoStatus photoStatus, Pageable pageable) {
+        Page<ImageAnalysisEntity> page;
+        if (dominantZone != null && photoStatus != null) {
+            page = repository.findByDominantZoneAndPhotoStatus(dominantZone, photoStatus, pageable);
+        } else if (dominantZone != null) {
+            page = repository.findByDominantZone(dominantZone, pageable);
+        } else if (photoStatus != null) {
+            page = repository.findByPhotoStatus(photoStatus, pageable);
+        } else {
+            page = repository.findAll(pageable);
+        }
+        return page.map(this::toHistoryResponse);
+    }
+
+    private RoomAnalysisResult requestModel(MimeType mimeType, byte[] content) {
+        RoomAnalysisResult result = chatClient.prompt()
+                .user(user -> user
+                        .text(USER_PROMPT)
+                        .media(mimeType, new ByteArrayResource(content)))
+                .call()
+                .entity(RoomAnalysisResult.class);
+        validate(result);
+        return result;
     }
 
     private void validate(RoomAnalysisResult result) {
@@ -107,6 +153,16 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                     + ImageAnalysisEntity.SUGGESTIONS_JSON_LENGTH + " characters");
         }
         return json;
+    }
+
+    private ImageAnalysisResponse toHistoryResponse(ImageAnalysisEntity entity) {
+        ChoreSuggestion[] suggestions = jsonMapper.readValue(entity.getSuggestionsJson(), ChoreSuggestion[].class);
+        RoomAnalysisResult result = new RoomAnalysisResult(
+                entity.getPhotoStatus(),
+                entity.getDominantZone(),
+                entity.getSummary(),
+                List.of(suggestions));
+        return toResponse(entity, result);
     }
 
     private ImageAnalysisResponse toResponse(ImageAnalysisEntity entity, RoomAnalysisResult result) {
