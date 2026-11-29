@@ -20,6 +20,8 @@ public interface SwapRequestJpaRepository extends ListCrudRepository<SwapRequest
 
     long countByChoreIdAndStatus(UUID choreId, SwapRequestStatus status);
 
+    long countByStatus(SwapRequestStatus status);
+
     @Query("""
             select r from SwapRequestEntity r
             where r.choreId = :choreId

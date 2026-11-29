@@ -18,4 +18,6 @@ public interface SpringDataInvitationCodeRepository extends JpaRepository<Invita
     @Modifying
     @Query("DELETE FROM InvitationCodeEntity c WHERE c.expiresAt < :cutoff")
     int deleteExpiredBefore(@Param("cutoff") Instant cutoff);
+
+    long countByExpiresAtAfter(Instant now);
 }

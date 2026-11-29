@@ -48,4 +48,9 @@ public class InMemoryInvitationCodeRepository implements InvitationCodeRepositor
         byHousehold.values().removeIf(c -> c.expiresAt().isBefore(cutoff));
         return before - byHousehold.size();
     }
+
+    @Override
+    public long countActive(Instant now) {
+        return byHousehold.values().stream().filter(c -> c.expiresAt().isAfter(now)).count();
+    }
 }
