@@ -19,6 +19,7 @@ repositories {
 }
 
 extra["springModulithVersion"] = "2.1.1"
+extra["springAiVersion"] = "2.0.1"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -33,6 +34,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-h2console")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.modulith:spring-modulith-events-api")
+
+    implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
 
     implementation("net.javacrumbs.shedlock:shedlock-spring:7.12.0")
     implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0")
@@ -70,6 +73,7 @@ dependencies {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
+        mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
     }
 }
 
