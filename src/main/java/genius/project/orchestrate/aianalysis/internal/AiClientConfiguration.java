@@ -7,8 +7,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class AiClientConfiguration {
 
-    // Без фігурних дужок: Spring AI трактує їх у тексті промпту як іменовані параметри.
-    // Промпт англійською: моделі точніше виконують інструкції англійською. Мова результату задана правилом 7.
     static final String ROOM_ANALYSIS_SYSTEM_PROMPT = """
             You are an assistant for a household chore management application.
             The user sends one photo of a room. Analyze only what is visible in the photo.

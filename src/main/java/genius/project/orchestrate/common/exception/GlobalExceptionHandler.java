@@ -6,6 +6,7 @@ import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -67,6 +68,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "One or more request parameters are invalid.", request);
         body.setProperty("code", "CONSTRAINT_VIOLATION");
         body.setProperty("errors", errors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ProblemDetail> handleUnknownSortProperty(PropertyReferenceException ex,
+                                                                   HttpServletRequest request) {
+        log.warn("Unknown sort property on {}: {}", request.getRequestURI(), ex.getMessage());
+        ProblemDetail body = baseProblem(HttpStatus.BAD_REQUEST, "Invalid request parameters",
+                "Unknown sort property: " + ex.getPropertyName(), request);
+        body.setProperty("code", "INVALID_SORT_PROPERTY");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
