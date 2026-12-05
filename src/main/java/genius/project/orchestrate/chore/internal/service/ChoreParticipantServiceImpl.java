@@ -9,41 +9,48 @@ import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
-import genius.project.orchestrate.chore.internal.repository.ChoreParticipantStore;
-import genius.project.orchestrate.chore.internal.repository.ChoreStore;
+import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Реалізація участі в ротації обов'язку: приєднання, додавання адміністратором і вихід.
+ * <p>Кожна зміна складається з двох записів — рядка {@code chore_participants} і порядку ротації —
+ * тому виконується в одній транзакції. Конфлікт версій розкладу відкочує обидва записи.
+ */
 @Service
 class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClient {
 
     private static final Logger log = LoggerFactory.getLogger(ChoreParticipantServiceImpl.class);
 
-    private final ChoreStore choreStore;
-    private final ChoreParticipantStore participantStore;
+    private final ChoreRepository ChoreRepository;
+    private final ChoreParticipantRepository participantStore;
     private final RotationService rotationService;
     private final CurrentUserProvider currentUserProvider;
 
-    ChoreParticipantServiceImpl(ChoreStore choreStore,
-                                ChoreParticipantStore participantStore,
+    ChoreParticipantServiceImpl(ChoreRepository ChoreRepository,
+                                ChoreParticipantRepository participantStore,
                                 RotationService rotationService,
                                 CurrentUserProvider currentUserProvider) {
-        this.choreStore = choreStore;
+        this.ChoreRepository = ChoreRepository;
         this.participantStore = participantStore;
         this.rotationService = rotationService;
         this.currentUserProvider = currentUserProvider;
     }
 
     @Override @AuditAction(action = "JOIN_CHORE")
+    @Transactional
     public ParticipantResponse joinChore(UUID choreId) {
         UUID userId = currentUserProvider.getUserId();
         ParticipantResponse response = doJoin(choreId, userId, false);
@@ -52,6 +59,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override @AuditAction(action = "ADD_CHORE_PARTICIPANT")
+    @Transactional
     public ParticipantResponse addParticipant(UUID choreId, UUID targetUserId) {
         UUID actorId = currentUserProvider.getUserId();
         ParticipantResponse response = doJoin(choreId, targetUserId, true);
@@ -60,6 +68,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override @AuditAction(action = "REMOVE_CHORE_PARTICIPANT")
+    @Transactional
     public void removeMember(UUID choreId, UUID targetUserId) {
         UUID actorId = currentUserProvider.getUserId();
         if (actorId.equals(targetUserId)) {
@@ -126,7 +135,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     private Chore getChoreOrThrow(UUID choreId) {
-        return choreStore.findById(choreId)
+        return ChoreRepository.findById(choreId)
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 }

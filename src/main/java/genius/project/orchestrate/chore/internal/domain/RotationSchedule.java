@@ -9,12 +9,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Стан ротації обов'язку: порядок учасників, поточний відповідальний і номер циклу.
+ * <p>{@code version} — версія для оптимістичного блокування, прочитана з БД; {@code null} означає
+ * новий розклад. Копії наявного розкладу ({@link #advanced()}, {@link #swapParticipants})
+ * зберігають версію прочитаного об'єкта, щоб запис перевірив, що його ніхто не змінив.
+ */
 public record RotationSchedule(
         UUID choreId,
         List<UUID> baseOrder,
         int currentIndex,
         int currentCycleNumber,
-        Instant cycleStartedAt) {
+        Instant cycleStartedAt,
+        Long version) {
 
     public RotationSchedule {
         Objects.requireNonNull(choreId, "choreId");
@@ -39,7 +46,7 @@ public record RotationSchedule(
         }
         int nextIndex = (currentIndex + 1) % baseOrder.size();
         return new RotationSchedule(choreId, baseOrder, nextIndex,
-                currentCycleNumber + 1, Instant.now());
+                currentCycleNumber + 1, Instant.now(), version);
     }
 
     public RotationSchedule swapParticipants(UUID a, UUID b) {
@@ -63,6 +70,6 @@ public record RotationSchedule(
         }
 
         return new RotationSchedule(choreId, newOrder, newCurrentIndex,
-                currentCycleNumber, cycleStartedAt);
+                currentCycleNumber, cycleStartedAt, version);
     }
 }

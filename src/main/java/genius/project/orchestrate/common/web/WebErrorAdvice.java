@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -60,6 +61,18 @@ public class WebErrorAdvice {
     @ExceptionHandler(InvalidStateTransitionException.class)
     ModelAndView handleInvalidState(InvalidStateTransitionException ex) {
         return messageView(ex.getMessage(), HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    /**
+     * Одночасна зміна тих самих даних: показуємо сторінку 409 із проханням перезавантажити сторінку.
+     * Текст — мовою решти вебсторінок.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ModelAndView handleConcurrentModification(OptimisticLockingFailureException ex) {
+        log.warn("Concurrent modification on a web page: {}", ex.getClass().getSimpleName());
+        return messageView(
+                "Дані вже змінено іншим запитом. Оновіть сторінку та повторіть дію.",
+                HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(Exception.class)

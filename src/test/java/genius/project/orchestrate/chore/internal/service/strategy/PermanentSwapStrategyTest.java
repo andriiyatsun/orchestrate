@@ -88,6 +88,6 @@ class PermanentSwapStrategyTest {
     }
 
     private RotationSchedule schedule(List<UUID> order, int index, int cycle) {
-        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now());
+        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now(), null);
     }
 }
