@@ -1,5 +1,7 @@
 package genius.project.orchestrate.user.internal;
 
+import genius.project.orchestrate.user.internal.repository.UserRepository;
+
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
 import genius.project.orchestrate.user.exception.UserNotFoundException;

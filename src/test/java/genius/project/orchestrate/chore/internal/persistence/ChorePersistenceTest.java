@@ -1,4 +1,4 @@
-package genius.project.orchestrate.chore.internal;
+package genius.project.orchestrate.chore.internal.persistence;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
@@ -8,7 +8,8 @@ import genius.project.orchestrate.chore.internal.persistence.ChoreCompletionEnti
 import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
-import genius.project.orchestrate.chore.internal.repository.ChoreStore;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserPrincipal;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.jdbc.Sql;
@@ -32,9 +34,13 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Перевіряє збереження агрегатів chore у PostgreSQL: учасники, виконання, кількість запитів.
+ */
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
+@Import(TestcontainersConfiguration.class)
 class ChorePersistenceTest {
 
     private static final UUID USER_1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
@@ -47,7 +53,7 @@ class ChorePersistenceTest {
     private ChoreLifecycleService lifecycleService;
 
     @Autowired
-    private ChoreStore choreStore;
+    private ChoreRepository ChoreRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -179,7 +185,7 @@ class ChorePersistenceTest {
             entityManager.clear();
 
             assertThat(updated.name()).isEqualTo("Renamed");
-            Chore reloaded = choreStore.findById(SEED_CHORE_1).orElseThrow();
+            Chore reloaded = ChoreRepository.findById(SEED_CHORE_1).orElseThrow();
             assertThat(reloaded.name()).isEqualTo("Renamed");
             assertThat(reloaded.description()).isEqualTo("New text");
             assertThat(reloaded.recurrenceDays()).isEqualTo(30);
@@ -208,7 +214,7 @@ class ChorePersistenceTest {
     private void addCompletion(UUID choreId, UUID userId) {
         ChoreEntity chore = entityManager.getReference(ChoreEntity.class, choreId);
         entityManager.persist(new ChoreCompletionEntity(
-                UUID.randomUUID(), chore, userId, Instant.now(), ConfirmationStatus.PENDING, null, null));
+                UUID.randomUUID(), chore, userId, Instant.now(), ConfirmationStatus.PENDING, null, null, null, null));
     }
 
     private long count(String table, UUID choreId) {

@@ -1,5 +1,7 @@
 package genius.project.orchestrate.household.internal;
 
+import genius.project.orchestrate.household.internal.repository.MembershipRepository;
+
 import genius.project.orchestrate.identity.TokenClaimsContributor;
 import org.springframework.stereotype.Component;
 

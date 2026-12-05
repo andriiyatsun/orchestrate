@@ -50,14 +50,14 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
             List.of());
 
     private final ChatClient chatClient;
-    private final ImageAnalysisRepository repository;
+    private final SpringDataImageAnalysisRepository repository;
     private final Validator validator;
     private final JsonMapper jsonMapper;
     private final Clock clock;
     private final String model;
 
     ImageAnalysisServiceImpl(ChatClient roomAnalysisChatClient,
-                             ImageAnalysisRepository repository,
+                             SpringDataImageAnalysisRepository repository,
                              Validator validator,
                              JsonMapper jsonMapper,
                              Clock clock,

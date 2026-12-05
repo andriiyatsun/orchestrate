@@ -1,4 +1,4 @@
-package genius.project.orchestrate.chore.internal.repository.jpa;
+package genius.project.orchestrate.chore.internal.persistence;
 
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;

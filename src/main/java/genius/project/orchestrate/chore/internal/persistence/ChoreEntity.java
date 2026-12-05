@@ -28,7 +28,7 @@ public class ChoreEntity {
     @Column(name = "requires_confirmation", nullable = false)
     private boolean requiresConfirmation;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @OneToMany(mappedBy = "chore", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -69,14 +69,28 @@ public class ChoreEntity {
     public List<ChoreCompletionEntity> getCompletions() { return completions; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ChoreEntity that)) return false;
-        return id != null && id.equals(that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+ChoreEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+ChoreEntity
+.class.hashCode();
     }
 }

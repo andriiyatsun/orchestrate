@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
 
-public interface ImageAnalysisRepository extends JpaRepository<ImageAnalysisEntity, UUID> {
+public interface SpringDataImageAnalysisRepository extends JpaRepository<ImageAnalysisEntity, UUID> {
 
     Page<ImageAnalysisEntity> findByDominantZone(RoomZone dominantZone, Pageable pageable);
 

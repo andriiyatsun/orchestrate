@@ -54,14 +54,28 @@ public class InvitationCodeEntity {
     public Instant getExpiresAt() { return expiresAt; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof InvitationCodeEntity that)) return false;
-        return code != null && code.equals(that.code);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+InvitationCodeEntity
+ that)) {
+            return false;
+        }
+        return 
+code
+ != null && 
+code
+.equals(that.
+getCode
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+InvitationCodeEntity
+.class.hashCode();
     }
 }

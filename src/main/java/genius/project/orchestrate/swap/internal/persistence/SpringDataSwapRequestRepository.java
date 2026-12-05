@@ -2,13 +2,13 @@ package genius.project.orchestrate.swap.internal.persistence;
 
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.ListCrudRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
 
-public interface SwapRequestJpaRepository extends ListCrudRepository<SwapRequestEntity, UUID> {
+public interface SpringDataSwapRequestRepository extends JpaRepository<SwapRequestEntity, UUID> {
 
     List<SwapRequestEntity> findByChoreIdOrderByCreatedAtDesc(UUID choreId);
 

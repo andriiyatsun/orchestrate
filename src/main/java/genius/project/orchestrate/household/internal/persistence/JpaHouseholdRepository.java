@@ -1,23 +1,26 @@
 package genius.project.orchestrate.household.internal.persistence;
 
-import genius.project.orchestrate.household.internal.HouseholdRepository;
 import genius.project.orchestrate.household.internal.domain.Household;
-import org.springframework.context.annotation.Primary;
+import genius.project.orchestrate.household.internal.repository.HouseholdRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * JPA-адаптер порту {@link HouseholdRepository}.
+ * <p>Оновлення змінює лише назву й власника керованої сутності; дата створення не перезаписується.
+ */
 @Repository
-@Primary
-public class JpaHouseholdRepository implements HouseholdRepository {
+class JpaHouseholdRepository implements HouseholdRepository {
 
     private final SpringDataHouseholdRepository repository;
+    private final HouseholdPersistenceMapper mapper;
 
-
-    public JpaHouseholdRepository(SpringDataHouseholdRepository repository) {
+    JpaHouseholdRepository(SpringDataHouseholdRepository repository, HouseholdPersistenceMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     @Override
@@ -31,17 +34,16 @@ public class JpaHouseholdRepository implements HouseholdRepository {
                 })
                 .orElseGet(() -> new HouseholdEntity(
                         household.id(), household.name(), household.ownerId(), household.createdAt()));
-        return HouseholdPersistenceMapper.toDomain(repository.save(entity));
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Household> findById(UUID householdId) {
-        return repository.findById(householdId).map(HouseholdPersistenceMapper::toDomain);
+        return repository.findById(householdId).map(mapper::toDomain);
     }
 
-
-    /** Memberships and their permissions go with the household via cascade; the invitation code via ON DELETE CASCADE. */
+    /** Членства й права зникають разом із домом через каскад, код запрошення — через ON DELETE CASCADE. */
     @Override
     @Transactional
     public void deleteById(UUID householdId) {

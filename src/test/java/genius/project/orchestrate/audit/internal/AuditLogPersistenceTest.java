@@ -4,6 +4,7 @@ import genius.project.orchestrate.audit.AuditLogService;
 import genius.project.orchestrate.audit.AuditRecord;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ValidationException;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,20 +13,25 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Перевіряє збереження журналу аудиту в PostgreSQL: окрема транзакція, обмеження схеми, відкат.
+ */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class AuditLogPersistenceTest {
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-00000000aa01");
@@ -35,7 +41,7 @@ class AuditLogPersistenceTest {
     private AuditLogService auditLogService;
 
     @Autowired
-    private AuditLogRepository repository;
+    private SpringDataAuditLogRepository repository;
 
     @Autowired
     private TransactionTemplate transactionTemplate;

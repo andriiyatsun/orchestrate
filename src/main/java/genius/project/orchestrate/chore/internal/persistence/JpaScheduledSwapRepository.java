@@ -1,36 +1,40 @@
-package genius.project.orchestrate.chore.internal.repository;
+package genius.project.orchestrate.chore.internal.persistence;
 
 import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
-import genius.project.orchestrate.chore.internal.persistence.ChoreEntityMapper;
-import genius.project.orchestrate.chore.internal.repository.jpa.SpringDataScheduledSwapRepository;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Component;
+import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
+import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
-@Component
-@Primary
-public class JpaScheduledSwapRepository implements ScheduledSwapRepository {
+/**
+ * JPA-адаптер порту {@link ScheduledSwapRepository}: відкладені обміни, що застосовуються під час
+ * переходу на новий цикл ротації.
+ */
+@Repository
+class JpaScheduledSwapRepository implements ScheduledSwapRepository {
 
     private final SpringDataScheduledSwapRepository repository;
+    private final ChorePersistenceMapper mapper;
 
-    public JpaScheduledSwapRepository(SpringDataScheduledSwapRepository repository) {
+    JpaScheduledSwapRepository(SpringDataScheduledSwapRepository repository,
+                               ChorePersistenceMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     @Override
+    @Transactional
     public ScheduledSwap save(ScheduledSwap swap) {
-        var entity = ChoreEntityMapper.toEntity(swap);
-        var saved = repository.save(entity);
-        return ChoreEntityMapper.toDomain(saved);
+        return mapper.toDomain(repository.save(mapper.toEntity(swap)));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ScheduledSwap> findByChoreIdAndCycleNumber(UUID choreId, int cycleNumber) {
         return repository.findByChoreIdAndCycleNumber(choreId, cycleNumber).stream()
-                .map(ChoreEntityMapper::toDomain)
+                .map(mapper::toDomain)
                 .toList();
     }
 

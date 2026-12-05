@@ -1,8 +1,7 @@
 package genius.project.orchestrate.household.internal.persistence;
 
-import genius.project.orchestrate.household.internal.MembershipRepository;
 import genius.project.orchestrate.household.internal.domain.Membership;
-import org.springframework.context.annotation.Primary;
+import genius.project.orchestrate.household.internal.repository.MembershipRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,19 +9,26 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * JPA-адаптер порту {@link MembershipRepository}.
+ * <p>Нове членство додається в колекцію дому, щоб його зберіг каскад, а наявне змінюється через
+ * dirty checking: {@code save()} змержив би сутність із присвоєним ключем у другу копію.
+ * Видалення — через {@code orphanRemoval} колекції дому, разом із правами учасника.
+ */
 @Repository
-@Primary
-public class JpaMembershipRepository implements MembershipRepository {
+class JpaMembershipRepository implements MembershipRepository {
 
     private final SpringDataMembershipRepository membershipRepository;
     private final SpringDataHouseholdRepository householdRepository;
+    private final HouseholdPersistenceMapper mapper;
 
-    public JpaMembershipRepository(SpringDataMembershipRepository membershipRepository,
-                                   SpringDataHouseholdRepository householdRepository) {
+    JpaMembershipRepository(SpringDataMembershipRepository membershipRepository,
+                            SpringDataHouseholdRepository householdRepository,
+                            HouseholdPersistenceMapper mapper) {
         this.membershipRepository = membershipRepository;
         this.householdRepository = householdRepository;
+        this.mapper = mapper;
     }
-
 
     @Override
     @Transactional
@@ -34,12 +40,9 @@ public class JpaMembershipRepository implements MembershipRepository {
                     return existing;
                 })
                 .orElseGet(() -> newMembership(membership));
-        // No repository.save(): a new membership is persisted by the household's cascade, an existing one
-        // by dirty checking. save() would merge an entity with an assigned id into a second managed copy.
-        return HouseholdPersistenceMapper.toDomain(entity);
+        return mapper.toDomain(entity);
     }
 
-    // Keeps both sides of Household 1:N Membership in sync so cascade and orphanRemoval see the new row.
     private MembershipEntity newMembership(Membership membership) {
         HouseholdEntity household = householdRepository.getReferenceById(membership.householdId());
         MembershipEntity entity = new MembershipEntity(
@@ -54,16 +57,14 @@ public class JpaMembershipRepository implements MembershipRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Membership> find(UUID householdId, UUID userId) {
-        return membershipRepository.findWithPermissions(householdId, userId)
-                .map(HouseholdPersistenceMapper::toDomain);
+        return membershipRepository.findWithPermissions(householdId, userId).map(mapper::toDomain);
     }
-
 
     @Override
     @Transactional(readOnly = true)
     public List<Membership> findByHouseholdId(UUID householdId) {
         return membershipRepository.findAllByHouseholdIdWithPermissions(householdId).stream()
-                .map(HouseholdPersistenceMapper::toDomain)
+                .map(mapper::toDomain)
                 .toList();
     }
 
@@ -71,11 +72,10 @@ public class JpaMembershipRepository implements MembershipRepository {
     @Transactional(readOnly = true)
     public List<Membership> findByUserId(UUID userId) {
         return membershipRepository.findAllByUserIdWithPermissions(userId).stream()
-                .map(HouseholdPersistenceMapper::toDomain)
+                .map(mapper::toDomain)
                 .toList();
     }
 
-    /** Removing the membership from the household's collection lets orphanRemoval delete it together with its permissions. */
     @Override
     @Transactional
     public void delete(UUID householdId, UUID userId) {

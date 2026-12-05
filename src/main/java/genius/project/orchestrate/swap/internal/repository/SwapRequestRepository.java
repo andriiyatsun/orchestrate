@@ -1,4 +1,4 @@
-package genius.project.orchestrate.swap.internal;
+package genius.project.orchestrate.swap.internal.repository;
 
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;

@@ -2,10 +2,10 @@ package genius.project.orchestrate.swap.internal.persistence;
 
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
-import genius.project.orchestrate.swap.internal.SwapRequestRepository;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
-import org.springframework.context.annotation.Primary;
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -13,29 +13,36 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * JPA-адаптер порту {@link SwapRequestRepository}.
+ * <p>Створення вставляє сутність з ідентифікатором і версією з доменного об'єкта, оновлення змінює
+ * лише умови та статус керованої сутності — версію на цьому шляху контролює Hibernate.
+ */
 @Repository
-@Primary
 class JpaSwapRequestRepository implements SwapRequestRepository {
 
-    private final SwapRequestJpaRepository repository;
+    private final SpringDataSwapRequestRepository repository;
     private final SwapRequestPersistenceMapper mapper;
 
-    JpaSwapRequestRepository(SwapRequestJpaRepository repository, SwapRequestPersistenceMapper mapper) {
+    JpaSwapRequestRepository(SpringDataSwapRequestRepository repository, SwapRequestPersistenceMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
     }
 
     @Override
+    @Transactional
     public SwapRequest save(SwapRequest swapRequest) {
         return mapper.toDomain(repository.save(mapper.toEntity(swapRequest)));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<SwapRequest> findById(UUID id) {
         return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SwapRequest> findByChoreId(UUID choreId) {
         return repository.findByChoreIdOrderByCreatedAtDesc(choreId).stream()
                 .map(mapper::toDomain)
@@ -43,6 +50,7 @@ class JpaSwapRequestRepository implements SwapRequestRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SwapRequest> findByChoreIdAndStatus(UUID choreId, SwapRequestStatus status) {
         return repository.findByChoreIdAndStatusOrdered(choreId, status).stream()
                 .map(mapper::toDomain)
@@ -50,12 +58,14 @@ class JpaSwapRequestRepository implements SwapRequestRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsPending(UUID choreId, UUID initiatorUserId, UUID receiverUserId) {
         return repository.existsByChoreIdAndInitiatorUserIdAndReceiverUserIdAndStatus(
                 choreId, initiatorUserId, receiverUserId, SwapRequestStatus.PENDING);
     }
 
     @Override
+    @Transactional
     public SwapRequest update(SwapRequest swapRequest) {
         SwapRequestEntity entity = repository.findById(swapRequest.id())
                 .orElseThrow(() -> new SwapRequestNotFoundException(swapRequest.id()));
@@ -64,21 +74,25 @@ class JpaSwapRequestRepository implements SwapRequestRepository {
     }
 
     @Override
+    @Transactional
     public void deleteById(UUID id) {
         repository.deleteById(id);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countByStatus(UUID choreId, SwapRequestStatus status) {
         return repository.countByChoreIdAndStatus(choreId, status);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countAllByStatus(SwapRequestStatus status) {
         return repository.countByStatus(status);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Map<SwapRequestStatus, Long> countGroupedByStatus(UUID choreId) {
         Map<SwapRequestStatus, Long> counts = new EnumMap<>(SwapRequestStatus.class);
         for (SwapRequestStatus status : SwapRequestStatus.values()) {

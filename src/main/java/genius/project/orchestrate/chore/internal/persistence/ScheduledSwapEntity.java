@@ -24,7 +24,7 @@ public class ScheduledSwapEntity {
     @Column(name = "cycle_number", nullable = false)
     private int cycleNumber;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected ScheduledSwapEntity() {}
@@ -47,14 +47,28 @@ public class ScheduledSwapEntity {
     public Instant getCreatedAt() { return createdAt; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ScheduledSwapEntity that)) return false;
-        return Objects.equals(id, that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+ScheduledSwapEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+ScheduledSwapEntity
+.class.hashCode();
     }
 }

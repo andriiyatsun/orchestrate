@@ -5,8 +5,8 @@ import genius.project.orchestrate.chore.dto.AssignmentResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
-import genius.project.orchestrate.chore.internal.repository.ChoreParticipantStore;
-import genius.project.orchestrate.chore.internal.repository.ChoreStore;
+import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.identity.CurrentUserProvider;
@@ -33,8 +33,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ChoreParticipantServiceImplTest {
 
-    @Mock private ChoreStore choreStore;
-    @Mock private ChoreParticipantStore participantStore;
+    @Mock private ChoreRepository ChoreRepository;
+    @Mock private ChoreParticipantRepository participantStore;
     @Mock private RotationService rotationService;
     @Mock private CurrentUserProvider currentUserProvider;
 
@@ -55,7 +55,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("saves and delegates to rotation")
         void savesAndDelegates() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
             when(participantStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -70,7 +70,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("duplicate: throws")
         void duplicate() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
             assertThatThrownBy(() -> service.joinChore(CHORE_ID))
@@ -89,7 +89,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("admin adds another user; actor resolved from provider")
         void adminAdds() {
             when(currentUserProvider.getUserId()).thenReturn(ADMIN);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
             when(participantStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -109,7 +109,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("self-leave: actor removes themselves")
         void selfLeave() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
             service.removeMember(CHORE_ID, USER_A);
@@ -122,7 +122,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("admin removes another member")
         void adminRemoves() {
             when(currentUserProvider.getUserId()).thenReturn(ADMIN);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
             service.removeMember(CHORE_ID, USER_A);
@@ -135,7 +135,7 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("unknown participant: throws")
         void unknown() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
 
             assertThatThrownBy(() -> service.removeMember(CHORE_ID, USER_A))
@@ -150,7 +150,7 @@ class ChoreParticipantServiceImplTest {
         @Test
         @DisplayName("true when exists")
         void exists() {
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
             assertThat(service.isParticipant(CHORE_ID, USER_A)).isTrue();
@@ -159,7 +159,7 @@ class ChoreParticipantServiceImplTest {
         @Test
         @DisplayName("false when absent")
         void absent() {
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
 
             assertThat(service.isParticipant(CHORE_ID, USER_A)).isFalse();
@@ -175,7 +175,7 @@ class ChoreParticipantServiceImplTest {
         void returnsCycle() {
             RotationScheduleResponse response = new RotationScheduleResponse(
                     CHORE_ID, List.of(USER_A, USER_B), USER_A, 7, Instant.now());
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(response));
 
             assertThat(service.currentCycleNumber(CHORE_ID)).isEqualTo(7);
@@ -184,7 +184,7 @@ class ChoreParticipantServiceImplTest {
         @Test
         @DisplayName("no schedule: throws")
         void noSchedule() {
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.currentCycleNumber(CHORE_ID))
@@ -201,7 +201,7 @@ class ChoreParticipantServiceImplTest {
         void returnsAssignment() {
             AssignmentResponse assignment = new AssignmentResponse(
                     CHORE_ID, USER_A, 3, Instant.now());
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getCurrentAssignment(CHORE_ID))
                     .thenReturn(Optional.of(assignment));
 
@@ -214,7 +214,7 @@ class ChoreParticipantServiceImplTest {
         @Test
         @DisplayName("returns empty when schedule empty")
         void empty() {
-            when(choreStore.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThat(service.getCurrentAssignment(CHORE_ID)).isEmpty();

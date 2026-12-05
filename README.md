@@ -113,6 +113,8 @@ stateDiagram-v2
 | BR-C5 | Підтверджений запис (`CONFIRMED`) завершує цикл: відповідальним стає наступний учасник групи за ротацією. |
 | BR-C6 | Відхилений запис (`REJECTED`) цикл не завершує: відповідальним лишається той самий учасник. Він може відмітити виконання знову — це створює **новий** запис `ChoreCompletion` (`PENDING`), а відхилений лишається в історії. |
 | BR-C7 | Кінцевий статус не можна змінити повторним запитом: повторне підтвердження, повторне відхилення, а також «передумав» (`REJECTED → CONFIRMED` і навпаки) дають `422`. |
+| BR-C8 | На один цикл ротації — щонайбільше одне виконання, яке не відхилено. Запис зберігає `cycleNumber` циклу, у якому його створено; повторна відмітка в тому самому циклі дає 409 `COMPLETION_ALREADY_EXISTS_FOR_CYCLE`, а від одночасних повторів додатково захищає частковий унікальний індекс `uq_chore_completions_chore_cycle`. Після `REJECTED` відмітити можна знову. |
+| BR-C9 | Підтвердження просуває ротацію лише для виконання поточного циклу. Якщо `cycleNumber` виконання не збігається з поточним циклом (ротація вже пішла далі), статус змінюється, але `advance` не викликається. Виконання без `cycleNumber` (створені до міграції `V8`) поводяться як раніше. |
 
 Кінцеві статуси незмінні, тому статистика участі (агрегувальні запити над `ChoreCompletion`) не «пливе»
 заднім числом.
@@ -160,7 +162,7 @@ stateDiagram-v2
 | Момент | Статус запису | Ініціатор і API | Наслідки |
 |---|---|---|---|
 | Створення запиту | `PENDING` | Учасник групи, `POST /api/v1/chores/{choreId}/swap-requests` | Нічого не змінюється в черзі |
-| `PENDING → ACCEPTED` | `ACCEPTED` | Отримувач, `PATCH /api/v1/chores/{choreId}/swap-requests/{requestId}` зі `status = ACCEPTED` | Публікується `TurnSwapRequestedEvent` → модуль `chore` виконує `swapTurns`: два учасники міняються місцями в черзі; якщо відповідальним був ініціатор, відповідальність переходить до отримувача в тому самому циклі |
+| `PENDING → ACCEPTED` | `ACCEPTED` | Отримувач, `PATCH /api/v1/chores/{choreId}/swap-requests/{requestId}` зі `status = ACCEPTED` | Публікується `TurnSwapRequestedEvent` → синхронний слухач модуля `chore` виконує `swap`: два учасники міняються місцями в черзі; якщо відповідальним був ініціатор, відповідальність переходить до отримувача в тому самому циклі |
 | `PENDING → REJECTED` | `REJECTED` | Отримувач, той самий `PATCH` зі `status = REJECTED` | Подія **не** публікується, черга не змінюється |
 
 ### API
@@ -189,6 +191,7 @@ stateDiagram-v2
 | BR-S8 | Змінювати або видаляти запит може лише його ініціатор (`NOT_SWAP_REQUEST_INITIATOR`, 403). Перевірка виконується після пошуку запиту й до зміни стану. |
 | BR-S9 | Змінювати або видаляти можна лише запит у стані `PENDING` (`SWAP_REQUEST_NOT_EDITABLE`, 409); `ACCEPTED` і `REJECTED` незмінні. |
 | BR-S10 | При заміні умов `TEMPORARY` проходить ту саму перевірку `cycleNumber`, що й при створенні (`MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR`); для `PERMANENT` `cycleNumber` зберігається як `null`. |
+| BR-S11 | Ідентифікатор запиту генерує застосунок (`UUID.randomUUID()`) і передає його в БД; `@GeneratedValue` не використовується. `createdAt` — це `Instant`, у JSON він віддається в ISO-8601 із `Z`, у БД зберігається як `TIMESTAMP WITH TIME ZONE`. |
 
 ---
 
@@ -248,7 +251,7 @@ RotationServiceImpl(RotationRepository rotationRepository,
 |---|---|
 | BR-R1 | Ініціатор і отримувач — різні люди (`SAME_USER_SWAP`); обидва мають бути в ротації (`USER_NOT_IN_ROTATION`). Для `PERMANENT` перевірка в `RotationSchedule.swapParticipants`; для `TEMPORARY` — у `TemporarySwapStrategy.validate`. |
 | BR-R2 | `TEMPORARY` вимагає `cycleNumber` (`MISSING_CYCLE_NUMBER`). Створення `SwapRequest` додатково перевіряє, що цикл у майбутньому і не далі ніж `MAX_CYCLE_LOOKAHEAD` (10) циклів (`CYCLE_IN_PAST`, `CYCLE_TOO_FAR`) у `SwapRequestServiceImpl.resolveCycleNumber`. Стратегія сама перевіряє лише `null` і «цикл не в минулому». |
-| BR-R3 | Після `PENDING → ACCEPTED` у модулі `swap` публікується `TurnSwapRequestedEvent`; слухач у модулі `chore` (`@ApplicationModuleListener`) викликає `RotationService.swap(...)`, який делегує відповідній стратегії. Невідомий `SwapType` → `UNSUPPORTED_SWAP_TYPE`. |
+| BR-R3 | Після `PENDING → ACCEPTED` у модулі `swap` публікується `TurnSwapRequestedEvent`; слухач у модулі `chore` (`@EventListener`, синхронний) викликає `RotationService.swap(...)`, який делегує відповідній стратегії. Слухач працює в тій самій транзакції, що й зміна статусу, тому зміна порядку ротації є частиною прийняття обміну: якщо `swap` падає, запит лишається `PENDING`. Невідомий `SwapType` → `UNSUPPORTED_SWAP_TYPE`. |
 | BR-R4 | Відкладені обміни застосовуються в `RotationServiceImpl.advance`: перед збереженням нового циклу викликається `applyScheduledSwaps`, потім `deleteExpired` прибирає спожиті й застарілі `ScheduledSwap`. |
 
 ### Потік для обміну через запит
@@ -256,13 +259,16 @@ RotationServiceImpl(RotationRepository rotationRepository,
 ```
 POST /swap-requests          → SwapRequestService (статус PENDING; resolveCycleNumber для TEMPORARY)
 PATCH ... status=ACCEPTED    → canTransitionTo + publish TurnSwapRequestedEvent
-                                 ↓
-@ApplicationModuleListener   → RotationService.swap(type=PERMANENT|TEMPORARY)
+                                 ↓ (синхронно, та сама транзакція)
+@EventListener               → RotationService.swap(type=PERMANENT|TEMPORARY)
                                  ↓
 Map<SwapType, SwapStrategy>  → PermanentSwapStrategy | TemporarySwapStrategy
                                  ↓
 SwapOutcome                  → ApplyNow → save schedule
                              → ScheduleForCycle → save ScheduledSwap
+
+після коміту, асинхронно:
+@ApplicationModuleListener   → ChoreNotificationListener (сповіщення про обмін)
 ```
 
 ### Де що лежить
@@ -341,9 +347,22 @@ SwapOutcome                  → ApplyNow → save schedule
 
 ### Збереження в БД
 
-`User`, `Household`, `Membership` і `InvitationCode` зберігаються через JPA (`*/internal/persistence`).
-Адаптери `Jpa*Repository` позначені `@Primary` і реалізують ті самі інтерфейси репозиторіїв, тому сервіси
-не змінювались, а in-memory реалізації лишилися.
+`User`, `Household`, `Membership` і `InvitationCode` зберігаються через JPA. Шар персистентності
+побудований однаково в модулях `user`, `household`, `swap` і `chore`:
+
+| Пакет | Що містить |
+|---|---|
+| `<module>/internal/repository` | лише порти: `UserRepository`, `HouseholdRepository`, `MembershipRepository`, `InvitationCodeRepository`, `SwapRequestRepository`, `ChoreRepository`, `ChoreCompletionRepository`, `ChoreParticipantRepository`, `RotationRepository`, `ScheduledSwapRepository` |
+| `<module>/internal/persistence` | сутності, складені ключі, `SpringData*Repository` (Spring Data JPA), адаптери `Jpa*Repository` (package-private, `@Repository`) і MapStruct-мапери |
+
+- Кожен метод адаптера виконується у власній транзакції: читання — `@Transactional(readOnly = true)`,
+  записи — `@Transactional`.
+- In-memory реалізацій немає: джерело даних завжди PostgreSQL, а `@Primary` не потрібен.
+- Мапери — MapStruct (`componentModel = "spring"`, `unmappedTargetPolicy = ERROR`); нетривіальна
+  збірка (ротація зі списком, прив'язка виконання до обов'язку, складені ключі) реалізована
+  `default`-методами, а посилання на обов'язок надає адаптер через `getReferenceById`.
+- `audit` і `aianalysis` портів не мають: там лише Spring Data-репозиторії
+  `SpringDataAuditLogRepository` і `SpringDataImageAnalysisRepository`.
 
 | Зв'язок | Мапінг |
 |---|---|
@@ -384,7 +403,8 @@ REST API описано за стандартом OpenAPI 3 за підходо�
   від `POST /api/v1/auth/login` — і він підставлятиметься в усі запити
   (`springdoc.swagger-ui.persist-authorization=true` зберігає його між оновленнями сторінки).
 
-Як спробувати: запустіть застосунок (`./gradlew bootRun`), створіть користувача через `POST /api/v1/users`
+Як спробувати: підніміть локальну базу (`docker compose -f docker-compose.dev.yml up -d`), запустіть
+застосунок (`./gradlew bootRun`), створіть користувача через `POST /api/v1/users`
 (приклад тіла вже підставлено зі схеми), потім отримайте токен через `POST /api/v1/auth/login`, скопіюйте
 `accessToken` у **Authorize** і викликайте решту ендпоінтів.
 
@@ -435,6 +455,7 @@ npx newman run collection.json -e env.json   # термінал 2
 | Недозволений перехід `SwapRequestStatus` | `InvalidSwapRequestStatusException` | `INVALID_SWAP_REQUEST_STATUS` | 422 |
 | Підтверджувач збігається з виконавцем | `BusinessRuleViolationException` | `SELF_CONFIRMATION_NOT_ALLOWED` | 409 |
 | Запис виконання не знайдено (або він належить іншому обов'язку) | `ResourceNotFoundException` | `COMPLETION_NOT_FOUND` | 404 |
+| У циклі вже є виконання, яке не відхилено | `BusinessRuleViolationException` | `COMPLETION_ALREADY_EXISTS_FOR_CYCLE` | 409 |
 | Відповідає не отримувач запиту | `NotSwapRequestReceiverException` | `NOT_SWAP_REQUEST_RECEIVER` | 403 |
 | Запит на обмін не знайдено | `SwapRequestNotFoundException` | `SWAP_REQUEST_NOT_FOUND` | 404 |
 | Дубль запиту `PENDING` | `DuplicateSwapRequestException` | `SWAP_REQUEST_ALREADY_EXISTS` | 409 |
@@ -447,6 +468,12 @@ npx newman run collection.json -e env.json   # термінал 2
 | Змінює або видаляє не ініціатор | `NotSwapRequestInitiatorException` | `NOT_SWAP_REQUEST_INITIATOR` | 403 |
 | Спроба змінити чи видалити незмінний запит | `SwapRequestNotEditableException` | `SWAP_REQUEST_NOT_EDITABLE` | 409 |
 | Невірні крещеншели на `/api/v1/auth/login` | `AuthenticationException` | `INVALID_CREDENTIALS` | 401 |
+| Дані вже змінено іншим запитом (`@Version`) | `OptimisticLockingFailureException` | `CONCURRENT_MODIFICATION` | 409 |
+
+Одночасна зміна того самого об'єкта (розкладу ротації, запиту на обмін або факту виконання)
+відхиляється оптимістичним блокуванням: транзакція відкочується, клієнт отримує 409
+`CONCURRENT_MODIFICATION` без внутрішніх деталей, а вебсторінка — сторінку 409 із проханням
+оновити сторінку. Автоматичних повторів немає: рішення про повтор ухвалює клієнт.
 
 Приклад відповіді на недозволений перехід:
 
@@ -485,7 +512,8 @@ Content-Type: application/problem+json
 3. Поточний користувач — отримувач (`403`).
 4. **Перехід дозволений — `canTransitionTo` (`422`).**
 5. Збереження нового статусу.
-6. Якщо `ACCEPTED` — публікація `TurnSwapRequestedEvent`.
+6. Якщо `ACCEPTED` — публікація `TurnSwapRequestedEvent`; синхронний слухач модуля `chore` змінює
+   порядок ротації в тій самій транзакції, тож збій `swap` відкочує і зміну статусу.
 
 ---
 
@@ -506,7 +534,8 @@ Content-Type: application/problem+json
 | `SwapStrategy` + реалізації | `chore/internal/service/strategy/` |
 | Збір стратегій без `@Qualifier` | `RotationServiceImpl` конструктор (`List<SwapStrategy>`) |
 | `RotationSchedule.swapParticipants` | `chore/internal/domain/RotationSchedule.java` |
-| Слухач події обміну | `chore/internal/TurnSwapRequestedEventListener` (`@ApplicationModuleListener`) |
+| Слухач події обміну (синхронний, змінює ротацію) | `chore/internal/TurnSwapRequestedEventListener` (`@EventListener`) |
+| Сповіщення про обмін (асинхронне, після коміту) | `notification/internal/ChoreNotificationListener` (`@ApplicationModuleListener`) |
 | JWT-генерація | `identity/JwtService.java` |
 | JWT-валідація | `identity/JwtValidatorService.java` |
 | JWT-фільтр | `identity/internal/JwtAuthenticationFilter.java` (не `@Component`; інстанціюється в `SecurityFilterChain`) |
@@ -515,7 +544,7 @@ Content-Type: application/problem+json
 | `AuthenticationManager` | `identity/internal/AuthenticationManagerConfig.java` |
 | Помилка логіну в `ProblemDetail` | `common/exception/GlobalExceptionHandler.java` → `handleAuthentication` |
 | API журналу аудиту (`AuditLogService`, `AuditRecord`) | `audit/` |
-| `AuditLogEntity`, `AuditLogRepository` (Spring Data JPA, `save` у `REQUIRES_NEW`) | `audit/internal/` |
+| `AuditLogEntity`, `SpringDataAuditLogRepository` (Spring Data JPA, `save` у `REQUIRES_NEW`) | `audit/internal/` |
 | Збереження аудиту без підміни винятку бізнес-методу | `audit/internal/JpaAuditLogService.java` |
 
 Реалізація `canTransitionTo` (на прикладі `SwapRequestStatus`):
@@ -546,6 +575,11 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 
 Шляхи наведено відносно `src/test/java/genius/project/orchestrate/`.
 
+Юніт-тести (без Spring-контексту) Docker не потребують. Тести з контекстом і базою — інтеграційні:
+вони піднімають PostgreSQL 17 у Testcontainers через `TestcontainersConfiguration`, тому для них
+потрібен запущений Docker. Спільного статичного контейнера немає: кожна конфігурація контексту
+отримує власну базу.
+
 | Тест | Що перевіряє |
 |---|---|
 | `chore/ConfirmationStatusTest` | Усі 16 пар `ConfirmationStatus × ConfirmationStatus` збігаються з матрицею вище; матриця охоплює всі значення enum'а; перехід у `null` заборонений |
@@ -574,6 +608,13 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | `identity/internal/SecurityContextCurrentUserProviderTest` | UUID з principal, обидва шляхи помилки |
 | `identity/internal/AuthenticationManagerConfigTest` | Правильний і неправильний пароль |
 | `audit/internal/AuditLogPersistenceTest` | Усі колонки `audit_log`; запис аудиту переживає відкат транзакції при `ValidationException` і `BusinessRuleViolationException`; збій запису не кидає винятку; обрізання довгих аргументів |
+| `integration/SwapAcceptanceIntegrationTest` | Прийняття обміну змінює порядок ротації синхронно (перевірка одразу після відповіді API); збій `swap` лишає запит `PENDING`, порядок незмінний і сповіщення не надсилається; успішне прийняття надсилає сповіщення; помилка надсилання не скасовує прийняття |
+| `integration/OptimisticLockingIntegrationTest` | Застаріла версія розкладу ротації, запиту на обмін і факту виконання дає `OptimisticLockingFailureException`; зміна лише порядку ротації збільшує `version` і не чіпає індекс та цикл |
+| `integration/ConcurrentModificationIntegrationTest` | Два одночасні прийняття одного обміну (спільний `CyclicBarrier`) — успішне одне, порядок змінено один раз; два одночасні підтвердження одного виконання — ротація просувається один раз |
+| `integration/IntegrityConstraintsIntegrationTest` | Кожне нове CHECK-обмеження `V7` відхиляє некоректний рядок; перейменоване `chk_users_role` далі чинне |
+| `integration/CompletionCycleIntegrationTest` | Повторна відмітка в тому самому циклі → 409 `COMPLETION_ALREADY_EXISTS_FOR_CYCLE`; після `REJECTED` і в новому циклі відмітка успішна; дві одночасні відмітки лишають один рядок; підтвердження зі старішого циклу не просуває ротацію; старі рядки з `cycle_number = NULL` не порушують індекс |
+| `integration/SwapRequestCreatedAtMigrationTest` | Окремий контейнер: значення `swap_requests.created_at`, записане до `V9`, після міграції позначає той самий момент UTC навіть за сесії не в UTC; тип колонки — `TIMESTAMP WITH TIME ZONE` |
+| `integration/EntityEqualityTest` | Дві нові сутності без ідентифікатора не рівні; сутність лишається в `HashSet` після присвоєння `id`; проксі Hibernate дорівнює завантаженій сутності й має той самий `hashCode`; сутності зі складеним ключем рівні за ключем |
 
 Матриці в тестах і в цьому файлі мають збігатися: якщо змінюєте одну — змінюйте й іншу.
 
@@ -691,25 +732,16 @@ push-провайдер тощо), для неї слід додати `wiremock
   багатокрокові операції (створення дому + членство власника, передача власності) не атомарні.
 - **Household: немає атомарності багатокрокових змін.** Передача власності, вихід останнього учасника
   та перевірка унікальності email чи коду запрошення виконуються кількома окремими зверненнями до
-  in-memory сховища. З появою БД це закривається транзакцією та унікальними індексами.
-- **`SecurityFilterChain` ще не налаштований.** `SecurityContextCurrentUserProvider` читає UUID з токена,
-  але `SecurityFilterChain`, який підключив би `JwtAuthenticationFilter` до ланцюга і дозволив
-  `/api/v1/auth/**` без автентифікації, поки не доданий. Без нього всі ендпоінти, що залежать від
-  `CurrentUserProvider`, не працюють — потрібно, щоб хтось із команди додав `SecurityConfiguration` з
-  `SessionCreationPolicy.STATELESS`, `permitAll` на `/api/v1/auth/**` і
-  `.addFilterBefore(new JwtAuthenticationFilter(...), UsernamePasswordAuthenticationFilter.class)`.
-- **Немає атомарності «перевірка + збереження».** `canTransitionTo` і збереження — два окремі кроки. Зараз
-  сховище in-memory, тож два одночасні запити (наприклад, двоє підтверджувачів) теоретично можуть обидва
-  пройти guard. Із появою БД це закривається оптимістичним блокуванням (`@Version`) або умовним оновленням
-  (`UPDATE … WHERE status = 'PENDING'`).
+  JPA-репозиторіїв у різних транзакціях. Закривається `@Transactional` на методах `HouseholdServiceImpl`
+  (окрема задача; у цій серії змін транзакції додано лише сервісам `chore`).
 - **Право підтверджувати.** За специфікацією підтверджувач має мати відповідне право
   (`MembershipPermission.CONFIRM_COMPLETIONS`). Наразі перевіряється лише правило
   «підтверджувач ≠ виконавець» (BR-C4); перевірка прав через `HouseholdClient` — окрема задача.
-- **`ACCEPTED` і фактичний обмін — окремі кроки.** Статус зберігається до того, як подія обробиться в модулі
-  `chore`. Якщо обробник завершиться помилкою (наприклад, учасник вийшов із групи між створенням і
-  прийняттям запиту), запит залишиться `ACCEPTED` без компенсації. Крім того, слухач події позначений
-  `@ApplicationModuleListener` (транзакційний слухач): чи спрацьовує він, коли сервіс викликається без
-  активної транзакції, слід підтвердити інтеграційним тестом.
+- **Сповіщення про обмін може загубитися.** Зміна порядку ротації виконується синхронно в транзакції
+  прийняття (`@EventListener`), а сповіщення — асинхронно після коміту
+  (`ChoreNotificationListener`, `@ApplicationModuleListener`). Якщо застосунок зупиниться між комітом і
+  надсиланням, сповіщення не буде: реєстр публікацій подій Spring Modulith свідомо не підключено.
+  Це прийнятне обмеження, бо сповіщення — побічна дія, а не частина бізнес-результату.
 
 ---
 
@@ -758,13 +790,22 @@ push-провайдер тощо), для неї слід додати `wiremock
 |---|---|---|
 | Канал сповіщень | `log`, з `details` | `webhook`, URL з `ORCHESTRATE_NOTIFICATION_WEBHOOK_URL` |
 | `source` | `orchestrate-dev` | `orchestrate-prod` |
-| База даних | H2 in-memory (з бази) | PostgreSQL з `ORCHESTRATE_DB_URL` / `_USERNAME` / `_PASSWORD` |
+| База даних | PostgreSQL 17 на `localhost:5432` (`docker-compose.dev.yml`) | PostgreSQL 17 з `ORCHESTRATE_DB_URL` / `_USERNAME` / `_PASSWORD` |
 | SQL у логах | так (з бази) | ні |
-| H2-консоль, Swagger UI | так (з бази) | вимкнено |
+| Swagger UI | так (з бази) | вимкнено |
 | JWT-секрет | дефолтний (dev-only) | обов'язковий з `ORCHESTRATE_JWT_SECRET` |
 
+Єдина СУБД у всіх середовищах — PostgreSQL 17. Локальну базу для `dev` піднімає окремий
+compose-файл; він працює без `.env`, бо всі значення задані в ньому самому й збігаються зі
+значеннями за замовчуванням у `application.properties`:
+
 ```bash
+# підняти локальну базу
+docker compose -f docker-compose.dev.yml up -d
+# запустити застосунок у профілі dev (Flyway застосує міграції до порожньої бази)
 ./gradlew bootRun --args='--spring.profiles.active=dev'
+# повністю скинути локальну базу разом із даними
+docker compose -f docker-compose.dev.yml down -v
 ```
 
 Профіль `prod` потребує запущеного PostgreSQL; найпростіше підняти його разом із застосунком
@@ -831,7 +872,7 @@ HTTP-запит
 | Method Security | `@EnableMethodSecurity` | `@PreAuthorize` на методах контролерів і сервісів |
 
 Публічні маршрути (`permitAll`): `/api/v1/auth/**`, `POST /api/v1/users` (реєстрація), `/swagger-ui.html`,
-`/swagger-ui/**`, `/v3/api-docs/**`, `/h2-console/**`, `/error`. Усі інші запити потребують автентифікації.
+`/swagger-ui/**`, `/v3/api-docs/**`, `/error`. Усі інші запити потребують автентифікації.
 
 ### Права в JWT (claims `households`)
 

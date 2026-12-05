@@ -1,4 +1,4 @@
-package genius.project.orchestrate.user.internal;
+package genius.project.orchestrate.user.internal.repository;
 
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;

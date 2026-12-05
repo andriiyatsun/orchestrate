@@ -1,5 +1,7 @@
 package genius.project.orchestrate.household.internal;
 
+import genius.project.orchestrate.household.internal.repository.InvitationCodeRepository;
+
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

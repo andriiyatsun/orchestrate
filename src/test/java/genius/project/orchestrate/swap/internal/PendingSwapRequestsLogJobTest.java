@@ -1,5 +1,7 @@
 package genius.project.orchestrate.swap.internal;
 
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

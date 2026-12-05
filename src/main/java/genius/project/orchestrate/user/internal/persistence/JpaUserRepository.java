@@ -1,9 +1,8 @@
 package genius.project.orchestrate.user.internal.persistence;
 
-import genius.project.orchestrate.user.internal.UserRepository;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
-import org.springframework.context.annotation.Primary;
+import genius.project.orchestrate.user.internal.repository.UserRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,14 +10,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * JPA-адаптер порту {@link UserRepository}.
+ * <p>Профіль і облікові дані перетворює {@link UserPersistenceMapper}. Оновлення профілю не затирає
+ * хеш пароля, роль і прапорець блокування: вони змінюються лише окремими сценаріями.
+ */
 @Repository
-@Primary
-public class JpaUserRepository implements UserRepository {
+class JpaUserRepository implements UserRepository {
 
     private final SpringDataUserRepository repository;
+    private final UserPersistenceMapper mapper;
 
-    public JpaUserRepository(SpringDataUserRepository repository) {
+    JpaUserRepository(SpringDataUserRepository repository, UserPersistenceMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     @Override
@@ -30,8 +35,8 @@ public class JpaUserRepository implements UserRepository {
                     existing.setEmail(user.email());
                     return existing;
                 })
-                .orElseGet(() -> new UserEntity(user.id(), user.displayName(), user.email(), user.createdAt()));
-        return toDomain(repository.save(entity));
+                .orElseGet(() -> mapper.toEntity(user));
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override
@@ -39,38 +44,32 @@ public class JpaUserRepository implements UserRepository {
     public User register(User user, String passwordHash) {
         UserEntity entity = new UserEntity(
                 user.id(), user.displayName(), user.email(), user.createdAt(), passwordHash);
-        return toDomain(repository.save(entity));
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<UserCredentials> findCredentialsByEmail(String email) {
-        return repository.findByEmail(email).map(entity -> new UserCredentials(
-                entity.getId(),
-                entity.getEmail(),
-                entity.getDisplayName(),
-                entity.getPasswordHash(),
-                entity.isEnabled(),
-                entity.getRole()));
+        return repository.findByEmail(email).map(mapper::toCredentials);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findById(UUID userId) {
-        return repository.findById(userId).map(JpaUserRepository::toDomain);
+        return repository.findById(userId).map(mapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findByEmail(String email) {
-        return repository.findByEmail(email).map(JpaUserRepository::toDomain);
+        return repository.findByEmail(email).map(mapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<User> findAll() {
         return repository.findAllByOrderByCreatedAtAsc().stream()
-                .map(JpaUserRepository::toDomain)
+                .map(mapper::toDomain)
                 .toList();
     }
 
@@ -78,9 +77,5 @@ public class JpaUserRepository implements UserRepository {
     @Transactional(readOnly = true)
     public boolean existsById(UUID userId) {
         return repository.existsById(userId);
-    }
-
-    static User toDomain(UserEntity entity) {
-        return new User(entity.getId(), entity.getDisplayName(), entity.getEmail(), entity.getCreatedAt());
     }
 }

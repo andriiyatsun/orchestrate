@@ -1,9 +1,10 @@
 package genius.project.orchestrate.swap.internal;
 
-import genius.project.orchestrate.chore.SwapType;
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.chore.client.ChoreClient;
+import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.identity.CurrentUserProvider;
-import genius.project.orchestrate.swap.SwapRequestStatus;
 import genius.project.orchestrate.swap.dto.SwapRequestRequest;
 import genius.project.orchestrate.swap.dto.SwapRequestResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestStatusRequest;
@@ -11,11 +12,14 @@ import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestUpdateRequest;
 import genius.project.orchestrate.swap.exception.DuplicateSwapRequestException;
 import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
+import genius.project.orchestrate.swap.SwapRequestStatus;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,9 +32,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Перевіряє роботу SwapRequestService поверх реального репозиторію PostgreSQL.
+ */
 @SpringBootTest
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
+@Import(TestcontainersConfiguration.class)
 class SwapRequestServicePersistenceTest {
 
     private static final UUID CHORE_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");

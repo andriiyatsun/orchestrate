@@ -1,4 +1,4 @@
-package genius.project.orchestrate.household.internal;
+package genius.project.orchestrate.household.internal.repository;
 
 import genius.project.orchestrate.household.internal.domain.Household;
 

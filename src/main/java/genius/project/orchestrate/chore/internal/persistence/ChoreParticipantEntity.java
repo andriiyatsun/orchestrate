@@ -16,7 +16,7 @@ public class ChoreParticipantEntity {
     @JoinColumn(name = "chore_id")
     private ChoreEntity chore;
 
-    @Column(name = "joined_at", nullable = false)
+    @Column(name = "joined_at", nullable = false, updatable = false)
     private Instant joinedAt;
 
     @Column(name = "added_by_admin", nullable = false)
@@ -33,19 +33,32 @@ public class ChoreParticipantEntity {
 
     public ChoreParticipantId getId() { return id; }
     public ChoreEntity getChore() { return chore; }
-    public void setChore(ChoreEntity chore) { this.chore = chore; }
     public Instant getJoinedAt() { return joinedAt; }
     public boolean isAddedByAdmin() { return addedByAdmin; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ChoreParticipantEntity that)) return false;
-        return Objects.equals(id, that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+ChoreParticipantEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return 
+ChoreParticipantEntity
+.class.hashCode();
     }
 }

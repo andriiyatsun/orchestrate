@@ -7,9 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class AuditLogWriter {
 
-    private final AuditLogRepository repository;
+    private final SpringDataAuditLogRepository repository;
 
-    AuditLogWriter(AuditLogRepository repository) {
+    AuditLogWriter(SpringDataAuditLogRepository repository) {
         this.repository = repository;
     }
 

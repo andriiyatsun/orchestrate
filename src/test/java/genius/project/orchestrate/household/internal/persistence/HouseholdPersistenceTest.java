@@ -1,15 +1,16 @@
 package genius.project.orchestrate.household.internal.persistence;
 
-import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.internal.domain.User;
-import genius.project.orchestrate.user.internal.persistence.JpaUserRepository;
+import genius.project.orchestrate.user.internal.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
 import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -31,14 +33,18 @@ import static genius.project.orchestrate.household.MembershipPermission.MANAGE_C
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Перевіряє мапінг агрегатів household у PostgreSQL, каскади та кількість SQL-запитів.
+ */
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
+@Import(TestcontainersConfiguration.class)
 class HouseholdPersistenceTest {
 
     private static final Instant BASE = Instant.parse("2026-03-01T10:00:00Z");
 
     @Autowired
-    private JpaUserRepository users;
+    private UserRepository users;
 
     @Autowired
     private JpaHouseholdRepository households;

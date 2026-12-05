@@ -1,8 +1,7 @@
 package genius.project.orchestrate.household.internal.persistence;
 
-import genius.project.orchestrate.household.internal.InvitationCodeRepository;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
-import org.springframework.context.annotation.Primary;
+import genius.project.orchestrate.household.internal.repository.InvitationCodeRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,25 +9,30 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * JPA-адаптер порту {@link InvitationCodeRepository}.
+ * <p>У домі одночасно лише один активний код: новий код замінює попередній. Оскільки Hibernate
+ * виконує INSERT раніше за DELETE, старий код видаляється з {@code flush()} до вставки нового —
+ * інакше {@code uq_invitation_codes_household} відхилив би рядок.
+ */
 @Repository
-@Primary
-public class JpaInvitationCodeRepository implements InvitationCodeRepository {
+class JpaInvitationCodeRepository implements InvitationCodeRepository {
 
     private final SpringDataInvitationCodeRepository codeRepository;
     private final SpringDataHouseholdRepository householdRepository;
+    private final HouseholdPersistenceMapper mapper;
 
-    public JpaInvitationCodeRepository(SpringDataInvitationCodeRepository codeRepository,
-                                       SpringDataHouseholdRepository householdRepository) {
+    JpaInvitationCodeRepository(SpringDataInvitationCodeRepository codeRepository,
+                                SpringDataHouseholdRepository householdRepository,
+                                HouseholdPersistenceMapper mapper) {
         this.codeRepository = codeRepository;
         this.householdRepository = householdRepository;
+        this.mapper = mapper;
     }
-
 
     @Override
     @Transactional
     public InvitationCode save(InvitationCode invitationCode) {
-        // Hibernate flushes inserts before deletes, so the old code must be gone before the new
-        // one is inserted, or uq_invitation_codes_household would reject it.
         codeRepository.findByHouseholdId(invitationCode.householdId()).ifPresent(old -> {
             codeRepository.delete(old);
             codeRepository.flush();
@@ -39,21 +43,20 @@ public class JpaInvitationCodeRepository implements InvitationCodeRepository {
                 invitationCode.createdByUserId(),
                 invitationCode.createdAt(),
                 invitationCode.expiresAt());
-        return HouseholdPersistenceMapper.toDomain(codeRepository.save(entity));
+        return mapper.toDomain(codeRepository.save(entity));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<InvitationCode> findByCode(String code) {
-        return codeRepository.findById(code).map(HouseholdPersistenceMapper::toDomain);
+        return codeRepository.findById(code).map(mapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<InvitationCode> findByHouseholdId(UUID householdId) {
-        return codeRepository.findByHouseholdId(householdId).map(HouseholdPersistenceMapper::toDomain);
+        return codeRepository.findByHouseholdId(householdId).map(mapper::toDomain);
     }
-
 
     @Override
     @Transactional(readOnly = true)

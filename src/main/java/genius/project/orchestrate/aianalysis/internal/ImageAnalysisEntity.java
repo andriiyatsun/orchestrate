@@ -122,15 +122,24 @@ public class ImageAnalysisEntity {
         if (this == other) {
             return true;
         }
-        if (other == null || getClass() != other.getClass()) {
+        if (!(other instanceof 
+ImageAnalysisEntity
+ that)) {
             return false;
         }
-        ImageAnalysisEntity that = (ImageAnalysisEntity) other;
-        return id != null && id.equals(that.id);
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : System.identityHashCode(this);
+        return 
+ImageAnalysisEntity
+.class.hashCode();
     }
 }

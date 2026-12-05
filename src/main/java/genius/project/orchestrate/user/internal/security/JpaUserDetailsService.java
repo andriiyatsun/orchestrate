@@ -1,7 +1,7 @@
 package genius.project.orchestrate.user.internal.security;
 
 import genius.project.orchestrate.user.UserPrincipal;
-import genius.project.orchestrate.user.internal.UserRepository;
+import genius.project.orchestrate.user.internal.repository.UserRepository;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

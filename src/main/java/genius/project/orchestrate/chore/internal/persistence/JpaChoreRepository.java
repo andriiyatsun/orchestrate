@@ -1,26 +1,30 @@
-package genius.project.orchestrate.chore.internal.repository;
+package genius.project.orchestrate.chore.internal.persistence;
 
 import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreWithParticipants;
-import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
-import genius.project.orchestrate.chore.internal.persistence.ChoreEntityMapper;
-import genius.project.orchestrate.chore.internal.repository.jpa.SpringDataChoreRepository;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Component;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Component
-@Primary
-public class JpaChoreStore implements ChoreStore {
+/**
+ * JPA-адаптер порту {@link ChoreRepository}.
+ * <p>Оновлення змінює керовану сутність (ідентифікатор і дата створення не перезаписуються),
+ * новий обов'язок створюється з доменного об'єкта. Колекції учасників і виконань обслуговуються
+ * каскадом, тому мапер їх не торкається.
+ */
+@Repository
+class JpaChoreRepository implements ChoreRepository {
 
     private final SpringDataChoreRepository repository;
+    private final ChorePersistenceMapper mapper;
 
-    public JpaChoreStore(SpringDataChoreRepository repository) {
+    JpaChoreRepository(SpringDataChoreRepository repository, ChorePersistenceMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     @Override
@@ -28,24 +32,24 @@ public class JpaChoreStore implements ChoreStore {
     public Chore save(Chore chore) {
         ChoreEntity entity = repository.findById(chore.id())
                 .map(existing -> {
-                    ChoreEntityMapper.copyScalarsInto(chore, existing);
+                    mapper.copyScalarsInto(chore, existing);
                     return existing;
                 })
-                .orElseGet(() -> ChoreEntityMapper.toEntity(chore));
-        return ChoreEntityMapper.toDomain(repository.save(entity));
+                .orElseGet(() -> mapper.toEntity(chore));
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Chore> findById(UUID id) {
-        return repository.findById(id).map(ChoreEntityMapper::toDomain);
+        return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Chore> findAll() {
         return repository.findAll().stream()
-                .map(ChoreEntityMapper::toDomain)
+                .map(mapper::toDomain)
                 .toList();
     }
 
@@ -56,14 +60,14 @@ public class JpaChoreStore implements ChoreStore {
                 ? repository.findAllWithParticipants()
                 : repository.findAllByHouseholdIdWithParticipants(householdId);
         return entities.stream()
-                .map(ChoreEntityMapper::toDomainWithParticipants)
+                .map(mapper::toDomainWithParticipants)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<ChoreWithParticipants> findByIdWithParticipants(UUID id) {
-        return repository.findByIdWithParticipants(id).map(ChoreEntityMapper::toDomainWithParticipants);
+        return repository.findByIdWithParticipants(id).map(mapper::toDomainWithParticipants);
     }
 
     @Override

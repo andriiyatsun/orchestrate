@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ChoreStore {
+public interface ChoreRepository {
     Chore save(Chore chore);
 
     Optional<Chore> findById(UUID choreId);
