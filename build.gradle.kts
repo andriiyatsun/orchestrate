@@ -78,8 +78,12 @@ dependencyManagement {
     }
 }
 
+// Кожен Spring-контекст у тестах закривається разом із планувальником. Graceful shutdown із
+// application.properties (await-termination=true, 30s) змушував КОЖЕН контекст чекати 30 секунд на
+// завершення задач, чого в тестах не потрібно: без цього повний прогін швидший на десятки хвилин.
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
 }
 
 dependencies {
