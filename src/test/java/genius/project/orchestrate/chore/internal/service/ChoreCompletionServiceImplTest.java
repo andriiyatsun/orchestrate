@@ -11,6 +11,8 @@ import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepos
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -22,7 +24,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,6 +53,12 @@ class ChoreCompletionServiceImplTest {
     @Mock
     private CurrentUserProvider currentUserProvider;
 
+    @Mock
+    private HouseholdClient householdClient;
+
+    @org.mockito.Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
+
     @InjectMocks
     private ChoreCompletionServiceImpl service;
 
@@ -56,6 +66,7 @@ class ChoreCompletionServiceImplTest {
     private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID USER_A = UUID.randomUUID();
     private static final UUID USER_B = UUID.randomUUID();
+    private static final UUID USER_C = UUID.randomUUID();
 
     // -------------------------------------------------------------------------
     // markCompleted
@@ -193,6 +204,7 @@ class ChoreCompletionServiceImplTest {
             when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
 
             CompletionResponse result = service.decideConfirmation(CHORE_ID, pending.id(), true);
 
@@ -209,11 +221,96 @@ class ChoreCompletionServiceImplTest {
             when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
 
             CompletionResponse result = service.decideConfirmation(CHORE_ID, pending.id(), false);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.REJECTED);
             verify(rotationService, never()).advance(any());
+        }
+
+        @Test
+        @DisplayName("виконання зі старішого циклу: статус змінюється, ротація не рухається")
+        void staleCycle_NoAdvance() {
+            ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 1);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
+            when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
+
+            CompletionResponse result = service.decideConfirmation(CHORE_ID, pending.id(), true);
+
+            assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
+            verify(rotationService, never()).advance(any());
+        }
+
+        @Test
+        @DisplayName("поточний цикл, але виконавець уже не відповідальний: ротація не рухається")
+        void performerNoLongerResponsible_NoAdvance() {
+            ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
+            when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_C, 5)));
+
+            CompletionResponse result = service.decideConfirmation(CHORE_ID, pending.id(), true);
+
+            assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
+            verify(rotationService, never()).advance(any());
+        }
+
+        @Test
+        @DisplayName("поточний цикл і виконавець — поточний відповідальний: ротація рухається один раз")
+        void currentCycleAndResponsible_AdvancesOnce() {
+            ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
+            when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
+
+            service.decideConfirmation(CHORE_ID, pending.id(), true);
+
+            verify(rotationService).advance(CHORE_ID);
+        }
+
+        @Test
+        @DisplayName("підтверджувач не є учасником дому: CONFIRMER_NOT_HOUSEHOLD_MEMBER")
+        void confirmerNotMember_Throws() {
+            ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(householdClient.isMember(HOUSEHOLD_ID, USER_B)).thenReturn(false);
+
+            assertThatThrownBy(() -> service.decideConfirmation(CHORE_ID, pending.id(), true))
+                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .extracting("errorCode").isEqualTo("CONFIRMER_NOT_HOUSEHOLD_MEMBER");
+
+            verify(completionStore, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("учасник дому без права CONFIRM_COMPLETIONS: CONFIRMER_LACKS_PERMISSION")
+        void confirmerWithoutPermission_Throws() {
+            ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(householdClient.isMember(HOUSEHOLD_ID, USER_B)).thenReturn(true);
+            when(householdClient.hasPermission(HOUSEHOLD_ID, USER_B, MembershipPermission.CONFIRM_COMPLETIONS))
+                    .thenReturn(false);
+
+            assertThatThrownBy(() -> service.decideConfirmation(CHORE_ID, pending.id(), true))
+                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .extracting("errorCode").isEqualTo("CONFIRMER_LACKS_PERMISSION");
+
+            verify(completionStore, never()).save(any());
         }
 
         @Test
@@ -336,6 +433,24 @@ class ChoreCompletionServiceImplTest {
 
     /** Розклад із одним відповідальним і заданим номером циклу. */
     private RotationScheduleResponse schedule(UUID responsible) {
-        return new RotationScheduleResponse(CHORE_ID, List.of(responsible), responsible, 1, Instant.now());
+        return schedule(responsible, 1);
     }
+    /** Розклад із одним відповідальним і вказаним номером циклу. */
+    private RotationScheduleResponse schedule(UUID responsible, int cycleNumber) {
+        return new RotationScheduleResponse(CHORE_ID, List.of(responsible), responsible, cycleNumber, Instant.now());
+    }
+
+    /** Виконання з явним номером циклу. */
+    private ChoreCompletion completionWithCycle(UUID completedBy, ConfirmationStatus status, int cycleNumber) {
+        return new ChoreCompletion(UUID.randomUUID(), CHORE_ID, completedBy, Instant.now(), status,
+                null, null, cycleNumber, null);
+    }
+
+    /** Підтверджувач є учасником дому з правом CONFIRM_COMPLETIONS. */
+    private void givenConfirmationRight(UUID userId) {
+        when(householdClient.isMember(HOUSEHOLD_ID, userId)).thenReturn(true);
+        when(householdClient.hasPermission(HOUSEHOLD_ID, userId, MembershipPermission.CONFIRM_COMPLETIONS))
+                .thenReturn(true);
+    }
+
 }

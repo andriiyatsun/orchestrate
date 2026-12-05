@@ -6,6 +6,13 @@ import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
+import genius.project.orchestrate.chore.exception.CompletionAlreadyExistsForCycleException;
+import genius.project.orchestrate.chore.exception.CompletionNotDeletableException;
+import genius.project.orchestrate.chore.exception.ConfirmerLacksPermissionException;
+import genius.project.orchestrate.chore.exception.NoActiveAssignmentException;
+import genius.project.orchestrate.chore.exception.NotCurrentResponsibleException;
+import genius.project.orchestrate.chore.exception.SelfConfirmationNotAllowedException;
+import genius.project.orchestrate.chore.exception.ConfirmerNotHouseholdMemberException;
 import genius.project.orchestrate.chore.exception.InvalidConfirmationStatusException;
 import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreCompletion;
@@ -13,12 +20,15 @@ import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepos
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -39,15 +49,21 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     private final ChoreRepository ChoreRepository;
     private final ChoreCompletionRepository completionStore;
     private final RotationService rotationService;
+    private final HouseholdClient householdClient;
+    private final Clock clock;
     private final CurrentUserProvider currentUserProvider;
 
     ChoreCompletionServiceImpl(ChoreRepository ChoreRepository,
                                ChoreCompletionRepository completionStore,
                                RotationService rotationService,
+                               HouseholdClient householdClient,
+                               Clock clock,
                                CurrentUserProvider currentUserProvider) {
         this.ChoreRepository = ChoreRepository;
         this.completionStore = completionStore;
         this.rotationService = rotationService;
+        this.householdClient = householdClient;
+        this.clock = clock;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -66,22 +82,15 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         RotationScheduleResponse schedule = rotationService.getSchedule(choreId)
                 .filter(s -> s.currentResponsibleUserId() != null)
-                .orElseThrow(() -> new BusinessRuleViolationException(
-                        "NO_ACTIVE_ASSIGNMENT",
-                        "This chore has no active participants; nobody can mark it as done yet."));
+                .orElseThrow(() -> new NoActiveAssignmentException(choreId));
 
         if (!schedule.currentResponsibleUserId().equals(userId)) {
-            throw new BusinessRuleViolationException(
-                    "NOT_CURRENT_RESPONSIBLE",
-                    "User '%s' is not the current responsible for this chore's cycle.".formatted(userId));
+            throw new NotCurrentResponsibleException(userId);
         }
 
         int cycleNumber = schedule.cycleNumber();
         if (completionStore.existsActiveForCycle(choreId, cycleNumber)) {
-            throw new BusinessRuleViolationException(
-                    "COMPLETION_ALREADY_EXISTS_FOR_CYCLE",
-                    "Chore '%s' already has a completion for cycle %d; it must be confirmed, rejected or deleted first."
-                            .formatted(choreId, cycleNumber));
+            throw new CompletionAlreadyExistsForCycleException(choreId, cycleNumber);
         }
 
         ConfirmationStatus status = chore.requiresConfirmation()
@@ -89,7 +98,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
                 : ConfirmationStatus.NOT_REQUIRED;
 
         ChoreCompletion completion = completionStore.save(new ChoreCompletion(
-                UUID.randomUUID(), choreId, userId, Instant.now(), status, null, null, cycleNumber, null));
+                UUID.randomUUID(), choreId, userId, clock.instant(), status, null, null, cycleNumber, null));
 
         if (status == ConfirmationStatus.NOT_REQUIRED) {
             rotationService.advance(choreId);
@@ -129,7 +138,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     @Transactional
     public CompletionResponse decideConfirmation(UUID choreId, UUID completionId, boolean approved) {
         UUID confirmedByUserId = currentUserProvider.getUserId();
-        getChoreOrThrow(choreId);
+        Chore chore = getChoreOrThrow(choreId);
 
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
@@ -142,10 +151,10 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         }
 
         if (completion.completedByUserId().equals(confirmedByUserId)) {
-            throw new BusinessRuleViolationException(
-                    "SELF_CONFIRMATION_NOT_ALLOWED",
-                    "A member cannot confirm or reject their own completion.");
+            throw new SelfConfirmationNotAllowedException();
         }
+
+        requireConfirmationRight(chore.householdId(), confirmedByUserId);
 
         ChoreCompletion resolved = completionStore.save(new ChoreCompletion(
                 completion.id(),
@@ -154,11 +163,11 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
                 completion.completedAt(),
                 targetStatus,
                 confirmedByUserId,
-                Instant.now(),
+                clock.instant(),
                 completion.cycleNumber(),
                 completion.version()));
 
-        if (approved && isCurrentCycle(choreId, completion.cycleNumber())) {
+        if (approved && shouldAdvance(choreId, completion)) {
             rotationService.advance(choreId);
         }
 
@@ -178,10 +187,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         if (completion.status() != ConfirmationStatus.PENDING
                 && completion.status() != ConfirmationStatus.REJECTED) {
-            throw new BusinessRuleViolationException(
-                    "COMPLETION_NOT_DELETABLE",
-                    "Completion '%s' has status %s and can no longer be deleted."
-                            .formatted(completionId, completion.status()));
+            throw new CompletionNotDeletableException(completionId, completion.status());
         }
 
         completionStore.deleteById(completionId);
@@ -189,16 +195,34 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     }
 
     /**
-     * Чи належить виконання поточному циклу ротації. Виконання без номера циклу вважається
-     * поточним — для них збережено попередню поведінку.
+     * Чи має підтвердження просунути ротацію.
+     * <p>Ротація рухається лише тоді, коли виконання належить поточному циклу <b>і</b> його виконавець
+     * досі є поточним відповідальним: застаріле або вже неактуальне виконання не має просувати чергу.
+     * Обидва значення беруться з одного читання розкладу. Виконання без номера циклу поводяться як
+     * раніше — ротація просувається.
      */
-    private boolean isCurrentCycle(UUID choreId, Integer cycleNumber) {
-        if (cycleNumber == null) {
+    private boolean shouldAdvance(UUID choreId, ChoreCompletion completion) {
+        if (completion.cycleNumber() == null) {
             return true;
         }
         return rotationService.getSchedule(choreId)
-                .map(schedule -> schedule.cycleNumber() == cycleNumber)
+                .map(schedule -> schedule.cycleNumber() == completion.cycleNumber()
+                        && completion.completedByUserId().equals(schedule.currentResponsibleUserId()))
                 .orElse(true);
+    }
+
+    /**
+     * Перевіряє право підтверджувати: користувач має бути учасником дому обов'язку з правом
+     * {@code CONFIRM_COMPLETIONS}. Власник дому має всі права, тому проходить обидві перевірки.
+     * Учасником групи виконання цього обов'язку бути не обов'язково.
+     */
+    private void requireConfirmationRight(UUID householdId, UUID userId) {
+        if (!householdClient.isMember(householdId, userId)) {
+            throw new ConfirmerNotHouseholdMemberException(userId, householdId);
+        }
+        if (!householdClient.hasPermission(householdId, userId, MembershipPermission.CONFIRM_COMPLETIONS)) {
+            throw new ConfirmerLacksPermissionException(userId, householdId);
+        }
     }
 
     private Chore getChoreOrThrow(UUID choreId) {
