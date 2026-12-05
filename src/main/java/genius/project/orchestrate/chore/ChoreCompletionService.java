@@ -7,13 +7,13 @@ import java.util.UUID;
 
 public interface ChoreCompletionService {
 
-    CompletionResponse markCompleted(UUID choreId);
+    CompletionResponse markCompleted(UUID householdId, UUID choreId);
 
-    List<CompletionResponse> listCompletions(UUID choreId);
+    List<CompletionResponse> listCompletions(UUID householdId, UUID choreId);
 
-    CompletionResponse getCompletion(UUID choreId, UUID completionId);
+    CompletionResponse getCompletion(UUID householdId, UUID choreId, UUID completionId);
 
-    CompletionResponse decideConfirmation(UUID choreId, UUID completionId, boolean approved);
+    CompletionResponse decideConfirmation(UUID householdId, UUID choreId, UUID completionId, boolean approved);
 
-    void deleteCompletion(UUID choreId, UUID completionId);
+    void deleteCompletion(UUID householdId, UUID choreId, UUID completionId);
 }

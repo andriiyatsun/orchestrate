@@ -28,6 +28,7 @@ class ChoreAssignmentControllerTest {
     @MockitoBean
     private ChoreParticipantService choreParticipantService;
 
+    private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID CHORE_ID = UUID.randomUUID();
     private static final UUID USER_ID = UUID.randomUUID();
 
@@ -35,9 +36,9 @@ class ChoreAssignmentControllerTest {
     @DisplayName("GET .../assignment повертає поточне призначення, якщо воно активне")
     void getCurrentAssignment_WhenActive_ReturnsAssignment() throws Exception {
         AssignmentResponse response = new AssignmentResponse(CHORE_ID, USER_ID, 3, Instant.now(), null, false);
-        when(choreParticipantService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.of(response));
+        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(response));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/assignment", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/assignment", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.currentResponsibleUserId").value(USER_ID.toString()))
@@ -47,9 +48,9 @@ class ChoreAssignmentControllerTest {
     @Test
     @DisplayName("GET .../assignment повертає 404, якщо ротаційна група порожня")
     void getCurrentAssignment_WhenEmpty_ReturnsNotFound() throws Exception {
-        when(choreParticipantService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.empty());
+        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/assignment", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/assignment", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isNotFound());
     }
 }

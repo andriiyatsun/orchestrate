@@ -6,15 +6,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.UUID;
 
 @Schema(description = "Дані для створення побутового обов'язку")
 public record ChoreCreateRequest(
-
-        @Schema(description = "Домогосподарство, якому належить обов'язок",
-                example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
-        @NotNull(message = "householdId is required")
-        UUID householdId,
 
         @Schema(description = "Назва обов'язку", example = "Винести сміття", maxLength = 120)
         @NotBlank(message = "name must not be blank")

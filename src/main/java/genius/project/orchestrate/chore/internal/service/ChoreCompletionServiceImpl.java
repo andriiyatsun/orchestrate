@@ -7,6 +7,7 @@ import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.exception.CompletionAlreadyExistsForCycleException;
+import genius.project.orchestrate.chore.exception.CompletionDeletionForbiddenException;
 import genius.project.orchestrate.chore.exception.CompletionNotDeletableException;
 import genius.project.orchestrate.chore.exception.ConfirmerLacksPermissionException;
 import genius.project.orchestrate.chore.exception.NoActiveAssignmentException;
@@ -21,6 +22,7 @@ import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
@@ -75,10 +77,11 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
      * частковий унікальний індекс {@code uq_chore_completions_chore_cycle}.
      */
     @Override @AuditAction(action = "MARK_CHORE_COMPLETED")
+    @RequireMember
     @Transactional
-    public CompletionResponse markCompleted(UUID choreId) {
+    public CompletionResponse markCompleted(UUID householdId, UUID choreId) {
         UUID userId = currentUserProvider.getUserId();
-        Chore chore = getChoreOrThrow(choreId);
+        Chore chore = getChoreOrThrow(householdId, choreId);
 
         RotationScheduleResponse schedule = rotationService.getSchedule(choreId)
                 .filter(s -> s.currentResponsibleUserId() != null)
@@ -110,8 +113,9 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     }
 
     @Override
-    public List<CompletionResponse> listCompletions(UUID choreId) {
-        getChoreOrThrow(choreId);
+    @RequireMember
+    public List<CompletionResponse> listCompletions(UUID householdId, UUID choreId) {
+        getChoreOrThrow(householdId, choreId);
         return completionStore.findByChoreId(choreId).stream()
                 .sorted(Comparator.comparing(ChoreCompletion::completedAt))
                 .map(CompletionResponse::from)
@@ -119,8 +123,9 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     }
 
     @Override
-    public CompletionResponse getCompletion(UUID choreId, UUID completionId) {
-        getChoreOrThrow(choreId);
+    @RequireMember
+    public CompletionResponse getCompletion(UUID householdId, UUID choreId, UUID completionId) {
+        getChoreOrThrow(householdId, choreId);
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
                 .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
@@ -135,10 +140,12 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
      * Виконання без номера циклу (створені до міграції {@code V8}) поводяться як раніше.
      */
     @Override @AuditAction(action = "DECIDE_CONFIRMATION")
+    @RequireMember
     @Transactional
-    public CompletionResponse decideConfirmation(UUID choreId, UUID completionId, boolean approved) {
+    public CompletionResponse decideConfirmation(UUID householdId, UUID choreId, UUID completionId,
+                                                 boolean approved) {
         UUID confirmedByUserId = currentUserProvider.getUserId();
-        Chore chore = getChoreOrThrow(choreId);
+        Chore chore = getChoreOrThrow(householdId, choreId);
 
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
@@ -177,13 +184,20 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     }
 
     @Override @AuditAction(action = "DELETE_COMPLETION")
+    @RequireMember
     @Transactional
-    public void deleteCompletion(UUID choreId, UUID completionId) {
-        getChoreOrThrow(choreId);
+    public void deleteCompletion(UUID householdId, UUID choreId, UUID completionId) {
+        UUID actorId = currentUserProvider.getUserId();
+        getChoreOrThrow(householdId, choreId);
 
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
                 .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
+
+        if (!completion.completedByUserId().equals(actorId)
+                && !householdClient.hasPermission(householdId, actorId, MembershipPermission.MANAGE_CHORES)) {
+            throw new CompletionDeletionForbiddenException(completionId, actorId);
+        }
 
         if (completion.status() != ConfirmationStatus.PENDING
                 && completion.status() != ConfirmationStatus.REJECTED) {
@@ -225,8 +239,9 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         }
     }
 
-    private Chore getChoreOrThrow(UUID choreId) {
+    private Chore getChoreOrThrow(UUID householdId, UUID choreId) {
         return ChoreRepository.findById(choreId)
+                .filter(chore -> chore.householdId().equals(householdId))
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 }

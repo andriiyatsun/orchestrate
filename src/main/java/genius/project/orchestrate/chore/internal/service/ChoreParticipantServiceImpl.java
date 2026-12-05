@@ -16,6 +16,10 @@ import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepo
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.RequireMember;
+import genius.project.orchestrate.household.RequirePermission;
+import genius.project.orchestrate.household.RequirePermissionOrSelf;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
@@ -38,7 +42,7 @@ import java.util.UUID;
  * виконання враховують тимчасові обміни поточного циклу.
  */
 @Service
-class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClient {
+class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClient, FormerMemberCleanup {
 
     private static final Logger log = LoggerFactory.getLogger(ChoreParticipantServiceImpl.class);
 
@@ -70,39 +74,50 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override @AuditAction(action = "JOIN_CHORE")
+    @RequireMember
     @Transactional
-    public ParticipantResponse joinChore(UUID choreId) {
+    public ParticipantResponse joinChore(UUID householdId, UUID choreId) {
         UUID userId = currentUserProvider.getUserId();
-        ParticipantResponse response = doJoin(choreId, userId, false);
+        ParticipantResponse response = doJoin(getChoreOrThrow(householdId, choreId), userId, false);
         log.info("Participant joined: choreId={}, userId={}", choreId, userId);
         return response;
     }
 
     @Override @AuditAction(action = "ADD_CHORE_PARTICIPANT")
+    @RequirePermission(MembershipPermission.ASSIGN_PARTICIPANTS)
     @Transactional
-    public ParticipantResponse addParticipant(UUID choreId, UUID targetUserId) {
+    public ParticipantResponse addParticipant(UUID householdId, UUID choreId, UUID userId) {
         UUID actorId = currentUserProvider.getUserId();
-        ParticipantResponse response = doJoin(choreId, targetUserId, true);
-        log.info("Participant added: choreId={}, userId={}, by={}", choreId, targetUserId, actorId);
+        ParticipantResponse response = doJoin(getChoreOrThrow(householdId, choreId), userId, true);
+        log.info("Participant added: choreId={}, userId={}, by={}", choreId, userId, actorId);
         return response;
     }
 
     @Override @AuditAction(action = "REMOVE_CHORE_PARTICIPANT")
+    @RequirePermissionOrSelf(MembershipPermission.MANAGE_CHORES)
     @Transactional
-    public void removeMember(UUID choreId, UUID targetUserId) {
+    public void removeMember(UUID householdId, UUID choreId, UUID userId) {
         UUID actorId = currentUserProvider.getUserId();
-        if (actorId.equals(targetUserId)) {
-            doRemove(choreId, actorId);
+        getChoreOrThrow(householdId, choreId);
+        doRemove(choreId, userId);
+        if (actorId.equals(userId)) {
             log.info("Participant left: choreId={}, userId={}", choreId, actorId);
         } else {
-            doRemove(choreId, targetUserId);
-            log.info("Participant removed: choreId={}, userId={}, by={}", choreId, targetUserId, actorId);
+            log.info("Participant removed: choreId={}, userId={}, by={}", choreId, userId, actorId);
         }
     }
 
     @Override
-    public List<ParticipantResponse> listParticipants(UUID choreId) {
+    @Transactional
+    public void removeFormerMember(UUID choreId, UUID userId) {
         getChoreOrThrow(choreId);
+        doRemove(choreId, userId);
+    }
+
+    @Override
+    @RequireMember
+    public List<ParticipantResponse> listParticipants(UUID householdId, UUID choreId) {
+        getChoreOrThrow(householdId, choreId);
         return participantRepository.findByChoreId(choreId).stream()
                 .map(ParticipantResponse::from)
                 .toList();
@@ -156,13 +171,14 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override
-    public Optional<AssignmentResponse> getCurrentAssignment(UUID choreId) {
-        getChoreOrThrow(choreId);
+    @RequireMember
+    public Optional<AssignmentResponse> getCurrentAssignment(UUID householdId, UUID choreId) {
+        getChoreOrThrow(householdId, choreId);
         return rotationService.getCurrentAssignment(choreId);
     }
 
-    private ParticipantResponse doJoin(UUID choreId, UUID userId, boolean addedByAdmin) {
-        Chore chore = getChoreOrThrow(choreId);
+    private ParticipantResponse doJoin(Chore chore, UUID userId, boolean addedByAdmin) {
+        UUID choreId = chore.id();
 
         // Доменне правило: у ротацію обов'язку може ввійти лише учасник його дому.
         if (!householdClient.isMember(chore.householdId(), userId)) {
@@ -180,14 +196,18 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     private void doRemove(UUID choreId, UUID userId) {
-        getChoreOrThrow(choreId);
-
         if (!participantRepository.existsByChoreIdAndUserId(choreId, userId)) {
             throw ResourceNotFoundException.of("participant", userId);
         }
 
         participantRepository.deleteByChoreIdAndUserId(choreId, userId);
         rotationService.removeParticipant(choreId, userId);
+    }
+
+    private Chore getChoreOrThrow(UUID householdId, UUID choreId) {
+        return choreRepository.findById(choreId)
+                .filter(chore -> chore.householdId().equals(householdId))
+                .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 
     private Chore getChoreOrThrow(UUID choreId) {

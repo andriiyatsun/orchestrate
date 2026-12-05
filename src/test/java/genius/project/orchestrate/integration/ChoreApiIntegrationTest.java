@@ -40,14 +40,14 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
 
     private String createBody(String name, Object recurrenceDays) {
         return """
-                {"householdId":"%s","name":"%s","description":"До 20:00","recurrenceDays":%s,"requiresConfirmation":true}
-                """.formatted(household, name, recurrenceDays);
+                {"name":"%s","description":"До 20:00","recurrenceDays":%s,"requiresConfirmation":true}
+                """.formatted(name, recurrenceDays);
     }
 
     @Test
     @DisplayName("POST /chores: рядок у chores зі значеннями з запиту")
     void createChore_ShouldInsertRow() throws Exception {
-        call(post("/api/v1/chores"), ownerToken, createBody("Винести сміття", 3))
+        call(post("/api/v1/households/{h}/chores", household), ownerToken, createBody("Винести сміття", 3))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.needsAttention").value(true));
 
@@ -60,7 +60,7 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("POST /chores без права MANAGE_CHORES → 403, рядків немає")
     void createChore_WithoutPermission_ShouldReturn403() throws Exception {
-        call(post("/api/v1/chores"), residentToken, createBody("Посуд", 3))
+        call(post("/api/v1/households/{h}/chores", household), residentToken, createBody("Посуд", 3))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
@@ -71,7 +71,7 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     @ValueSource(ints = {0, 366, -5})
     @DisplayName("POST /chores з інтервалом поза 1–365 → 400, таблиця порожня")
     void createChore_InvalidRecurrence_ShouldReturn400(int recurrenceDays) throws Exception {
-        call(post("/api/v1/chores"), ownerToken, createBody("Прибирання", recurrenceDays))
+        call(post("/api/v1/households/{h}/chores", household), ownerToken, createBody("Прибирання", recurrenceDays))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
@@ -81,19 +81,19 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("POST /chores з порожньою назвою → 400, таблиця порожня")
     void createChore_BlankName_ShouldReturn400() throws Exception {
-        call(post("/api/v1/chores"), ownerToken, createBody("", 3))
+        call(post("/api/v1/households/{h}/chores", household), ownerToken, createBody("", 3))
                 .andExpect(status().isBadRequest());
 
         assertThat(db.count("chores")).isZero();
     }
 
     @Test
-    @DisplayName("GET /chores?householdId= повертає всі обов'язки дому з needsAttention")
+    @DisplayName("GET /households/{id}/chores повертає всі обов'язки дому з needsAttention")
     void listChores_ShouldReturnRowsOfHousehold() throws Exception {
         db.chore(household, "Посуд", false);
         db.chore(household, "Сміття", true);
 
-        call(get("/api/v1/chores").param("householdId", household.toString()), ownerToken)
+        call(get("/api/v1/households/{h}/chores", household), ownerToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].needsAttention").value(true));
@@ -104,11 +104,11 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     void getChore_ShouldReadRow() throws Exception {
         UUID chore = db.chore(household, "Посуд", false);
 
-        call(get("/api/v1/chores/{id}", chore), ownerToken)
+        call(get("/api/v1/households/{h}/chores/{id}", household, chore), ownerToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Посуд"));
 
-        call(get("/api/v1/chores/{id}", UUID.randomUUID()), ownerToken)
+        call(get("/api/v1/households/{h}/chores/{id}", household, UUID.randomUUID()), ownerToken)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CHORE_NOT_FOUND"));
     }
@@ -118,7 +118,7 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     void updateChore_ShouldChangeRow() throws Exception {
         UUID chore = db.chore(household, "Посуд", false);
 
-        call(put("/api/v1/chores/{id}", chore), ownerToken, """
+        call(put("/api/v1/households/{h}/chores/{id}", household, chore), ownerToken, """
                 {"name":"Пилосос","description":"Вітальня","recurrenceDays":14,"requiresConfirmation":true}
                 """)
                 .andExpect(status().isOk());
@@ -134,7 +134,7 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     void updateChore_Invalid_ShouldReturn400AndKeepRow() throws Exception {
         UUID chore = db.chore(household, "Посуд", false);
 
-        call(put("/api/v1/chores/{id}", chore), ownerToken, """
+        call(put("/api/v1/households/{h}/chores/{id}", household, chore), ownerToken, """
                 {"name":" ","description":null,"recurrenceDays":14,"requiresConfirmation":true}
                 """)
                 .andExpect(status().isBadRequest());
@@ -148,11 +148,11 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
         UUID chore = db.chore(household, "Посуд", false);
         db.chore(household, "Сміття", false);
 
-        call(delete("/api/v1/chores/{id}", UUID.randomUUID()), ownerToken)
+        call(delete("/api/v1/households/{h}/chores/{id}", household, UUID.randomUUID()), ownerToken)
                 .andExpect(status().isNotFound());
         assertThat(db.count("chores")).isEqualTo(2);
 
-        call(delete("/api/v1/chores/{id}", chore), ownerToken)
+        call(delete("/api/v1/households/{h}/chores/{id}", household, chore), ownerToken)
                 .andExpect(status().isNoContent());
         assertThat(db.count("chores")).isEqualTo(1);
         assertThat(db.count("chores", "id = ?", chore)).isZero();

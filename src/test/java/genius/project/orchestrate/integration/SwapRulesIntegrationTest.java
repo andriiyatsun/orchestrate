@@ -26,9 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SwapRulesIntegrationTest extends IntegrationTestBase {
 
     private static final String SWAPS = "/api/v1/chores/{c}/swap-requests";
-    private static final String ASSIGNMENT = "/api/v1/chores/{c}/assignment";
-    private static final String COMPLETIONS = "/api/v1/chores/{c}/completions";
-    private static final String CONFIRMATION = "/api/v1/chores/{c}/completions/{id}/confirmation";
+    private static final String ASSIGNMENT = "/api/v1/households/{h}/chores/{c}/assignment";
+    private static final String COMPLETIONS = "/api/v1/households/{h}/chores/{c}/completions";
+    private static final String CONFIRMATION = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
 
     private UUID alice;
     private UUID bob;
@@ -120,7 +120,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
         assertThat(db.count("swap_requests", "id = cast(? as uuid) and status = 'PENDING'", requestId))
                 .isEqualTo(1);
 
-        call(post(CONFIRMATION, chore, completionId), bobToken, """
+        call(post(CONFIRMATION, household, chore, completionId), bobToken, """
                 {"approved":false}
                 """).andExpect(status().isOk());
 
@@ -196,7 +196,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     }
 
     private UUID responsible() throws Exception {
-        String body = call(get(ASSIGNMENT, chore), aliceToken)
+        String body = call(get(ASSIGNMENT, household, chore), aliceToken)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(body, "$.currentResponsibleUserId"));
@@ -224,7 +224,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     }
 
     private String aliceMarks() throws Exception {
-        String body = call(post(COMPLETIONS, chore), aliceToken)
+        String body = call(post(COMPLETIONS, household, chore), aliceToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");
@@ -232,17 +232,17 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
 
     private void aliceMarksAndBobConfirms() throws Exception {
         String completionId = aliceMarks();
-        call(post(CONFIRMATION, chore, completionId), bobToken, """
+        call(post(CONFIRMATION, household, chore, completionId), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
     }
 
     private void bobMarksAndAliceConfirms() throws Exception {
-        String body = call(post(COMPLETIONS, chore), bobToken)
+        String body = call(post(COMPLETIONS, household, chore), bobToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String completionId = JsonPath.read(body, "$.id");
-        call(post(CONFIRMATION, chore, completionId), aliceToken, """
+        call(post(CONFIRMATION, household, chore, completionId), aliceToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
     }

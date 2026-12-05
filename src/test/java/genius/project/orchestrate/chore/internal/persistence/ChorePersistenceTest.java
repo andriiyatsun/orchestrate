@@ -10,7 +10,7 @@ import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEnt
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.TestcontainersConfiguration;
-import genius.project.orchestrate.user.UserPrincipal;
+import genius.project.orchestrate.support.SecurityContexts;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
@@ -23,8 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,16 +64,12 @@ class ChorePersistenceTest {
     @BeforeEach
     void setUp() {
         statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        UserPrincipal principal = new UserPrincipal(
-                USER_1, "seed@example.com", "Seed User", null, true);
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(
-                        principal, null, principal.getAuthorities()));
+        SecurityContexts.signInAsMember(USER_1, HOUSEHOLD, "MANAGE_CHORES");
     }
 
     @AfterEach
     void tearDown() {
-        SecurityContextHolder.clearContext();
+        SecurityContexts.signOut();
     }
 
     // -------------------------------------------------------------------------
@@ -116,7 +110,7 @@ class ChorePersistenceTest {
             entityManager.clear();
             statistics.clear();
 
-            ChoreResponse chore = lifecycleService.getChore(SEED_CHORE_1);
+            ChoreResponse chore = lifecycleService.getChore(HOUSEHOLD, SEED_CHORE_1);
 
             assertThat(chore.needsAttention()).isFalse();
             assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
@@ -139,7 +133,7 @@ class ChorePersistenceTest {
             entityManager.flush();
             entityManager.clear();
 
-            lifecycleService.deleteChore(SEED_CHORE_1);
+            lifecycleService.deleteChore(HOUSEHOLD, SEED_CHORE_1);
             entityManager.flush();
             entityManager.clear();
 
@@ -180,7 +174,7 @@ class ChorePersistenceTest {
             entityManager.flush();
             entityManager.clear();
 
-            ChoreResponse updated = lifecycleService.updateChore(SEED_CHORE_1, "Renamed", "New text", 30, false);
+            ChoreResponse updated = lifecycleService.updateChore(HOUSEHOLD, SEED_CHORE_1, "Renamed", "New text", 30, false);
             entityManager.flush();
             entityManager.clear();
 

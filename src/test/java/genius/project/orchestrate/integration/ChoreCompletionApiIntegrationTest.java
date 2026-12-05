@@ -44,7 +44,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
     }
 
     private String aliceCompletes() throws Exception {
-        String body = call(post("/api/v1/chores/{id}/completions", chore), aliceToken)
+        String body = call(post("/api/v1/households/{h}/chores/{id}/completions", household, chore), aliceToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");
@@ -118,7 +118,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
     void markCompleted_ByNonResponsible_ShouldReturn409() throws Exception {
         bothJoin();
 
-        call(post("/api/v1/chores/{id}/completions", chore), bobToken)
+        call(post("/api/v1/households/{h}/chores/{id}/completions", household, chore), bobToken)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOT_CURRENT_RESPONSIBLE"));
 
@@ -144,7 +144,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
         bothJoin();
         String completion = aliceCompletes();
 
-        call(post("/api/v1/chores/{c}/completions/{id}/confirmation", chore, completion), bobToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation", household, chore, completion), bobToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isOk())
@@ -163,7 +163,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
         bothJoin();
         String completion = aliceCompletes();
 
-        call(post("/api/v1/chores/{c}/completions/{id}/confirmation", chore, completion), aliceToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation", household, chore, completion), aliceToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isConflict())
@@ -179,7 +179,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
         bothJoin();
         String completion = aliceCompletes();
 
-        call(post("/api/v1/chores/{c}/completions/{id}/confirmation", chore, completion), bobToken, "{}")
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation", household, chore, completion), bobToken, "{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
@@ -192,12 +192,12 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
     void confirm_Twice_ShouldReturn422AndKeepRow() throws Exception {
         bothJoin();
         String completion = aliceCompletes();
-        String url = "/api/v1/chores/{c}/completions/{id}/confirmation";
-        call(post(url, chore, completion), bobToken, """
+        String url = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
+        call(post(url, household, chore, completion), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
 
-        call(post(url, chore, completion), bobToken, """
+        call(post(url, household, chore, completion), bobToken, """
                 {"approved":false}
                 """)
                 .andExpect(status().isUnprocessableContent())
@@ -213,16 +213,16 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
         bothJoin();
         String pending = aliceCompletes();
 
-        call(delete("/api/v1/chores/{c}/completions/{id}", chore, pending), aliceToken)
+        call(delete("/api/v1/households/{h}/chores/{c}/completions/{id}", household, chore, pending), aliceToken)
                 .andExpect(status().isNoContent());
         assertThat(db.count("chore_completions")).isZero();
 
         String confirmed = aliceCompletes();
-        call(post("/api/v1/chores/{c}/completions/{id}/confirmation", chore, confirmed), bobToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation", household, chore, confirmed), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
 
-        call(delete("/api/v1/chores/{c}/completions/{id}", chore, confirmed), aliceToken)
+        call(delete("/api/v1/households/{h}/chores/{c}/completions/{id}", household, chore, confirmed), aliceToken)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COMPLETION_NOT_DELETABLE"));
         assertThat(db.count("chore_completions")).isEqualTo(1);

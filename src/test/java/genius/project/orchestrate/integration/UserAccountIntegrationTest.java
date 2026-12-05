@@ -286,14 +286,14 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated());
         call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), aliceToken)
                 .andExpect(status().isCreated());
-        String completionBody = call(post("/api/v1/chores/{c}/completions", chore), bobToken)
+        String completionBody = call(post("/api/v1/households/{h}/chores/{c}/completions", household, chore), bobToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String completion = JsonPath.read(completionBody, "$.id");
 
         call(delete(USERS + "/{id}", bob), bobToken).andExpect(status().isNoContent());
 
-        call(get("/api/v1/chores/{c}/completions/{id}", chore, completion), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{c}/completions/{id}", household, chore, completion), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completedByUserId").value(bob.toString()));
         call(get(USERS + "/{id}", bob), aliceToken)

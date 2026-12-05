@@ -29,6 +29,7 @@ class ChoreRotationControllerTest {
     @MockitoBean
     private RotationService rotationService;
 
+    private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID CHORE_ID = UUID.randomUUID();
     private static final UUID USER_A = UUID.randomUUID();
     private static final UUID USER_B = UUID.randomUUID();
@@ -38,9 +39,9 @@ class ChoreRotationControllerTest {
     void getRotation() throws Exception {
         RotationScheduleResponse response = new RotationScheduleResponse(
                 CHORE_ID, List.of(USER_A, USER_B), USER_A, 3, Instant.now());
-        when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(response));
+        when(rotationService.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(response));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/rotation", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/rotation", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(3))
@@ -51,9 +52,9 @@ class ChoreRotationControllerTest {
     @Test
     @DisplayName("GET rotation 404 when no schedule")
     void getRotation_NotFound() throws Exception {
-        when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.empty());
+        when(rotationService.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/rotation", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/rotation", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NO_ROTATION_SCHEDULE"));
     }

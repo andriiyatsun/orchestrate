@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore.internal;
 
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.internal.service.FormerMemberCleanup;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.household.MemberRemovedFromHousehold;
@@ -24,14 +25,14 @@ class HouseholdMemberRemovedListener {
     private static final Logger log = LoggerFactory.getLogger(HouseholdMemberRemovedListener.class);
 
     private final ChoreRepository choreRepository;
-    private final ChoreParticipantService choreParticipantService;
+    private final FormerMemberCleanup formerMemberCleanup;
     private final ScheduledSwapRepository scheduledSwapRepository;
 
     HouseholdMemberRemovedListener(ChoreRepository choreRepository,
-                                   ChoreParticipantService choreParticipantService,
+                                   FormerMemberCleanup formerMemberCleanup,
                                    ScheduledSwapRepository scheduledSwapRepository) {
         this.choreRepository = choreRepository;
-        this.choreParticipantService = choreParticipantService;
+        this.formerMemberCleanup = formerMemberCleanup;
         this.scheduledSwapRepository = scheduledSwapRepository;
     }
 
@@ -39,7 +40,7 @@ class HouseholdMemberRemovedListener {
     void on(MemberRemovedFromHousehold event) {
         for (var choreId : choreRepository.findChoreIdsByHouseholdIdAndParticipant(
                 event.householdId(), event.userId())) {
-            choreParticipantService.removeMember(choreId, event.userId());
+            formerMemberCleanup.removeFormerMember(choreId, event.userId());
             scheduledSwapRepository.deleteInvolving(choreId, event.userId());
             log.info("Former member removed from rotation: choreId={}, userId={}", choreId, event.userId());
         }

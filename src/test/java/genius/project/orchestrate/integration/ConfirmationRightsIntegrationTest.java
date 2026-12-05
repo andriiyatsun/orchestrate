@@ -23,8 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
 
-    private static final String COMPLETIONS = "/api/v1/chores/{c}/completions";
-    private static final String CONFIRMATION = "/api/v1/chores/{c}/completions/{id}/confirmation";
+    private static final String COMPLETIONS = "/api/v1/households/{h}/chores/{c}/completions";
+    private static final String CONFIRMATION = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
 
     private UUID alice;
     private UUID bob;
@@ -59,7 +59,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
     void ownerConfirmsAnotherUsersCompletion() throws Exception {
         String completionId = bobMarks();
 
-        call(post(CONFIRMATION, chore, completionId), aliceToken, """
+        call(post(CONFIRMATION, household, chore, completionId), aliceToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
     void memberWithoutPermission_CannotConfirm() throws Exception {
         String completionId = aliceMarks();
 
-        call(post(CONFIRMATION, chore, completionId), carolToken, """
+        call(post(CONFIRMATION, household, chore, completionId), carolToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isConflict())
@@ -89,7 +89,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
         String outsiderToken = login("outsider@example.com");
         String completionId = aliceMarks();
 
-        call(post(CONFIRMATION, chore, completionId), outsiderToken, """
+        call(post(CONFIRMATION, household, chore, completionId), outsiderToken, """
                 {"approved":false}
                 """)
                 .andExpect(status().isConflict())
@@ -105,7 +105,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
     void performer_CannotConfirmOwnCompletion() throws Exception {
         String completionId = aliceMarks();
 
-        call(post(CONFIRMATION, chore, completionId), aliceToken, """
+        call(post(CONFIRMATION, household, chore, completionId), aliceToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isConflict())
@@ -117,7 +117,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
     // -------------------------------------------------------------------------
 
     private String aliceMarks() throws Exception {
-        String body = call(post(COMPLETIONS, chore), aliceToken)
+        String body = call(post(COMPLETIONS, household, chore), aliceToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");
@@ -127,11 +127,11 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
         // Відповідальна за цикл — Alice, тому спершу вона відмічає, а далі Bob підтверджує.
         // Для сценарію з Bob як виконавцем його призначає адміністратор і ротація переходить до нього.
         String aliceCompletion = aliceMarks();
-        call(post(CONFIRMATION, chore, aliceCompletion), bobToken, """
+        call(post(CONFIRMATION, household, chore, aliceCompletion), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
 
-        String body = call(post(COMPLETIONS, chore), bobToken)
+        String body = call(post(COMPLETIONS, household, chore), bobToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");

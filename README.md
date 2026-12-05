@@ -99,13 +99,13 @@ stateDiagram-v2
 - Враховуються лише статуси `CONFIRMED` і `NOT_REQUIRED`. `PENDING` і `REJECTED` не рахуються.
 - У відповіді всі поточні мешканці дому, зокрема з `totalCount = 0` і порожнім `byChore`; колишні мешканці не показуються. `byChore` містить лише обов'язки з `count > 0`, із назвою обов'язку. Порядок стабільний: `members` за `userId`, `byChore` за `choreId`.
 - Дані беруться трьома запитами (агрегат виконань, обов'язки дому, мешканці), а не по запиту на мешканця.
-- `GET /api/v1/chores/{choreId}/assignment` додатково повертає `dueAt` = `cycleStartedAt + recurrenceDays` днів і `overdue` = `clock.instant().isAfter(dueAt)`. Час не змінює відповідального: прострочений цикл лише позначається. Якщо даних для дедлайну немає, `dueAt = null` і `overdue = false`.
+- `GET /api/v1/households/{householdId}/chores/{choreId}/assignment` додатково повертає `dueAt` = `cycleStartedAt + recurrenceDays` днів і `overdue` = `clock.instant().isAfter(dueAt)`. Час не змінює відповідального: прострочений цикл лише позначається. Якщо даних для дедлайну немає, `dueAt = null` і `overdue = false`.
 
 ### Як виникають статуси та що відбувається при переході
 
 | Момент | Статус запису | Ініціатор і API | Наслідки |
 |---|---|---|---|
-| Створення запису, обов'язок **потребує** підтвердження | `PENDING` | Поточний відповідальний, `POST /api/v1/chores/{choreId}/completions` | Ротація **не** рухається |
+| Створення запису, обов'язок **потребує** підтвердження | `PENDING` | Поточний відповідальний, `POST /api/v1/households/{householdId}/chores/{choreId}/completions` | Ротація **не** рухається |
 | Створення запису, обов'язок **не потребує** підтвердження | `NOT_REQUIRED` | Те саме | Ротація одразу переходить до наступного учасника |
 | `PENDING → CONFIRMED` | `CONFIRMED` | Підтверджувач, `POST .../completions/{completionId}/confirmation` з `approved = true` | Ротація переходить до наступного учасника |
 | `PENDING → REJECTED` | `REJECTED` | Те саме з `approved = false` | Ротація **не** змінюється |
@@ -492,6 +492,7 @@ npx newman run collection.json -e env.json   # термінал 2
 | Немає активних учасників — відмічати виконання нікому | `NoActiveAssignmentException` | `NO_ACTIVE_ASSIGNMENT` | 409 |
 | Відмічає не поточний відповідальний | `NotCurrentResponsibleException` | `NOT_CURRENT_RESPONSIBLE` | 409 |
 | Виконання вже підтверджене або відхилене | `CompletionNotDeletableException` | `COMPLETION_NOT_DELETABLE` | 409 |
+| Видаляє не виконавець і без права `MANAGE_CHORES` | `CompletionDeletionForbiddenException` | `COMPLETION_DELETE_FORBIDDEN` | 403 |
 | Користувач уже в групі виконання | `AlreadyParticipantException` | `ALREADY_PARTICIPANT` | 409 |
 | Підтверджувач не є учасником дому обов'язку | `ConfirmerNotHouseholdMemberException` | `CONFIRMER_NOT_HOUSEHOLD_MEMBER` | 409 |
 | Підтверджувач не має права `CONFIRM_COMPLETIONS` | `ConfirmerLacksPermissionException` | `CONFIRMER_LACKS_PERMISSION` | 409 |
@@ -931,16 +932,27 @@ HTTP-запит
    * якщо це `TokenAuthentication` — бере права з токена (БД не чіпаємо);
    * якщо це звичайна сесія (веб-ланцюг, тести) — fallback на `HouseholdClient` (запит у БД).
 
-**Захищені ендпоінти (`@PreAuthorize`):**
+**Захищені методи сервісів:**
 
-| Ендпоінт | Правило |
+| Метод | Анотація |
 |---|---|
-| `POST/GET/DELETE /api/v1/households/{id}/invitation-code` | `hasPermission(authentication, #householdId, 'INVITE_MEMBERS')` |
-| `PUT /api/v1/households/{h}/members/{u}/permissions` | `hasPermission(authentication, #householdId, 'MANAGE_MEMBERS')` |
-| `DELETE /api/v1/households/{h}/members/{u}` | `#userId == authentication.principal.id or hasPermission(..., 'MANAGE_MEMBERS')` |
-| `PUT /api/v1/households/{h}/chores/{c}/participants/{u}` | `hasPermission(authentication, #householdId, 'MANAGE_CHORES')` |
-| `DELETE /api/v1/households/{h}/chores/{c}/participants/{u}` | `#userId == authentication.principal.id or hasPermission(..., 'MANAGE_CHORES')` |
-| `GET /api/v1/households/{id}/members/permissions` | `hasPermission(authentication, #householdId, 'MANAGE_MEMBERS')` |
+| `HouseholdService.getHousehold`, `listMembers`, `getMember` | `@RequireMember` |
+| `HouseholdService.create/get/revokeInvitationCode` | `@RequirePermission(INVITE_MEMBERS)` |
+| `HouseholdService.updatePermissions`, `getPermissionsSummary` | `@RequirePermission(MANAGE_MEMBERS)` |
+| `HouseholdService.removeMember` | `@RequirePermissionOrSelf(MANAGE_MEMBERS)` |
+| `ChoreLifecycleService.listChores`, `getChore` | `@RequireMember` |
+| `ChoreLifecycleService.createChore`, `updateChore`, `deleteChore` | `@RequirePermission(MANAGE_CHORES)` |
+| `ChoreParticipantService.joinChore`, `listParticipants`, `getCurrentAssignment` | `@RequireMember` |
+| `ChoreParticipantService.addParticipant` | `@RequirePermission(ASSIGN_PARTICIPANTS)` |
+| `ChoreParticipantService.removeMember` | `@RequirePermissionOrSelf(MANAGE_CHORES)` |
+| `RotationService.getScheduleInHousehold` | `@RequireMember` |
+| `ChoreCompletionService` (усі методи) | `@RequireMember` |
+
+Усі маршрути обов'язків вкладені в дім: `/api/v1/households/{householdId}/chores/...`. Сервіс
+звіряє `householdId` обов'язку з шляхом; обов'язок іншого дому дає 404 `CHORE_NOT_FOUND`, тож
+учасник одного дому не може читати чи змінювати обов'язки іншого, знаючи лише їхній ідентифікатор.
+Видалити запис про виконання може його виконавець або учасник із правом `MANAGE_CHORES`;
+іншим — 403 `COMPLETION_DELETE_FORBIDDEN`.
 
 ### Помилки 401 і 403 (RFC 9457)
 

@@ -42,6 +42,7 @@ class ChoreCompletionControllerTest {
     @MockitoBean
     private ChoreCompletionService choreCompletionService;
 
+    private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID CHORE_ID = UUID.randomUUID();
     private static final UUID COMPLETION_ID = UUID.randomUUID();
     private static final UUID USER_ID = UUID.randomUUID();
@@ -55,9 +56,9 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("POST .../completions marks the chore complete and returns 201 Created")
     void markCompleted_ReturnsCreated() throws Exception {
-        when(choreCompletionService.markCompleted(CHORE_ID)).thenReturn(pendingResponse());
+        when(choreCompletionService.markCompleted(HOUSEHOLD_ID, CHORE_ID)).thenReturn(pendingResponse());
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/completions", CHORE_ID))
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.id").value(COMPLETION_ID.toString()))
@@ -65,7 +66,7 @@ class ChoreCompletionControllerTest {
                 .andExpect(jsonPath("$.completedByUserId").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.status").value("PENDING"));
 
-        verify(choreCompletionService).markCompleted(CHORE_ID);
+        verify(choreCompletionService).markCompleted(HOUSEHOLD_ID, CHORE_ID);
     }
 
     @Test
@@ -73,9 +74,9 @@ class ChoreCompletionControllerTest {
     void listCompletions_ReturnsList() throws Exception {
         CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
                 ConfirmationStatus.CONFIRMED, CONFIRMER_ID, Instant.now());
-        when(choreCompletionService.listCompletions(CHORE_ID)).thenReturn(List.of(confirmed));
+        when(choreCompletionService.listCompletions(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(confirmed));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/completions", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/completions", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(COMPLETION_ID.toString()))
                 .andExpect(jsonPath("$[0].status").value("CONFIRMED"));
@@ -86,9 +87,9 @@ class ChoreCompletionControllerTest {
     void getCompletion_ReturnsSingleCompletion() throws Exception {
         CompletionResponse response = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
                 ConfirmationStatus.NOT_REQUIRED, null, null);
-        when(choreCompletionService.getCompletion(CHORE_ID, COMPLETION_ID)).thenReturn(response);
+        when(choreCompletionService.getCompletion(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)).thenReturn(response);
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/completions/{completionId}", CHORE_ID, COMPLETION_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}", HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(COMPLETION_ID.toString()))
                 .andExpect(jsonPath("$.status").value("NOT_REQUIRED"));
@@ -101,17 +102,17 @@ class ChoreCompletionControllerTest {
         CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
                 ConfirmationStatus.CONFIRMED, CONFIRMER_ID, Instant.now());
 
-        when(choreCompletionService.decideConfirmation(CHORE_ID, COMPLETION_ID, true)).thenReturn(confirmed);
+        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true)).thenReturn(confirmed);
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/completions/{completionId}/confirmation",
-                        CHORE_ID, COMPLETION_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation",
+                        HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.confirmedByUserId").value(CONFIRMER_ID.toString()));
 
-        verify(choreCompletionService).decideConfirmation(CHORE_ID, COMPLETION_ID, true);
+        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true);
     }
 
     @Test
@@ -119,12 +120,12 @@ class ChoreCompletionControllerTest {
     void decideConfirmation_WhenTransitionIllegal_ReturnsUnprocessableContent() throws Exception {
         ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(false);
 
-        when(choreCompletionService.decideConfirmation(CHORE_ID, COMPLETION_ID, false))
+        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false))
                 .thenThrow(new InvalidConfirmationStatusException(
                         COMPLETION_ID, ConfirmationStatus.CONFIRMED, ConfirmationStatus.REJECTED));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/completions/{completionId}/confirmation",
-                        CHORE_ID, COMPLETION_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation",
+                        HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().is(422))
@@ -137,8 +138,8 @@ class ChoreCompletionControllerTest {
     void decideConfirmation_WithMissingApproved_ReturnsBadRequest() throws Exception {
         ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(null);
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/completions/{completionId}/confirmation",
-                        CHORE_ID, COMPLETION_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation",
+                        HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -147,19 +148,19 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("DELETE .../completions/{completionId} returns 204 No Content")
     void deleteCompletion_ReturnsNoContent() throws Exception {
-        mockMvc.perform(delete("/api/v1/chores/{choreId}/completions/{completionId}", CHORE_ID, COMPLETION_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}", HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID))
                 .andExpect(status().isNoContent());
 
-        verify(choreCompletionService).deleteCompletion(CHORE_ID, COMPLETION_ID);
+        verify(choreCompletionService).deleteCompletion(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID);
     }
 
     @Test
     @DisplayName("DELETE .../completions/{completionId} for a confirmed completion returns 409 Conflict")
     void deleteCompletion_WhenNotDeletable_ReturnsConflict() throws Exception {
         doThrow(new BusinessRuleViolationException("COMPLETION_NOT_DELETABLE", "cannot delete"))
-                .when(choreCompletionService).deleteCompletion(CHORE_ID, COMPLETION_ID);
+                .when(choreCompletionService).deleteCompletion(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID);
 
-        mockMvc.perform(delete("/api/v1/chores/{choreId}/completions/{completionId}", CHORE_ID, COMPLETION_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}", HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COMPLETION_NOT_DELETABLE"));
     }
@@ -167,10 +168,10 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("Одночасна зміна даних → 409 CONCURRENT_MODIFICATION без внутрішніх деталей")
     void markCompleted_WhenConcurrentlyModified_ReturnsConflict() throws Exception {
-        when(choreCompletionService.markCompleted(CHORE_ID))
+        when(choreCompletionService.markCompleted(HOUSEHOLD_ID, CHORE_ID))
                 .thenThrow(new ObjectOptimisticLockingFailureException("ChoreCompletion", COMPLETION_ID));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/completions", CHORE_ID))
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"))
                 .andExpect(jsonPath("$.detail").value(containsString("already been changed")))

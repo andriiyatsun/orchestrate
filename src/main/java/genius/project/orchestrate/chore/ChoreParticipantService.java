@@ -9,13 +9,13 @@ import java.util.UUID;
 
 public interface ChoreParticipantService {
 
-    ParticipantResponse joinChore(UUID choreId);
+    ParticipantResponse joinChore(UUID householdId, UUID choreId);
 
-    ParticipantResponse addParticipant(UUID choreId, UUID targetUserId);
+    ParticipantResponse addParticipant(UUID householdId, UUID choreId, UUID userId);
 
-    void removeMember(UUID choreId, UUID targetUserId);
+    void removeMember(UUID householdId, UUID choreId, UUID userId);
 
-    List<ParticipantResponse> listParticipants(UUID choreId);
+    List<ParticipantResponse> listParticipants(UUID householdId, UUID choreId);
 
-    Optional<AssignmentResponse> getCurrentAssignment(UUID choreId);
+    Optional<AssignmentResponse> getCurrentAssignment(UUID householdId, UUID choreId);
 }

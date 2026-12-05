@@ -10,6 +10,7 @@ import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
 import genius.project.orchestrate.chore.internal.repository.RotationRepository;
 import genius.project.orchestrate.chore.exception.UnsupportedSwapTypeException;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapOutcome;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
@@ -62,6 +63,15 @@ class RotationServiceImpl implements RotationService {
     @Override
     public Optional<RotationScheduleResponse> getSchedule(UUID choreId) {
         return rotationRepository.findByChoreId(choreId).map(this::toResponse);
+    }
+
+    @Override
+    @RequireMember
+    public Optional<RotationScheduleResponse> getScheduleInHousehold(UUID householdId, UUID choreId) {
+        choreRepository.findById(choreId)
+                .filter(chore -> chore.householdId().equals(householdId))
+                .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
+        return getSchedule(choreId);
     }
 
     @Override

@@ -43,7 +43,7 @@ class DomainExceptionMappingIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("NO_ACTIVE_ASSIGNMENT: 409, коли в обов'язку немає учасників")
     void noActiveAssignment() throws Exception {
-        call(post("/api/v1/chores/{c}/completions", chore), aliceToken)
+        call(post("/api/v1/households/{h}/chores/{c}/completions", household, chore), aliceToken)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NO_ACTIVE_ASSIGNMENT"));
     }
@@ -63,9 +63,9 @@ class DomainExceptionMappingIntegrationTest extends IntegrationTestBase {
     void completionAlreadyExists() throws Exception {
         call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), aliceToken)
                 .andExpect(status().isCreated());
-        call(post("/api/v1/chores/{c}/completions", chore), aliceToken)
+        call(post("/api/v1/households/{h}/chores/{c}/completions", household, chore), aliceToken)
                 .andExpect(status().isCreated());
-        call(post("/api/v1/chores/{c}/completions", chore), aliceToken)
+        call(post("/api/v1/households/{h}/chores/{c}/completions", household, chore), aliceToken)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COMPLETION_ALREADY_EXISTS_FOR_CYCLE"));
     }
@@ -85,15 +85,15 @@ class DomainExceptionMappingIntegrationTest extends IntegrationTestBase {
     void completionNotDeletable() throws Exception {
         call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), aliceToken)
                 .andExpect(status().isCreated());
-        String body = call(post("/api/v1/chores/{c}/completions", chore), aliceToken)
+        String body = call(post("/api/v1/households/{h}/chores/{c}/completions", household, chore), aliceToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String completionId = com.jayway.jsonpath.JsonPath.read(body, "$.id");
-        call(post("/api/v1/chores/{c}/completions/{id}/confirmation", chore, completionId), bobToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation", household, chore, completionId), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
 
-        call(delete("/api/v1/chores/{c}/completions/{id}", chore, completionId), aliceToken)
+        call(delete("/api/v1/households/{h}/chores/{c}/completions/{id}", household, chore, completionId), aliceToken)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COMPLETION_NOT_DELETABLE"));
     }

@@ -86,11 +86,11 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("два одночасні підтвердження одного виконання: ротація просувається один раз")
     void twoConcurrentConfirmations_AdvanceRotationOnce() throws Exception {
-        String body = call(post("/api/v1/chores/{id}/completions", chore), aliceToken)
+        String body = call(post("/api/v1/households/{h}/chores/{id}/completions", household, chore), aliceToken)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String completionId = JsonPath.read(body, "$.id");
-        String url = "/api/v1/chores/%s/completions/%s/confirmation".formatted(chore, completionId);
+        String url = "/api/v1/households/%s/chores/%s/completions/%s/confirmation".formatted(household, chore, completionId);
 
         List<Integer> statuses = runConcurrently(
                 () -> confirm(url, bobToken),

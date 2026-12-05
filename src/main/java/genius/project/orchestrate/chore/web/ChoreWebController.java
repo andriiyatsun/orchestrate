@@ -1,6 +1,8 @@
 package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.RequirePermission;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.stereotype.Controller;
@@ -43,7 +45,8 @@ class ChoreWebController {
     }
 
     @GetMapping("/new")
-    String showCreateForm(@PathVariable UUID householdId, Model model) {
+    @RequirePermission(MembershipPermission.MANAGE_CHORES)
+    public String showCreateForm(@PathVariable UUID householdId, Model model) {
         model.addAttribute("householdId", householdId);
         model.addAttribute("form", CreateChoreForm.empty());
         return CREATE_FORM_VIEW;

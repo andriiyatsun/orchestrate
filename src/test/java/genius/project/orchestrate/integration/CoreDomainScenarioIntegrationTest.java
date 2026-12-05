@@ -62,9 +62,9 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
 
         assertThat(db.count("memberships", "household_id = ?", householdId)).isEqualTo(2);
 
-        String choreJson = call(post("/api/v1/chores"), aliceToken, """
-                {"householdId":"%s","name":"Помити посуд","description":"Всі тарілки","recurrenceDays":1,"requiresConfirmation":true}
-                """.formatted(householdId))
+        String choreJson = call(post("/api/v1/households/{h}/chores", householdId), aliceToken, """
+                {"name":"Помити посуд","description":"Всі тарілки","recurrenceDays":1,"requiresConfirmation":true}
+                """)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID choreId = UUID.fromString(JsonPath.read(choreJson, "$.id"));
@@ -72,18 +72,18 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
         call(post("/api/v1/households/{h}/chores/{c}/participants", householdId, choreId), aliceToken).andExpect(status().isCreated());
         call(post("/api/v1/households/{h}/chores/{c}/participants", householdId, choreId), bobToken).andExpect(status().isCreated());
 
-        call(get("/api/v1/chores/{id}/assignment", choreId), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentResponsibleUserId").value(aliceId.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(1));
 
-        String completionJson = call(post("/api/v1/chores/{id}/completions", choreId), aliceToken)
+        String completionJson = call(post("/api/v1/households/{h}/chores/{id}/completions", householdId, choreId), aliceToken)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andReturn().getResponse().getContentAsString();
         UUID completionId = UUID.fromString(JsonPath.read(completionJson, "$.id"));
 
-        call(post("/api/v1/chores/{c}/completions/{cid}/confirmation", choreId, completionId), bobToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{cid}/confirmation", householdId, choreId, completionId), bobToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isOk())
@@ -112,23 +112,23 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
                 {"permissions":[]}
                 """).andExpect(status().isOk());
 
-        call(post("/api/v1/chores"), bobToken, """
-                {"householdId":"%s","name":"Незаконний обов'язок","description":"","recurrenceDays":3,"requiresConfirmation":false}
-                """.formatted(householdId))
+        call(post("/api/v1/households/{h}/chores", householdId), bobToken, """
+                {"name":"Незаконний обов'язок","description":"","recurrenceDays":3,"requiresConfirmation":false}
+                """)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
-        String choreJson = call(post("/api/v1/chores"), aliceToken, """
-                {"householdId":"%s","name":"Прибирання","recurrenceDays":7,"requiresConfirmation":true}
-                """.formatted(householdId)).andReturn().getResponse().getContentAsString();
+        String choreJson = call(post("/api/v1/households/{h}/chores", householdId), aliceToken, """
+                {"name":"Прибирання","recurrenceDays":7,"requiresConfirmation":true}
+                """).andReturn().getResponse().getContentAsString();
         UUID choreId = UUID.fromString(JsonPath.read(choreJson, "$.id"));
 
         call(post("/api/v1/households/{h}/chores/{c}/participants", householdId, choreId), aliceToken).andExpect(status().isCreated());
-        String compJson = call(post("/api/v1/chores/{id}/completions", choreId), aliceToken)
+        String compJson = call(post("/api/v1/households/{h}/chores/{id}/completions", householdId, choreId), aliceToken)
                 .andReturn().getResponse().getContentAsString();
         UUID completionId = UUID.fromString(JsonPath.read(compJson, "$.id"));
 
-        call(post("/api/v1/chores/{c}/completions/{cid}/confirmation", choreId, completionId), aliceToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/completions/{cid}/confirmation", householdId, choreId, completionId), aliceToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isConflict())
@@ -146,16 +146,16 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
         // Оновлюємо токен Аліси
         aliceToken = login("alice@example.com");
 
-        String choreJson = call(post("/api/v1/chores"), aliceToken, """
-                {"householdId":"%s","name":"Самотній обов'язок","recurrenceDays":1,"requiresConfirmation":false}
-                """.formatted(householdId)).andReturn().getResponse().getContentAsString();
+        String choreJson = call(post("/api/v1/households/{h}/chores", householdId), aliceToken, """
+                {"name":"Самотній обов'язок","recurrenceDays":1,"requiresConfirmation":false}
+                """).andReturn().getResponse().getContentAsString();
         UUID choreId = UUID.fromString(JsonPath.read(choreJson, "$.id"));
 
-        call(get("/api/v1/chores/{id}", choreId), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{id}", householdId, choreId), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.needsAttention").value(true));
 
-        call(get("/api/v1/chores/{id}/assignment", choreId), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NO_ACTIVE_ASSIGNMENT"));
 
@@ -178,9 +178,9 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
         // Оновлюємо токен Аліси
         aliceToken = login("alice@example.com");
 
-        String choreJson = call(post("/api/v1/chores"), aliceToken, """
-                {"householdId":"%s","name":"Черговий обов'язок","recurrenceDays":1,"requiresConfirmation":false}
-                """.formatted(householdId)).andReturn().getResponse().getContentAsString();
+        String choreJson = call(post("/api/v1/households/{h}/chores", householdId), aliceToken, """
+                {"name":"Черговий обов'язок","recurrenceDays":1,"requiresConfirmation":false}
+                """).andReturn().getResponse().getContentAsString();
         UUID choreId = UUID.fromString(JsonPath.read(choreJson, "$.id"));
 
         // Bob має бути учасником дому: у ротацію входить лише член домогосподарства.
@@ -199,7 +199,7 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
         assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 0 and current_cycle_number = 2", choreId))
                 .isEqualTo(1);
 
-        call(get("/api/v1/chores/{id}/assignment", choreId), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentResponsibleUserId").value(bobId.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(2));

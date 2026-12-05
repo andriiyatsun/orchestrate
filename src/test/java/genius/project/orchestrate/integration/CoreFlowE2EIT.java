@@ -90,12 +90,12 @@ class CoreFlowE2EIT {
 
         bobToken = login("bob.e2e@example.com");
 
-        String choreBody = client.post().uri("/api/v1/chores")
+        String choreBody = client.post().uri("/api/v1/households/{h}/chores", householdId)
                 .header("Authorization", "Bearer " + aliceToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"householdId":"%s","name":"E2E Обов'язок","recurrenceDays":1,"requiresConfirmation":true}
-                        """.formatted(householdId))
+                        {"name":"E2E Обов'язок","recurrenceDays":1,"requiresConfirmation":true}
+                        """)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(String.class).returnResult().getResponseBody();
@@ -111,14 +111,14 @@ class CoreFlowE2EIT {
                 .exchange()
                 .expectStatus().isCreated();
 
-        String completionBody = client.post().uri("/api/v1/chores/{id}/completions", choreId)
+        String completionBody = client.post().uri("/api/v1/households/{h}/chores/{id}/completions", householdId, choreId)
                 .header("Authorization", "Bearer " + aliceToken)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(String.class).returnResult().getResponseBody();
         UUID completionId = UUID.fromString(JsonPath.read(completionBody, "$.id"));
 
-        client.post().uri("/api/v1/chores/{c}/completions/{cid}/confirmation", choreId, completionId)
+        client.post().uri("/api/v1/households/{h}/chores/{c}/completions/{cid}/confirmation", householdId, choreId, completionId)
                 .header("Authorization", "Bearer " + bobToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
@@ -153,12 +153,12 @@ class CoreFlowE2EIT {
                 .expectBody(String.class).returnResult().getResponseBody();
         UUID householdId = UUID.fromString(JsonPath.read(householdBody, "$.id"));
 
-        client.post().uri("/api/v1/chores")
+        client.post().uri("/api/v1/households/{h}/chores", householdId)
                 .header("Authorization", "Bearer " + bobToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"householdId":"%s","name":"Заборонено","recurrenceDays":1,"requiresConfirmation":false}
-                        """.formatted(householdId))
+                        {"name":"Заборонено","recurrenceDays":1,"requiresConfirmation":false}
+                        """)
                 .exchange()
                 .expectStatus().isForbidden();
     }

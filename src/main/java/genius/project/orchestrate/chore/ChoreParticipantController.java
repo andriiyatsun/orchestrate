@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,7 +48,7 @@ public class ChoreParticipantController {
                                                     @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
                                                     @PathVariable UUID choreId,
                                                     UriComponentsBuilder uriBuilder) {
-        ParticipantResponse participant = choreParticipantService.joinChore(choreId);
+        ParticipantResponse participant = choreParticipantService.joinChore(householdId, choreId);
         URI location = uriBuilder
                 .path("/api/v1/households/{householdId}/chores/{choreId}/participants/{userId}")
                 .buildAndExpand(householdId, choreId, participant.userId())
@@ -67,7 +66,6 @@ public class ChoreParticipantController {
             @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
     })
-    @PreAuthorize("@householdAccess.hasPermission(authentication, #householdId, 'ASSIGN_PARTICIPANTS')")
     @PutMapping("/{userId}")
     public ResponseEntity<ParticipantResponse> addParticipant(@PathVariable UUID householdId,
                                                               @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -75,7 +73,7 @@ public class ChoreParticipantController {
                                                               @Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
                                                               @PathVariable UUID userId,
                                                               UriComponentsBuilder uriBuilder) {
-        ParticipantResponse participant = choreParticipantService.addParticipant(choreId, userId);
+        ParticipantResponse participant = choreParticipantService.addParticipant(householdId, choreId, userId);
         URI location = uriBuilder
                 .path("/api/v1/households/{householdId}/chores/{choreId}/participants/{userId}")
                 .buildAndExpand(householdId, choreId, participant.userId())
@@ -92,7 +90,7 @@ public class ChoreParticipantController {
     public List<ParticipantResponse> list(@PathVariable UUID householdId,
                                           @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
                                           @PathVariable UUID choreId) {
-        return choreParticipantService.listParticipants(choreId);
+        return choreParticipantService.listParticipants(householdId, choreId);
     }
 
     @Operation(summary = "Вийти з групи виконання або видалити учасника",
@@ -102,14 +100,13 @@ public class ChoreParticipantController {
             @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)"),
             @ApiResponse(responseCode = "404", description = "Обов'язок або учасника не знайдено (RESOURCE_NOT_FOUND)")
     })
-    @PreAuthorize("#userId == authentication.principal.id or @householdAccess.hasPermission(authentication, #householdId, 'MANAGE_CHORES')")
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> remove(@PathVariable UUID householdId,
                                        @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
                                        @PathVariable UUID choreId,
                                        @Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
                                        @PathVariable UUID userId) {
-        choreParticipantService.removeMember(choreId, userId);
+        choreParticipantService.removeMember(householdId, choreId, userId);
         return ResponseEntity.noContent().build();
     }
 }

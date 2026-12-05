@@ -12,10 +12,10 @@ public interface ChoreLifecycleService {
 
     List<ChoreResponse> listChores(UUID householdId);
 
-    ChoreResponse getChore(UUID choreId);
+    ChoreResponse getChore(UUID householdId, UUID choreId);
 
-    ChoreResponse updateChore(UUID choreId, String name, String description,
+    ChoreResponse updateChore(UUID householdId, UUID choreId, String name, String description,
                               int recurrenceDays, boolean requiresConfirmation);
 
-    void deleteChore(UUID choreId);
+    void deleteChore(UUID householdId, UUID choreId);
 }

@@ -51,16 +51,16 @@ class ChoreControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/chores з валідними даними повертає 201 Created")
+    @DisplayName("POST /api/v1/households/{householdId}/chores з валідними даними повертає 201 Created")
     void createChore_WithValidData_ReturnsCreated() throws Exception {
         ChoreCreateRequest request = new ChoreCreateRequest(
-                HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true);
+                "Прибирання", "Помити підлогу", 7, true);
         ChoreResponse response = choreResponse(CHORE_ID, HOUSEHOLD_ID);
 
         when(choreLifecycleService.createChore(HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true))
                 .thenReturn(response);
 
-        mockMvc.perform(post("/api/v1/chores")
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores", HOUSEHOLD_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -76,72 +76,61 @@ class ChoreControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/chores без householdId повертає 400 Bad Request")
-    void createChore_WithMissingHouseholdId_ReturnsBadRequest() throws Exception {
-        ChoreCreateRequest request = new ChoreCreateRequest(null, "Прибирання", "Помити підлогу", 7, true);
-
-        mockMvc.perform(post("/api/v1/chores")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    @DisplayName("POST /api/v1/chores з пустим name повертає 400 Bad Request")
+    @DisplayName("POST /api/v1/households/{householdId}/chores з пустим name повертає 400 Bad Request")
     void createChore_WithBlankName_ReturnsBadRequest() throws Exception {
-        ChoreCreateRequest request = new ChoreCreateRequest(HOUSEHOLD_ID, "", "Помити підлогу", 7, true);
+        ChoreCreateRequest request = new ChoreCreateRequest("", "Помити підлогу", 7, true);
 
-        mockMvc.perform(post("/api/v1/chores")
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores", HOUSEHOLD_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("GET /api/v1/chores?householdId= повертає список з needsAttention")
+    @DisplayName("GET /api/v1/households/{householdId}/chores повертає список з needsAttention")
     void listChores_ReturnsChoresForHousehold() throws Exception {
         ChoreResponse response = choreResponse(CHORE_ID, HOUSEHOLD_ID);
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/v1/chores").param("householdId", HOUSEHOLD_ID.toString()))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$[0].needsAttention").value(true));
     }
 
     @Test
-    @DisplayName("GET /api/v1/chores/{choreId} повертає конкретний Chore")
+    @DisplayName("GET /api/v1/households/{householdId}/chores/{choreId} повертає конкретний Chore")
     void getChore_WithExistingId_ReturnsChore() throws Exception {
         ChoreResponse response = choreResponse(CHORE_ID, HOUSEHOLD_ID);
-        when(choreLifecycleService.getChore(CHORE_ID)).thenReturn(response);
+        when(choreLifecycleService.getChore(HOUSEHOLD_ID, CHORE_ID)).thenReturn(response);
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(CHORE_ID.toString()));
     }
 
     @Test
-    @DisplayName("GET /api/v1/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
+    @DisplayName("GET /api/v1/households/{householdId}/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
     void getChore_WithMissingId_ReturnsNotFound() throws Exception {
-        when(choreLifecycleService.getChore(any(UUID.class)))
+        when(choreLifecycleService.getChore(any(UUID.class), any(UUID.class)))
                 .thenThrow(new ResourceNotFoundException("CHORE_NOT_FOUND", "Chore not found"));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- PUT /api/v1/chores/{choreId} ----------
+    // ---------- PUT /api/v1/households/{householdId}/chores/{choreId} ----------
 
     @Test
-    @DisplayName("PUT /api/v1/chores/{choreId} з валідними даними повертає оновлений Chore")
+    @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} з валідними даними повертає оновлений Chore")
     void updateChore_WithValidData_ReturnsUpdated() throws Exception {
         ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", "Вітальня", 14, false);
         ChoreResponse response = new ChoreResponse(CHORE_ID, HOUSEHOLD_ID, "Пилосос", "Вітальня",
                 14, false, false, Instant.now());
-        when(choreLifecycleService.updateChore(CHORE_ID, "Пилосос", "Вітальня", 14, false))
+        when(choreLifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Пилосос", "Вітальня", 14, false))
                 .thenReturn(response);
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}", CHORE_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -152,47 +141,47 @@ class ChoreControllerTest {
     }
 
     @Test
-    @DisplayName("PUT /api/v1/chores/{choreId} з пустим name повертає 400 Bad Request")
+    @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} з пустим name повертає 400 Bad Request")
     void updateChore_WithBlankName_ReturnsBadRequest() throws Exception {
         ChoreUpdateRequest request = new ChoreUpdateRequest(" ", null, 7, true);
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}", CHORE_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("PUT /api/v1/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
+    @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
     void updateChore_WithMissingId_ReturnsNotFound() throws Exception {
         ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", null, 7, true);
-        when(choreLifecycleService.updateChore(any(UUID.class), any(), any(), anyInt(), anyBoolean()))
+        when(choreLifecycleService.updateChore(any(UUID.class), any(UUID.class), any(), any(), anyInt(), anyBoolean()))
                 .thenThrow(new ResourceNotFoundException("CHORE_NOT_FOUND", "Chore not found"));
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}", CHORE_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- DELETE /api/v1/chores/{choreId} ----------
+    // ---------- DELETE /api/v1/households/{householdId}/chores/{choreId} ----------
 
     @Test
-    @DisplayName("DELETE /api/v1/chores/{choreId} повертає 204 No Content")
+    @DisplayName("DELETE /api/v1/households/{householdId}/chores/{choreId} повертає 204 No Content")
     void deleteChore_ReturnsNoContent() throws Exception {
-        mockMvc.perform(delete("/api/v1/chores/{choreId}", CHORE_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isNoContent());
 
-        verify(choreLifecycleService).deleteChore(CHORE_ID);
+        verify(choreLifecycleService).deleteChore(HOUSEHOLD_ID, CHORE_ID);
     }
 
     @Test
-    @DisplayName("DELETE /api/v1/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
+    @DisplayName("DELETE /api/v1/households/{householdId}/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
     void deleteChore_WithMissingId_ReturnsNotFound() throws Exception {
         doThrow(new ResourceNotFoundException("CHORE_NOT_FOUND", "Chore not found"))
-                .when(choreLifecycleService).deleteChore(CHORE_ID);
+                .when(choreLifecycleService).deleteChore(HOUSEHOLD_ID, CHORE_ID);
 
-        mockMvc.perform(delete("/api/v1/chores/{choreId}", CHORE_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isNotFound());
     }
 }

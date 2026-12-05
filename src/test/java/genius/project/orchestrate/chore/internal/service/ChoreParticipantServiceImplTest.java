@@ -71,7 +71,7 @@ class ChoreParticipantServiceImplTest {
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
             when(participantStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            ParticipantResponse result = service.joinChore(CHORE_ID);
+            ParticipantResponse result = service.joinChore(HOUSEHOLD_ID, CHORE_ID);
 
             verify(rotationService).addParticipant(CHORE_ID, USER_A);
             assertThat(result.userId()).isEqualTo(USER_A);
@@ -85,7 +85,7 @@ class ChoreParticipantServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(householdClient.isMember(HOUSEHOLD_ID, USER_A)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.joinChore(CHORE_ID))
+            assertThatThrownBy(() -> service.joinChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .extracting("errorCode").isEqualTo("NOT_HOUSEHOLD_MEMBER");
 
@@ -101,7 +101,7 @@ class ChoreParticipantServiceImplTest {
             when(householdClient.isMember(HOUSEHOLD_ID, USER_A)).thenReturn(true);
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.joinChore(CHORE_ID))
+            assertThatThrownBy(() -> service.joinChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .extracting("errorCode").isEqualTo("ALREADY_PARTICIPANT");
 
@@ -122,7 +122,7 @@ class ChoreParticipantServiceImplTest {
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
             when(participantStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            ParticipantResponse result = service.addParticipant(CHORE_ID, USER_A);
+            ParticipantResponse result = service.addParticipant(HOUSEHOLD_ID, CHORE_ID, USER_A);
 
             verify(rotationService).addParticipant(CHORE_ID, USER_A);
             assertThat(result.userId()).isEqualTo(USER_A);
@@ -141,7 +141,7 @@ class ChoreParticipantServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
-            service.removeMember(CHORE_ID, USER_A);
+            service.removeMember(HOUSEHOLD_ID, CHORE_ID, USER_A);
 
             verify(participantStore).deleteByChoreIdAndUserId(CHORE_ID, USER_A);
             verify(rotationService).removeParticipant(CHORE_ID, USER_A);
@@ -154,7 +154,7 @@ class ChoreParticipantServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(true);
 
-            service.removeMember(CHORE_ID, USER_A);
+            service.removeMember(HOUSEHOLD_ID, CHORE_ID, USER_A);
 
             verify(participantStore).deleteByChoreIdAndUserId(CHORE_ID, USER_A);
             verify(rotationService).removeParticipant(CHORE_ID, USER_A);
@@ -167,7 +167,7 @@ class ChoreParticipantServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(participantStore.existsByChoreIdAndUserId(CHORE_ID, USER_A)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.removeMember(CHORE_ID, USER_A))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, CHORE_ID, USER_A))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
     }
@@ -233,7 +233,7 @@ class ChoreParticipantServiceImplTest {
             when(rotationService.getCurrentAssignment(CHORE_ID))
                     .thenReturn(Optional.of(assignment));
 
-            Optional<AssignmentResponse> result = service.getCurrentAssignment(CHORE_ID);
+            Optional<AssignmentResponse> result = service.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID);
 
             assertThat(result).isPresent();
             assertThat(result.get().currentResponsibleUserId()).isEqualTo(USER_A);
@@ -245,7 +245,7 @@ class ChoreParticipantServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.empty());
 
-            assertThat(service.getCurrentAssignment(CHORE_ID)).isEmpty();
+            assertThat(service.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).isEmpty();
         }
     }
 

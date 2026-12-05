@@ -7,10 +7,12 @@ import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreWithParticipants;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.RequireMember;
+import genius.project.orchestrate.household.RequirePermission;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +40,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     }
 
     @Override
-    @PreAuthorize("@householdAccess.hasPermission(authentication, #householdId, 'MANAGE_CHORES')")
+    @RequirePermission(MembershipPermission.MANAGE_CHORES)
     @AuditAction(action = "CREATE_CHORE")
     @Transactional
     public ChoreResponse createChore(UUID householdId, String name, String description,
@@ -54,6 +56,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     }
 
     @Override
+    @RequireMember
     public List<ChoreResponse> listChores(UUID householdId) {
         return choreRepository.findAllWithParticipants(householdId).stream()
                 .sorted(Comparator.comparing(c -> c.chore().createdAt()))
@@ -62,16 +65,18 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     }
 
     @Override
-    public ChoreResponse getChore(UUID choreId) {
-        ChoreWithParticipants found = getOrThrow(choreId);
+    @RequireMember
+    public ChoreResponse getChore(UUID householdId, UUID choreId) {
+        ChoreWithParticipants found = getOrThrow(householdId, choreId);
         return ChoreResponse.from(found.chore(), found.needsAttention());
     }
 
     @Override @AuditAction(action = "UPDATE_CHORE")
+    @RequirePermission(MembershipPermission.MANAGE_CHORES)
     @Transactional
-    public ChoreResponse updateChore(UUID choreId, String name, String description,
+    public ChoreResponse updateChore(UUID householdId, UUID choreId, String name, String description,
                                      int recurrenceDays, boolean requiresConfirmation) {
-        ChoreWithParticipants found = getOrThrow(choreId);
+        ChoreWithParticipants found = getOrThrow(householdId, choreId);
         UUID actorId = currentUserProvider.getUserId();
         Chore current = found.chore();
 
@@ -85,9 +90,10 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     }
 
     @Override @AuditAction(action = "DELETE_CHORE")
+    @RequirePermission(MembershipPermission.MANAGE_CHORES)
     @Transactional
-    public void deleteChore(UUID choreId) {
-        if (choreRepository.findById(choreId).isEmpty()) {
+    public void deleteChore(UUID householdId, UUID choreId) {
+        if (choreRepository.findById(choreId).filter(chore -> chore.householdId().equals(householdId)).isEmpty()) {
             throw ResourceNotFoundException.of("chore", choreId);
         }
         UUID actorId = currentUserProvider.getUserId();
@@ -95,8 +101,9 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
         log.info("Chore deleted: choreId={}, by={}", choreId, actorId);
     }
 
-    private ChoreWithParticipants getOrThrow(UUID choreId) {
+    private ChoreWithParticipants getOrThrow(UUID householdId, UUID choreId) {
         return choreRepository.findByIdWithParticipants(choreId)
+                .filter(found -> found.chore().householdId().equals(householdId))
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 }

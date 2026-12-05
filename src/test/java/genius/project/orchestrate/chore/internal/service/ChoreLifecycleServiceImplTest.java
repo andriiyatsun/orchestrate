@@ -124,7 +124,7 @@ class ChoreLifecycleServiceImplTest {
             when(ChoreRepository.findByIdWithParticipants(CHORE_ID))
                     .thenReturn(Optional.of(withParticipants(CHORE_ID, HOUSEHOLD_ID, false)));
 
-            ChoreResponse result = service.getChore(CHORE_ID);
+            ChoreResponse result = service.getChore(HOUSEHOLD_ID, CHORE_ID);
 
             assertThat(result.id()).isEqualTo(CHORE_ID);
             assertThat(result.needsAttention()).isTrue();
@@ -135,7 +135,7 @@ class ChoreLifecycleServiceImplTest {
         void throwsNotFound_WhenAbsent() {
             when(ChoreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.getChore(CHORE_ID))
+            assertThatThrownBy(() -> service.getChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
         }
@@ -154,7 +154,7 @@ class ChoreLifecycleServiceImplTest {
                     .thenReturn(Optional.of(new ChoreWithParticipants(existing, List.of(participant()))));
             when(ChoreRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            ChoreResponse result = service.updateChore(CHORE_ID, "Vacuum", "Living room", 14, false);
+            ChoreResponse result = service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", "Living room", 14, false);
 
             ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
             verify(ChoreRepository).save(captor.capture());
@@ -175,7 +175,7 @@ class ChoreLifecycleServiceImplTest {
         void throwsNotFound_WhenAbsent() {
             when(ChoreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.updateChore(CHORE_ID, "Vacuum", null, 7, false))
+            assertThatThrownBy(() -> service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", null, 7, false))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
 
@@ -193,7 +193,7 @@ class ChoreLifecycleServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(USER_ID);
             when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(CHORE_ID, HOUSEHOLD_ID)));
 
-            service.deleteChore(CHORE_ID);
+            service.deleteChore(HOUSEHOLD_ID, CHORE_ID);
 
             verify(ChoreRepository).deleteById(CHORE_ID);
         }
@@ -203,7 +203,7 @@ class ChoreLifecycleServiceImplTest {
         void throwsNotFound_WhenAbsent() {
             when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.deleteChore(CHORE_ID))
+            assertThatThrownBy(() -> service.deleteChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
 

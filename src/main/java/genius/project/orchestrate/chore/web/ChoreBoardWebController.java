@@ -4,8 +4,6 @@ import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
-import genius.project.orchestrate.common.exception.ForbiddenException;
-import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.user.UserPrincipal;
@@ -50,12 +48,10 @@ class ChoreBoardWebController {
                      @AuthenticationPrincipal UserPrincipal principal,
                      Model model) {
         UUID userId = principal.getId();
-        requireMember(householdId, userId);
-
         model.addAttribute("householdId", householdId);
         model.addAttribute("canManageChores", canManageChores(householdId, userId));
         model.addAttribute("chores", choreLifecycleService.listChores(householdId).stream()
-                .map(chore -> toBoardRow(chore, userId))
+                .map(chore -> toBoardRow(householdId, chore, userId))
                 .toList());
         return BOARD_VIEW;
     }
@@ -63,12 +59,8 @@ class ChoreBoardWebController {
     @PostMapping("/chores/{choreId}/join")
     String joinChore(@PathVariable UUID householdId,
                      @PathVariable UUID choreId,
-                     @AuthenticationPrincipal UserPrincipal principal,
                      RedirectAttributes redirectAttributes) {
-        requireMember(householdId, principal.getId());
-        requireChoreInHousehold(householdId, choreId);
-
-        choreParticipantService.joinChore(choreId);
+        choreParticipantService.joinChore(householdId, choreId);
         redirectAttributes.addFlashAttribute("successMessage", "Ви приєдналися до виконання обов’язку.");
         return boardRedirect(householdId);
     }
@@ -76,20 +68,16 @@ class ChoreBoardWebController {
     @PostMapping("/chores/{choreId}/completions")
     String markCompleted(@PathVariable UUID householdId,
                          @PathVariable UUID choreId,
-                         @AuthenticationPrincipal UserPrincipal principal,
                          RedirectAttributes redirectAttributes) {
-        requireMember(householdId, principal.getId());
-        requireChoreInHousehold(householdId, choreId);
-
-        choreCompletionService.markCompleted(choreId);
+        choreCompletionService.markCompleted(householdId, choreId);
         redirectAttributes.addFlashAttribute("successMessage", "Виконання відмічено.");
         return boardRedirect(householdId);
     }
 
-    private ChoreBoardRow toBoardRow(ChoreResponse chore, UUID userId) {
-        boolean joined = choreParticipantService.listParticipants(chore.id()).stream()
+    private ChoreBoardRow toBoardRow(UUID householdId, ChoreResponse chore, UUID userId) {
+        boolean joined = choreParticipantService.listParticipants(householdId, chore.id()).stream()
                 .anyMatch(participant -> participant.userId().equals(userId));
-        boolean responsible = choreParticipantService.getCurrentAssignment(chore.id())
+        boolean responsible = choreParticipantService.getCurrentAssignment(householdId, chore.id())
                 .map(assignment -> userId.equals(assignment.currentResponsibleUserId()))
                 .orElse(false);
         return new ChoreBoardRow(chore.id(), chore.name(), chore.needsAttention(), joined, responsible);
@@ -97,18 +85,6 @@ class ChoreBoardWebController {
 
     private boolean canManageChores(UUID householdId, UUID userId) {
         return householdService.hasPermission(householdId, userId, MembershipPermission.MANAGE_CHORES);
-    }
-
-    private void requireMember(UUID householdId, UUID userId) {
-        if (!householdService.isMember(householdId, userId)) {
-            throw new ForbiddenException("NOT_HOUSEHOLD_MEMBER", "Дані дому бачать лише учасники.");
-        }
-    }
-
-    private void requireChoreInHousehold(UUID householdId, UUID choreId) {
-        if (!choreLifecycleService.getChore(choreId).householdId().equals(householdId)) {
-            throw ResourceNotFoundException.of("chore", choreId);
-        }
     }
 
     private static String boardRedirect(UUID householdId) {

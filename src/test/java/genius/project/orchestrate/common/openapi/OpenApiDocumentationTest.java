@@ -50,10 +50,10 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/users'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/households'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/households/join'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/chores'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/chores/{choreId}/completions'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/households/{householdId}/chores'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/households/{householdId}/chores/{choreId}/completions'].post").exists())
                 .andExpect(jsonPath(
-                        "$.paths['/api/v1/chores/{choreId}/completions/{completionId}/confirmation'].post")
+                        "$.paths['/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation'].post")
                         .exists());
     }
 

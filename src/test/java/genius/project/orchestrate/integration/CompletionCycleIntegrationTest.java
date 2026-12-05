@@ -36,8 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class CompletionCycleIntegrationTest extends IntegrationTestBase {
 
-    private static final String COMPLETIONS = "/api/v1/chores/{c}/completions";
-    private static final String CONFIRMATION = "/api/v1/chores/{c}/completions/{id}/confirmation";
+    private static final String COMPLETIONS = "/api/v1/households/{h}/chores/{c}/completions";
+    private static final String CONFIRMATION = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
 
     @Autowired
     private RotationService rotationService;
@@ -83,7 +83,7 @@ class CompletionCycleIntegrationTest extends IntegrationTestBase {
                 .andReturn().getResponse().getContentAsString();
         String firstId = JsonPath.read(first, "$.id");
 
-        call(post(CONFIRMATION, chore, firstId), bobToken, """
+        call(post(CONFIRMATION, household, chore, firstId), bobToken, """
                 {"approved":false}
                 """)
                 .andExpect(status().isOk())
@@ -105,7 +105,7 @@ class CompletionCycleIntegrationTest extends IntegrationTestBase {
                 .andReturn().getResponse().getContentAsString();
         String completionId = JsonPath.read(body, "$.id");
 
-        call(post(CONFIRMATION, chore, completionId), bobToken, """
+        call(post(CONFIRMATION, household, chore, completionId), bobToken, """
                 {"approved":true}
                 """).andExpect(status().isOk());
 
@@ -141,7 +141,7 @@ class CompletionCycleIntegrationTest extends IntegrationTestBase {
         // Ротація перейшла в цикл 2 іншим шляхом, виконання лишилось у циклі 1.
         rotationService.advance(chore);
 
-        call(post(CONFIRMATION, chore, completionId), bobToken, """
+        call(post(CONFIRMATION, household, chore, completionId), bobToken, """
                 {"approved":true}
                 """)
                 .andExpect(status().isOk())
@@ -175,11 +175,11 @@ class CompletionCycleIntegrationTest extends IntegrationTestBase {
     }
 
     private ResultActions markCompleted(String token) throws Exception {
-        return call(post(COMPLETIONS, chore), token);
+        return call(post(COMPLETIONS, household, chore), token);
     }
 
     private int markCompletedStatus(String token) throws Exception {
-        return mvc.perform(post(COMPLETIONS, chore)
+        return mvc.perform(post(COMPLETIONS, household, chore)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andReturn().getResponse().getStatus();

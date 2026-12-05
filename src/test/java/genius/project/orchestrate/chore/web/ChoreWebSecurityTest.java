@@ -100,7 +100,7 @@ class ChoreWebSecurityTest {
     @Test
     @DisplayName("Запит до REST API без токена повертає 401 (перевірка, що ланцюги не конфліктують)")
     void apiRequestWithoutToken_ReturnsUnauthorizedProblemDetail() throws Exception {
-        mockMvc.perform(get("/api/v1/chores"))
+        mockMvc.perform(get("/api/v1/households/{h}/chores", HOUSEHOLD_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }

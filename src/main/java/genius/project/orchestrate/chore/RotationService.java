@@ -15,6 +15,8 @@ public interface RotationService {
 
     Optional<RotationScheduleResponse> getSchedule(UUID choreId);
 
+    Optional<RotationScheduleResponse> getScheduleInHousehold(UUID householdId, UUID choreId);
+
     Optional<AssignmentResponse> getCurrentAssignment(UUID choreId);
 
     RotationScheduleResponse addParticipant(UUID choreId, UUID userId);
