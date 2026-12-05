@@ -83,11 +83,13 @@ public class HouseholdMemberController {
     }
 
     @Operation(summary = "Змінити права учасника",
-            description = "Потрібне право MANAGE_MEMBERS. Не можна змінювати права власника та власні права.")
+            description = "Потрібне право MANAGE_MEMBERS. Не можна змінювати права власника та власні права; "
+                    + "не власник видає й забирає лише ті права, які має сам.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Права оновлено"),
             @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)"),
+            @ApiResponse(responseCode = "403", description = "Недостатньо прав або спроба видати чи забрати право, "
+                    + "якого немає в самого адміністратора (ACCESS_DENIED / PERMISSION_ESCALATION_NOT_ALLOWED)"),
             @ApiResponse(responseCode = "404", description = "Домогосподарство або учасника не знайдено"),
             @ApiResponse(responseCode = "409", description = "Заборонена зміна прав "
                     + "(OWNER_PERMISSIONS_IMMUTABLE / SELF_PERMISSION_CHANGE_NOT_ALLOWED)")

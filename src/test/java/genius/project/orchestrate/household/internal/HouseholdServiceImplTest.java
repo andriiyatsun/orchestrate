@@ -23,6 +23,7 @@ import genius.project.orchestrate.household.exception.NotHouseholdOwnerException
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
 import genius.project.orchestrate.household.exception.OwnerPermissionsImmutableException;
 import genius.project.orchestrate.household.exception.OwnershipTransferToSelfException;
+import genius.project.orchestrate.household.exception.PermissionEscalationException;
 import genius.project.orchestrate.household.exception.SelfPermissionChangeException;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
@@ -404,7 +405,7 @@ class HouseholdServiceImplTest {
         void manager_UpdatesPermissions() {
             asCurrentUser(MEMBER);
             givenHousehold();
-            givenMember(MEMBER, MANAGE_MEMBERS);
+            givenMember(MEMBER, MANAGE_MEMBERS, MANAGE_CHORES, INVITE_MEMBERS, CONFIRM_COMPLETIONS);
             givenMember(OTHER_MEMBER, CONFIRM_COMPLETIONS);
             when(membershipRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -412,6 +413,47 @@ class HouseholdServiceImplTest {
 
             assertThat(updated.userId()).isEqualTo(OTHER_MEMBER);
             assertThat(updated.permissions()).containsExactlyInAnyOrder(MANAGE_CHORES, INVITE_MEMBERS);
+        }
+
+        @Test
+        @DisplayName("менеджер не видає право, якого не має сам — PermissionEscalationException")
+        void manager_CannotGrantPermissionHeDoesNotHold() {
+            asCurrentUser(MEMBER);
+            givenHousehold();
+            givenMember(MEMBER, MANAGE_MEMBERS);
+            givenMember(OTHER_MEMBER, Set.of());
+
+            assertThatThrownBy(() -> service.updatePermissions(HOUSEHOLD_ID, OTHER_MEMBER, MembershipPermission.all()))
+                    .isInstanceOf(PermissionEscalationException.class);
+            verify(membershipRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("менеджер не забирає право, якого не має сам — PermissionEscalationException")
+        void manager_CannotRevokePermissionHeDoesNotHold() {
+            asCurrentUser(MEMBER);
+            givenHousehold();
+            givenMember(MEMBER, MANAGE_MEMBERS);
+            givenMember(OTHER_MEMBER, MANAGE_CHORES);
+
+            assertThatThrownBy(() -> service.updatePermissions(HOUSEHOLD_ID, OTHER_MEMBER, Set.of()))
+                    .isInstanceOf(PermissionEscalationException.class);
+            verify(membershipRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("менеджер видає й забирає права, які має сам")
+        void manager_ChangesOnlyHeldPermissions() {
+            asCurrentUser(MEMBER);
+            givenHousehold();
+            givenMember(MEMBER, MANAGE_MEMBERS, INVITE_MEMBERS);
+            givenMember(OTHER_MEMBER, MANAGE_CHORES, INVITE_MEMBERS);
+            when(membershipRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            MembershipResponse updated = service.updatePermissions(
+                    HOUSEHOLD_ID, OTHER_MEMBER, Set.of(MANAGE_CHORES, MANAGE_MEMBERS));
+
+            assertThat(updated.permissions()).containsExactlyInAnyOrder(MANAGE_CHORES, MANAGE_MEMBERS);
         }
 
         @Test

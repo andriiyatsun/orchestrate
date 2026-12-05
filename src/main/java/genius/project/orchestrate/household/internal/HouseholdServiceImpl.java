@@ -25,6 +25,7 @@ import genius.project.orchestrate.household.exception.NotHouseholdOwnerException
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
 import genius.project.orchestrate.household.exception.OwnerPermissionsImmutableException;
 import genius.project.orchestrate.household.exception.OwnershipTransferToSelfException;
+import genius.project.orchestrate.household.exception.PermissionEscalationException;
 import genius.project.orchestrate.household.exception.SelfPermissionChangeException;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
@@ -43,6 +44,7 @@ import java.time.Duration;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -223,6 +225,7 @@ class HouseholdServiceImpl implements HouseholdService {
         }
         Membership target = membershipRepository.find(householdId, userId)
                 .orElseThrow(() -> new MembershipNotFoundException(householdId, userId));
+        requireHeldPermissions(household, actor, target.permissions(), permissions);
         Membership updated = membershipRepository.save(target.withPermissions(permissions));
         log.info("Permissions updated: householdId={}, userId={}, by={}, permissions={}",
                 householdId, userId, actorId, updated.permissions());
@@ -385,6 +388,21 @@ class HouseholdServiceImpl implements HouseholdService {
     private void requirePermission(Household household, Membership actor, MembershipPermission permission) {
         if (!household.isOwnedBy(actor.userId()) && !actor.has(permission)) {
             throw new MissingPermissionException(household.id(), actor.userId(), permission);
+        }
+    }
+
+    private void requireHeldPermissions(Household household, Membership actor,
+                                        Set<MembershipPermission> current, Set<MembershipPermission> requested) {
+        if (household.isOwnedBy(actor.userId())) {
+            return;
+        }
+        Set<MembershipPermission> changed = EnumSet.noneOf(MembershipPermission.class);
+        changed.addAll(current);
+        changed.addAll(requested);
+        changed.removeIf(permission -> current.contains(permission) == requested.contains(permission));
+        changed.removeAll(actor.permissions());
+        if (!changed.isEmpty()) {
+            throw new PermissionEscalationException(household.id(), actor.userId(), changed);
         }
     }
 
