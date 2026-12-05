@@ -727,7 +727,7 @@ push-провайдер тощо), для неї слід додати `wiremock
 | Відповідь | `{"accessToken": "<JWT>", "tokenType": "Bearer", "expiresIn": <секунди>}` |
 | Захист запитів | Заголовок `Authorization: Bearer <token>` |
 | Час життя токена | `security.jwt.expiration-minutes` (за замовчуванням 5 хв) |
-| Секрет підпису | `security.jwt.secret` (≥32 байти; у prod обов'язковий через `ORCHESTRATE_JWT_SECRET`) |
+| Секрет підпису | `security.jwt.secret` (≥32 байти; обов'язковий через `ORCHESTRATE_JWT_SECRET` поза профілем `dev`, без нього застосунок не стартує) |
 | Фільтр | `identity/internal/JwtAuthenticationFilter` — `OncePerRequestFilter`, **не** `@Component`; інстанціюється в `SecurityFilterChain` через `new JwtAuthenticationFilter(...)` |
 | Провайдер користувача | `identity/internal/SecurityContextCurrentUserProvider` — читає UUID з токена в `SecurityContextHolder` |
 | `AuthenticationManager` | `identity/internal/AuthenticationManagerConfig` — `ProviderManager` + `DaoAuthenticationProvider` |
@@ -836,7 +836,7 @@ push-провайдер тощо), для неї слід додати `wiremock
 | База даних | PostgreSQL 17 на `localhost:5432` (`docker-compose.dev.yml`) | PostgreSQL 17 з `ORCHESTRATE_DB_URL` / `_USERNAME` / `_PASSWORD` |
 | SQL у логах | так (з бази) | ні |
 | Swagger UI | так (з бази) | вимкнено |
-| JWT-секрет | дефолтний (dev-only) | обов'язковий з `ORCHESTRATE_JWT_SECRET` |
+| JWT-секрет | dev-only значення з `application-dev.properties` | обов'язковий з `ORCHESTRATE_JWT_SECRET` (як і без профілю) |
 
 Єдина СУБД у всіх середовищах — PostgreSQL 17. Локальну базу для `dev` піднімає окремий
 compose-файл; він працює без `.env`, бо всі значення задані в ньому самому й збігаються зі
