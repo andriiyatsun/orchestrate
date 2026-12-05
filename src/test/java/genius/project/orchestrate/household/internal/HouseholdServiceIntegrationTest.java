@@ -1,14 +1,15 @@
 package genius.project.orchestrate.household.internal;
 
-import genius.project.orchestrate.household.HouseholdService;
-import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
+import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
+import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,9 +28,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/** Business flow of HouseholdService against the real JPA repositories and H2 schema. */
+/**
+ * Бізнес-сценарії {@code HouseholdService} на реальних JPA-репозиторіях і схемі PostgreSQL.
+ */
 @SpringBootTest
 @Transactional
+@Import(TestcontainersConfiguration.class)
 class HouseholdServiceIntegrationTest {
 
     @Autowired

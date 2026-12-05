@@ -1,5 +1,6 @@
 package genius.project.orchestrate.notification;
 
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.starter.notification.LoggingNotificationSender;
 import genius.project.starter.notification.NotificationProperties;
 import genius.project.starter.notification.NotificationSender;
@@ -9,20 +10,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Перевіряє, що профіль {@code prod} вмикає webhook-канал сповіщень і перевизначає базові
+ * налаштування. База даних — PostgreSQL 17 із Testcontainers; з'єднання підставляє
+ * {@code @ServiceConnection}, тому змінні {@code ORCHESTRATE_DB_*} у тесті не задаються.
+ */
 @SpringBootTest(properties = {
         "ORCHESTRATE_NOTIFICATION_WEBHOOK_URL=https://hooks.example.test/orchestrate",
-        "security.jwt.secret=test-secret-for-prod-profile-test-min-32-bytes-long",
-        // Профіль prod вимагає БД зі змінних оточення; для перевірки сповіщень достатньо H2.
-        "ORCHESTRATE_DB_URL=jdbc:h2:mem:prod-profile;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
-        "ORCHESTRATE_DB_USERNAME=sa",
-        "ORCHESTRATE_DB_PASSWORD="
+        "security.jwt.secret=test-secret-for-prod-profile-test-min-32-bytes-long"
 })
 @ActiveProfiles("prod")
+@Import(TestcontainersConfiguration.class)
 class ProdProfileNotificationTest {
 
     @Autowired
@@ -45,7 +49,7 @@ class ProdProfileNotificationTest {
     @DisplayName("Профіль prod перевизначає базові налаштування з application.properties")
     void prodProfile_OverridesBaseProperties() {
         assertThat(context.getEnvironment().getProperty("spring.jpa.show-sql")).isEqualTo("false");
-        assertThat(context.getEnvironment().getProperty("spring.h2.console.enabled")).isEqualTo("false");
         assertThat(context.getEnvironment().getProperty("spring.jpa.open-in-view")).isEqualTo("false");
+        assertThat(context.getEnvironment().getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
     }
 }

@@ -1,0 +1,29 @@
+# Локальна база даних для розробки: єдина СУБД проєкту — PostgreSQL 17.
+# Працює без .env: усі значення задані тут і збігаються зі значеннями за замовчуванням
+# у application.properties (orchestrate / orchestrate / orchestrate).
+#
+# Запуск:   docker compose -f docker-compose.dev.yml up -d
+# Скидання: docker compose -f docker-compose.dev.yml down -v
+name: orchestrate-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orchestrate
+      POSTGRES_USER: orchestrate
+      POSTGRES_PASSWORD: orchestrate
+    # Порт відкритий лише на loopback-інтерфейсі хоста: база не доступна із мережі.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - orchestrate-dev-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orchestrate -d orchestrate"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  orchestrate-dev-postgres-data:

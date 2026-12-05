@@ -1,16 +1,18 @@
 package genius.project.orchestrate.user.internal.persistence;
 
-import genius.project.orchestrate.user.UserRole;
-import genius.project.orchestrate.user.UserService;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
+import genius.project.orchestrate.user.UserRole;
+import genius.project.orchestrate.user.UserService;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -19,8 +21,17 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
+/**
+ * Перевіряє збереження та читання користувачів у PostgreSQL, зокрема роль і облікові дані.
+ * <p>Ініціалізатор адміністратора вимкнено: тест не має залежати від змінних оточення
+ * ({@code ORCHESTRATE_ADMIN_*}) і від рядка, який вони створюють у спільній базі.
+ */
+@SpringBootTest(properties = {
+        "orchestrate.admin.email=",
+        "orchestrate.admin.password="
+})
 @Transactional
+@Import(TestcontainersConfiguration.class)
 class UserPersistenceTest {
 
     private static final Instant T1 = Instant.parse("2026-01-01T10:00:00Z");
