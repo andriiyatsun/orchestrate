@@ -2,6 +2,7 @@ package genius.project.orchestrate.household;
 
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdPermissionsResponse;
 import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
@@ -33,6 +34,8 @@ public interface HouseholdService extends HouseholdClient {
     List<MembershipResponse> listMembers(UUID householdId);
 
     MembershipResponse getMember(UUID householdId, UUID userId);
+
+    HouseholdPermissionsResponse getPermissionsSummary(UUID householdId);
 
     /**
      * Вихід або видалення учасника.

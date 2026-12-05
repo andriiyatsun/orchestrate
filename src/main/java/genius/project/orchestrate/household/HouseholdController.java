@@ -76,7 +76,7 @@ public class HouseholdController {
     @Operation(summary = "Отримати домогосподарство за ID", description = "Доступно лише учасникам домогосподарства.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Домогосподарство знайдено"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є учасником (NOT_HOUSEHOLD_MEMBER)"),
+            @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)"),
             @ApiResponse(responseCode = "404", description = "Домогосподарство не знайдено (HOUSEHOLD_NOT_FOUND)")
     })
     @GetMapping("/{householdId}")

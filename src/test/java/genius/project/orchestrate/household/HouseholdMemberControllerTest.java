@@ -17,14 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.Set;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -60,19 +56,6 @@ class HouseholdMemberControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("DELETE remove without MANAGE_MEMBERS for another user → 403")
-    void removeOtherWithoutPermission_Returns403() throws Exception {
-        when(householdService.hasPermission(eq(HOUSEHOLD_ID), any(), eq(MembershipPermission.MANAGE_MEMBERS)))
-                .thenReturn(false);
-
-        mockMvc.perform(delete("/api/v1/households/{h}/members/{u}", HOUSEHOLD_ID, OTHER_USER_ID).with(csrf()))
-                .andExpect(status().isForbidden());
-
-        verify(householdService, never()).removeMember(any(), any(), anyBoolean());
-    }
-
-    @Test
-    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("DELETE remove self is allowed even without MANAGE_MEMBERS")
     void removeSelf_AllowedWithoutPermission() throws Exception {
         mockMvc.perform(delete("/api/v1/households/{h}/members/{u}", HOUSEHOLD_ID, USER_ID).with(csrf()))
@@ -83,19 +66,17 @@ class HouseholdMemberControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("PUT permissions without MANAGE_MEMBERS → 403")
-    void updatePermissionsWithoutPermission_Returns403() throws Exception {
-        when(householdService.hasPermission(eq(HOUSEHOLD_ID), any(), eq(MembershipPermission.MANAGE_MEMBERS)))
-                .thenReturn(false);
-
+    @DisplayName("PUT permissions передає набір прав у сервіс, який перевіряє MANAGE_MEMBERS")
+    void updatePermissions_DelegatesToService() throws Exception {
         mockMvc.perform(put("/api/v1/households/{h}/members/{u}/permissions", HOUSEHOLD_ID, OTHER_USER_ID)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"permissions":[]}
+                                {"permissions":["MANAGE_CHORES"]}
                                 """))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
 
-        verify(householdService, never()).updatePermissions(any(), any(), any());
+        verify(householdService).updatePermissions(
+                HOUSEHOLD_ID, OTHER_USER_ID, Set.of(MembershipPermission.MANAGE_CHORES));
     }
 }

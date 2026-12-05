@@ -74,7 +74,7 @@ class HouseholdApiIntegrationTest extends IntegrationTestBase {
 
         call(get("/api/v1/households/{id}", household), residentToken)
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("NOT_HOUSEHOLD_MEMBER"));
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
     @Test

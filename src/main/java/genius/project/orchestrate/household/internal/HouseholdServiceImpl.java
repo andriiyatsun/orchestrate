@@ -7,19 +7,22 @@ import genius.project.orchestrate.household.internal.repository.MembershipReposi
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdPermissionsResponse;
 import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.MemberRemovedFromHousehold;
 import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.RequireMember;
+import genius.project.orchestrate.household.RequirePermission;
+import genius.project.orchestrate.household.RequirePermissionOrSelf;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.InvitationCodeExpiredException;
 import genius.project.orchestrate.household.exception.InvitationCodeNotFoundException;
 import genius.project.orchestrate.household.exception.MembershipNotFoundException;
-import genius.project.orchestrate.household.exception.MissingPermissionException;
 import genius.project.orchestrate.household.exception.NotHouseholdMemberException;
 import genius.project.orchestrate.household.exception.NotHouseholdOwnerException;
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
@@ -125,9 +128,9 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override
+    @RequireMember
     public HouseholdResponse getHousehold(UUID householdId) {
         Household household = getHouseholdOrThrow(householdId);
-        requireMembership(householdId, currentUserProvider.getUserId());
         return dtoMapper.toResponse(household);
     }
 
@@ -162,9 +165,13 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override
+    @RequireMember
     public List<MembershipResponse> listMembers(UUID householdId) {
         getHouseholdOrThrow(householdId);
-        requireMembership(householdId, currentUserProvider.getUserId());
+        return membersOf(householdId);
+    }
+
+    private List<MembershipResponse> membersOf(UUID householdId) {
         List<Membership> members = membershipRepository.findByHouseholdId(householdId).stream()
                 .sorted(Comparator.comparing(Membership::joinedAt))
                 .toList();
@@ -175,15 +182,23 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override
+    @RequireMember
     public MembershipResponse getMember(UUID householdId, UUID userId) {
         getHouseholdOrThrow(householdId);
-        requireMembership(householdId, currentUserProvider.getUserId());
         return membershipRepository.find(householdId, userId)
                 .map(this::toResponse)
                 .orElseThrow(() -> new MembershipNotFoundException(householdId, userId));
     }
 
+    @Override
+    @RequirePermission(MembershipPermission.MANAGE_MEMBERS)
+    public HouseholdPermissionsResponse getPermissionsSummary(UUID householdId) {
+        Household household = getHouseholdOrThrow(householdId);
+        return HouseholdPermissionsResponse.from(dtoMapper.toResponse(household), membersOf(householdId));
+    }
+
     @Override @AuditAction(action = "REMOVE_MEMBER")
+    @RequirePermissionOrSelf(MembershipPermission.MANAGE_MEMBERS)
     @Transactional
     public void removeMember(UUID householdId, UUID userId, boolean deleteHousehold) {
         UUID actorId = currentUserProvider.getUserId();
@@ -196,7 +211,6 @@ class HouseholdServiceImpl implements HouseholdService {
             return;
         }
 
-        requirePermission(household, actor, MembershipPermission.MANAGE_MEMBERS);
         if (household.isOwnedBy(userId)) {
             throw new CannotRemoveOwnerException(householdId);
         }
@@ -210,12 +224,12 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override @AuditAction(action = "UPDATE_PERMISSIONS")
+    @RequirePermission(MembershipPermission.MANAGE_MEMBERS)
     @Transactional
     public MembershipResponse updatePermissions(UUID householdId, UUID userId, Set<MembershipPermission> permissions) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
         Membership actor = requireMembership(householdId, actorId);
-        requirePermission(household, actor, MembershipPermission.MANAGE_MEMBERS);
 
         if (household.isOwnedBy(userId)) {
             throw new OwnerPermissionsImmutableException(householdId);
@@ -233,11 +247,11 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override @AuditAction(action = "CREATE_INVITATION_CODE", logResult = false)
+    @RequirePermission(MembershipPermission.INVITE_MEMBERS)
     @Transactional
     public InvitationCodeResponse createInvitationCode(UUID householdId) {
         UUID actorId = currentUserProvider.getUserId();
-        Household household = getHouseholdOrThrow(householdId);
-        requirePermission(household, requireMembership(householdId, actorId), MembershipPermission.INVITE_MEMBERS);
+        getHouseholdOrThrow(householdId);
 
         InvitationCode code = saveNewInvitationCode(householdId, actorId, clock.instant());
         // The code value itself is never logged: it grants access to the household.
@@ -246,10 +260,9 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override
+    @RequirePermission(MembershipPermission.INVITE_MEMBERS)
     public InvitationCodeResponse getInvitationCode(UUID householdId) {
-        Household household = getHouseholdOrThrow(householdId);
-        requirePermission(household, requireMembership(householdId, currentUserProvider.getUserId()),
-                MembershipPermission.INVITE_MEMBERS);
+        getHouseholdOrThrow(householdId);
 
         return invitationCodeRepository.findByHouseholdId(householdId)
                 .filter(c -> !c.isExpiredAt(clock.instant()))
@@ -258,12 +271,11 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override @AuditAction(action = "REVOKE_INVITATION_CODE")
+    @RequirePermission(MembershipPermission.INVITE_MEMBERS)
     @Transactional
     public void revokeInvitationCode(UUID householdId) {
         UUID actorId = currentUserProvider.getUserId();
-        Household household = getHouseholdOrThrow(householdId);
-        requirePermission(household, requireMembership(householdId, actorId),
-                MembershipPermission.INVITE_MEMBERS);
+        getHouseholdOrThrow(householdId);
 
         if (invitationCodeRepository.findByHouseholdId(householdId).isEmpty()) {
             throw new InvitationCodeNotFoundException(householdId);
@@ -382,12 +394,6 @@ class HouseholdServiceImpl implements HouseholdService {
     private void requireOwner(Household household, UUID userId) {
         if (!household.isOwnedBy(userId)) {
             throw new NotHouseholdOwnerException(household.id(), userId);
-        }
-    }
-
-    private void requirePermission(Household household, Membership actor, MembershipPermission permission) {
-        if (!household.isOwnedBy(actor.userId()) && !actor.has(permission)) {
-            throw new MissingPermissionException(household.id(), actor.userId(), permission);
         }
     }
 

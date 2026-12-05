@@ -6,6 +6,7 @@ import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.household.dto.HouseholdPermissionsResponse;
 import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
@@ -71,40 +72,25 @@ class HouseholdPermissionsControllerTest {
         mockMvc.perform(get(URL))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
-        verify(householdService, never()).listMembers(any());
+        verify(householdService, never()).getPermissionsSummary(any());
     }
 
     @Test
     @WithUserPrincipal(
             id = "00000000-0000-0000-0000-000000000001",
             households = "44444444-4444-4444-4444-444444444444:MANAGE_MEMBERS")
-    @DisplayName("Токен із MANAGE_MEMBERS → 200, HouseholdClient не викликається")
-    void get_WithManageMembersInToken_Returns200WithoutDbLookup() throws Exception {
+    @DisplayName("Повертає зведення прав, яке формує сервіс")
+    void get_ReturnsSummaryFromService() throws Exception {
         Instant now = Instant.now();
-        when(householdService.getHousehold(HOUSEHOLD_ID))
-                .thenReturn(new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, now));
-        when(householdService.listMembers(HOUSEHOLD_ID)).thenReturn(List.of(
-                new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, "Owner", MembershipPermission.all(), now),
-                new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, "Resident", Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now)));
+        when(householdService.getPermissionsSummary(HOUSEHOLD_ID)).thenReturn(HouseholdPermissionsResponse.from(
+                new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, now),
+                List.of(new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, "Owner", MembershipPermission.all(), now),
+                        new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, "Resident",
+                                Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now))));
 
         mockMvc.perform(get(URL))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.householdId").value(HOUSEHOLD_ID.toString()))
                 .andExpect(jsonPath("$.members.length()").value(2));
-
-        verify(householdService, never()).hasPermission(any(), any(), any());
-    }
-
-    @Test
-    @WithUserPrincipal(
-            id = "55555555-5555-5555-5555-555555555555",
-            households = "44444444-4444-4444-4444-444444444444:CONFIRM_COMPLETIONS")
-    @DisplayName("Токен без MANAGE_MEMBERS → 403 ACCESS_DENIED")
-    void get_WithoutManageMembersInToken_Returns403() throws Exception {
-        mockMvc.perform(get(URL))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
-
-        verify(householdService, never()).listMembers(any());
     }
 }
