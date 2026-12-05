@@ -1,6 +1,7 @@
 package genius.project.orchestrate.support;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,9 @@ public abstract class IntegrationTestBase {
     protected JdbcClient jdbc;
 
     @Autowired
+    protected EntityManagerFactory entityManagerFactory;
+
+    @Autowired
     protected PasswordEncoder passwordEncoder;
 
     protected DbFixtures db;
@@ -30,6 +34,18 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void initFixtures() {
         db = new DbFixtures(jdbc, passwordEncoder);
+    }
+
+    /** Вхід із явним паролем: потрібен для перевірки зміни пароля. */
+    protected String login(String email, String password) throws Exception {
+        String body = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"%s"}
+                                """.formatted(email, password)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.accessToken");
     }
 
     protected String login(String email) throws Exception {

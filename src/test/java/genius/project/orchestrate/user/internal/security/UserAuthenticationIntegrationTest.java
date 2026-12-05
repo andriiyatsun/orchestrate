@@ -4,6 +4,7 @@ import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
+import genius.project.orchestrate.user.dto.UserResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +39,7 @@ class UserAuthenticationIntegrationTest {
     @Test
     @DisplayName("зареєстрований користувач завантажується за email, пароль звіряється з Argon2id-хешем")
     void registeredUserCanBeLoadedAndVerified() {
-        User created = userService.createUser("Анна", "Login@Example.com", "plain-pass-1");
+        UserResponse created = userService.createUser("Анна", "Login@Example.com", "plain-pass-1");
 
         UserDetails details = userDetailsService.loadUserByUsername("login@example.com");
 

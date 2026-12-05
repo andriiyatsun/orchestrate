@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.internal.persistence;
 
+import genius.project.orchestrate.user.exception.UserNotFoundException;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
 import genius.project.orchestrate.user.internal.repository.UserRepository;
@@ -51,6 +52,33 @@ class JpaUserRepository implements UserRepository {
     @Transactional(readOnly = true)
     public Optional<UserCredentials> findCredentialsByEmail(String email) {
         return repository.findByEmail(email).map(mapper::toCredentials);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserCredentials> findCredentialsById(UUID userId) {
+        return repository.findById(userId).map(mapper::toCredentials);
+    }
+
+    @Override
+    @Transactional
+    public void updatePassword(UUID userId, String passwordHash) {
+        UserEntity entity = repository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+        entity.setPasswordHash(passwordHash);
+        repository.save(entity);
+    }
+
+    @Override
+    @Transactional
+    public User anonymize(User user) {
+        UserEntity entity = repository.findById(user.id())
+                .orElseThrow(() -> new UserNotFoundException(user.id()));
+        entity.setDisplayName(user.displayName());
+        entity.setEmail(user.email());
+        entity.setPasswordHash(null);
+        entity.setDeletedAt(user.deletedAt());
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override

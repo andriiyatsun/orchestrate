@@ -20,8 +20,13 @@ public interface UserPersistenceMapper {
     /** Облікові дані для автентифікації: хеш пароля, прапорець блокування та роль. */
     UserCredentials toCredentials(UserEntity entity);
 
-    /** Новий користувач без пароля й ролі; ідентифікатор і дата створення переносяться як є. */
+    /**
+     * Профіль у сутність: пароль і роль не переносяться (ними керують окремі сценарії), а позначка
+     * видалення переноситься як є.
+     */
     default UserEntity toEntity(User user) {
-        return new UserEntity(user.id(), user.displayName(), user.email(), user.createdAt());
+        UserEntity entity = new UserEntity(user.id(), user.displayName(), user.email(), user.createdAt());
+        entity.setDeletedAt(user.deletedAt());
+        return entity;
     }
 }

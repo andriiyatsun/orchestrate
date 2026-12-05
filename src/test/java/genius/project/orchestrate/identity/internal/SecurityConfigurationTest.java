@@ -6,7 +6,7 @@ import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.user.UserController;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
-import genius.project.orchestrate.user.internal.domain.User;
+import genius.project.orchestrate.user.dto.UserResponse;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -117,7 +117,7 @@ class SecurityConfigurationTest {
     @WithMockUser
     @DisplayName("Автентифікований користувач отримує 200 на захищеному ендпоінті")
     void protectedEndpoint_Authenticated_Returns200() throws Exception {
-        when(userService.listUsers()).thenReturn(List.of(new User(USER_ID, "Анна", EMAIL, Instant.now())));
+        when(userService.listUsers()).thenReturn(List.of(new UserResponse(USER_ID, "Анна", EMAIL, Instant.now())));
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
@@ -138,7 +138,7 @@ class SecurityConfigurationTest {
     @DisplayName("Реєстрація публічна: POST без токена і без CSRF-токена повертає 201")
     void registration_IsPublic_AndCsrfDisabled() throws Exception {
         when(userService.createUser(any(), any(), any()))
-                .thenReturn(new User(USER_ID, "Анна", EMAIL, Instant.now()));
+                .thenReturn(new UserResponse(USER_ID, "Анна", EMAIL, Instant.now()));
 
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)

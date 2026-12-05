@@ -6,6 +6,7 @@ import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
 import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.UserService;
+import genius.project.orchestrate.user.dto.UserResponse;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
@@ -102,7 +103,7 @@ class UserPersistenceTest {
     @Test
     @DisplayName("сервіс на реальній БД: email нормалізується, дубль без урахування регістру відхиляється")
     void serviceRejectsDuplicateEmail() {
-        User created = userService.createUser("Анна", "Anna@Example.com", "plain-pass-1");
+        UserResponse created = userService.createUser("Анна", "Anna@Example.com", "plain-pass-1");
         entityManager.flush();
         entityManager.clear();
 

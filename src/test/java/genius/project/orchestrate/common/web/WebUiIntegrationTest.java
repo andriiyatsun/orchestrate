@@ -2,9 +2,9 @@ package genius.project.orchestrate.common.web;
 
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.TestcontainersConfiguration;
-import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
+import genius.project.orchestrate.user.dto.UserResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,7 +134,7 @@ class WebUiIntegrationTest {
 
     private UserPrincipal newPrincipal() {
         String email = "web." + System.nanoTime() + "@orchestrate.test";
-        User user = userService.createUser("Web User", email, "correct-horse-battery");
+        UserResponse user = userService.createUser("Web User", email, "correct-horse-battery");
         return new UserPrincipal(user.id(), email, "Web User", "{argon2}hash", true);
     }
 }

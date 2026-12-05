@@ -27,6 +27,11 @@ public class DbFixtures {
         return id;
     }
 
+    /** Змінює роль користувача: потрібно для перевірки адміністративних сценаріїв. */
+    public void role(UUID userId, String role) {
+        jdbc.sql("update users set role = ? where id = ?").params(role, userId).update();
+    }
+
     public UUID household(UUID ownerId) {
         UUID id = UUID.randomUUID();
         jdbc.sql("insert into households (id, name, owner_id, created_at) values (?, ?, ?, current_timestamp)")
