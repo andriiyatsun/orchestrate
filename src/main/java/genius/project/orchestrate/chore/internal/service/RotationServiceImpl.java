@@ -13,6 +13,7 @@ import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,6 +24,12 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Реалізація керування ротацією відповідальних за обов'язок.
+ * <p>Тримає порядок учасників ({@code baseOrder}), поточний індекс і номер циклу, делегує обміни
+ * стратегіям {@link SwapStrategy} за {@link SwapType} і застосовує відкладені обміни під час
+ * переходу на новий цикл.
+ */
 @Service
 class RotationServiceImpl implements RotationService {
 
@@ -66,7 +73,14 @@ class RotationServiceImpl implements RotationService {
                 .orElse(true);
     }
 
+    /**
+     * Змінює порядок ротації згідно зі стратегією обміну.
+     * <p>Виконується в транзакції виклику (для прийняття обміну — у транзакції зміни статусу
+     * запиту через синхронний слухач {@code TurnSwapRequestedEventListener}). Виняток стратегії
+     * відкочує всю операцію.
+     */
     @Override
+    @Transactional
     public void swap(UUID choreId, UUID fromUserId, UUID toUserId,
                      SwapType swapType, Integer cycleNumber) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
@@ -83,11 +97,16 @@ class RotationServiceImpl implements RotationService {
         apply(outcome);
     }
 
+    /**
+     * Додає учасника в кінець порядку ротації. Порожня ротація починає новий цикл.
+     * <p>Виконується в одній транзакції: конфлікт версій відкочує весь виклик.
+     */
     @Override
+    @Transactional
     public RotationScheduleResponse addParticipant(UUID choreId, UUID userId) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
                 .orElseGet(() -> new RotationSchedule(
-                        choreId, new ArrayList<>(), 0, 0, Instant.now()));
+                        choreId, new ArrayList<>(), 0, 0, Instant.now(), null));
 
         boolean wasEmpty = current.baseOrder().isEmpty();
         List<UUID> newOrder = new ArrayList<>(current.baseOrder());
@@ -98,11 +117,17 @@ class RotationServiceImpl implements RotationService {
         Instant newCycleStartedAt = wasEmpty ? Instant.now() : current.cycleStartedAt();
 
         RotationSchedule saved = rotationRepository.save(new RotationSchedule(
-                choreId, newOrder, newIndex, newCycle, newCycleStartedAt));
+                choreId, newOrder, newIndex, newCycle, newCycleStartedAt, current.version()));
         return RotationScheduleResponse.from(saved);
     }
 
+    /**
+     * Видаляє учасника з порядку ротації; якщо він був поточним відповідальним, починається
+     * новий цикл.
+     * <p>Виконується в одній транзакції: конфлікт версій відкочує весь виклик.
+     */
     @Override
+    @Transactional
     public RotationScheduleResponse removeParticipant(UUID choreId, UUID userId) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
                 .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
@@ -116,7 +141,7 @@ class RotationServiceImpl implements RotationService {
 
         if (newOrder.isEmpty()) {
             return RotationScheduleResponse.from(rotationRepository.save(new RotationSchedule(
-                    choreId, newOrder, 0, current.currentCycleNumber(), current.cycleStartedAt())));
+                    choreId, newOrder, 0, current.currentCycleNumber(), current.cycleStartedAt(), current.version())));
         }
 
         int newIndex = current.currentIndex();
@@ -132,10 +157,16 @@ class RotationServiceImpl implements RotationService {
         }
 
         return RotationScheduleResponse.from(rotationRepository.save(new RotationSchedule(
-                choreId, newOrder, newIndex, newCycle, newCycleStartedAt)));
+                choreId, newOrder, newIndex, newCycle, newCycleStartedAt, current.version())));
     }
 
+    /**
+     * Переходить до наступного учасника й нового циклу, застосовуючи відкладені обміни цього циклу.
+     * <p>Виконується в одній транзакції разом зі зміною виконання, що її викликала, тому конфлікт
+     * версій відкочує весь виклик і ротація не просувається двічі.
+     */
     @Override
+    @Transactional
     public RotationScheduleResponse advance(UUID choreId) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
                 .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
