@@ -22,6 +22,9 @@ public class ImageAnalysisEntity {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    @Column(name = "household_id", nullable = false, updatable = false)
+    private UUID householdId;
+
     @Column(name = "file_name", nullable = false, updatable = false, length = 255)
     private String fileName;
 
@@ -57,10 +60,11 @@ public class ImageAnalysisEntity {
     protected ImageAnalysisEntity() {
     }
 
-    ImageAnalysisEntity(UUID id, String fileName, String contentType, PhotoStatus photoStatus,
+    ImageAnalysisEntity(UUID id, UUID householdId, String fileName, String contentType, PhotoStatus photoStatus,
                         RoomZone dominantZone, String summary, String suggestionsJson, String model,
                         boolean fallback, long processingTimeMs, Instant createdAt) {
         this.id = id;
+        this.householdId = householdId;
         this.fileName = fileName;
         this.contentType = contentType;
         this.photoStatus = photoStatus;
@@ -75,6 +79,10 @@ public class ImageAnalysisEntity {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getHouseholdId() {
+        return householdId;
     }
 
     public String getFileName() {

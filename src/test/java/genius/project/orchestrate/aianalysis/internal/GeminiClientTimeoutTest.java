@@ -18,6 +18,7 @@ import java.net.Socket;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,7 +59,7 @@ class GeminiClientTimeoutTest {
                         JsonMapper.builder().build(), Clock.systemUTC(), "gemini-2.5-flash");
 
                 assertTimeoutPreemptively(Duration.ofSeconds(7), () -> {
-                    ImageAnalysisResponse response = service.analyzeRoomPhoto("room.png", "image/png", PNG);
+                    ImageAnalysisResponse response = service.analyzeRoomPhoto(UUID.randomUUID(), "room.png", "image/png", PNG);
 
                     assertThat(response.fallback()).isTrue();
                     assertThat(response.result()).isEqualTo(ImageAnalysisServiceImpl.FALLBACK_RESULT);

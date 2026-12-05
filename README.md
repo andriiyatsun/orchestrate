@@ -950,6 +950,7 @@ HTTP-запит
 | `ChoreParticipantService.removeMember` | `@RequirePermissionOrSelf(MANAGE_CHORES)` |
 | `RotationService.getScheduleInHousehold` | `@RequireMember` |
 | `SwapRequestService` (усі методи) | `@RequireMember` |
+| `ImageAnalysisService.analyzeRoomPhoto`, `findHistory` | `@RequireMember` |
 | `ChoreCompletionService` (усі методи) | `@RequireMember` |
 
 Усі маршрути обов'язків вкладені в дім: `/api/v1/households/{householdId}/chores/...`. Сервіс
@@ -957,6 +958,10 @@ HTTP-запит
 учасник одного дому не може читати чи змінювати обов'язки іншого, знаючи лише їхній ідентифікатор.
 Видалити запис про виконання може його виконавець або учасник із правом `MANAGE_CHORES`;
 іншим — 403 `COMPLETION_DELETE_FORBIDDEN`.
+
+Аналіз фото належить дому: `POST/GET /api/v1/households/{householdId}/image-analyses`. Колонку
+`image_analyses.household_id` додає міграція `V13`; наявні записи без дому вона видаляє, бо їх
+неможливо віднести до жодного дому. Історія містить лише аналізи дому зі шляху.
 
 ### Помилки 401 і 403 (RFC 9457)
 

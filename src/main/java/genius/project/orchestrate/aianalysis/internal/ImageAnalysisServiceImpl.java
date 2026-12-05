@@ -7,6 +7,7 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
+import genius.project.orchestrate.household.RequireMember;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -71,7 +72,8 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     }
 
     @Override
-    public ImageAnalysisResponse analyzeRoomPhoto(String fileName, String contentType, byte[] content) {
+    @RequireMember
+    public ImageAnalysisResponse analyzeRoomPhoto(UUID householdId, String fileName, String contentType, byte[] content) {
         if (content == null || content.length == 0) {
             throw new IllegalArgumentException("image content must not be empty");
         }
@@ -92,6 +94,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
         ImageAnalysisEntity saved = repository.save(new ImageAnalysisEntity(
                 UUID.randomUUID(),
+                householdId,
                 fileName,
                 contentType,
                 result.photoStatus(),
@@ -107,16 +110,19 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     }
 
     @Override
-    public Page<ImageAnalysisResponse> findHistory(RoomZone dominantZone, PhotoStatus photoStatus, Pageable pageable) {
+    @RequireMember
+    public Page<ImageAnalysisResponse> findHistory(UUID householdId, RoomZone dominantZone, PhotoStatus photoStatus,
+                                                   Pageable pageable) {
         Page<ImageAnalysisEntity> page;
         if (dominantZone != null && photoStatus != null) {
-            page = repository.findByDominantZoneAndPhotoStatus(dominantZone, photoStatus, pageable);
+            page = repository.findByHouseholdIdAndDominantZoneAndPhotoStatus(
+                    householdId, dominantZone, photoStatus, pageable);
         } else if (dominantZone != null) {
-            page = repository.findByDominantZone(dominantZone, pageable);
+            page = repository.findByHouseholdIdAndDominantZone(householdId, dominantZone, pageable);
         } else if (photoStatus != null) {
-            page = repository.findByPhotoStatus(photoStatus, pageable);
+            page = repository.findByHouseholdIdAndPhotoStatus(householdId, photoStatus, pageable);
         } else {
-            page = repository.findAll(pageable);
+            page = repository.findByHouseholdId(householdId, pageable);
         }
         return page.map(this::toHistoryResponse);
     }

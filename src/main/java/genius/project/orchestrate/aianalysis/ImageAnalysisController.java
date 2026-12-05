@@ -3,6 +3,7 @@ package genius.project.orchestrate.aianalysis;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.common.exception.ValidationException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,10 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Tag(name = "AI-аналіз фото", description = "Аналіз фото кімнати мультимодальною моделлю та історія результатів")
 @RestController
-@RequestMapping("/api/v1/image-analyses")
+@RequestMapping("/api/v1/households/{householdId}/image-analyses")
 public class ImageAnalysisController {
 
     private static final int MAX_FILE_NAME_LENGTH = 255;
@@ -45,10 +48,14 @@ public class ImageAnalysisController {
             @ApiResponse(responseCode = "400", description = "Порожній файл або непідтримуваний формат "
                     + "(UNSUPPORTED_IMAGE_TYPE, EMPTY_FILE)",
                     content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "401", description = "Користувач не автентифікований")
+            @ApiResponse(responseCode = "401", description = "Користувач не автентифікований"),
+            @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
+                    content = @Content(mediaType = "application/problem+json"))
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageAnalysisResponse> analyzePhoto(
+            @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
+            @PathVariable UUID householdId,
             @Schema(description = "Фото кімнати") @RequestParam("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new ValidationException("EMPTY_FILE", "Файл порожній");
@@ -60,7 +67,7 @@ public class ImageAnalysisController {
         }
 
         ImageAnalysisResponse response = imageAnalysisService.analyzeRoomPhoto(
-                fileName(file), contentType, content);
+                householdId, fileName(file), contentType, content);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -70,12 +77,14 @@ public class ImageAnalysisController {
     @ApiResponse(responseCode = "200", description = "Сторінка історії")
     @GetMapping
     public PagedModel<ImageAnalysisResponse> listHistory(
+            @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
+            @PathVariable UUID householdId,
             @Schema(description = "Фільтр за зоною на фото", example = "KITCHEN")
             @RequestParam(required = false) RoomZone zone,
             @Schema(description = "Фільтр за придатністю фото", example = "USABLE")
             @RequestParam(required = false) PhotoStatus photoStatus,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(imageAnalysisService.findHistory(zone, photoStatus, pageable));
+        return new PagedModel<>(imageAnalysisService.findHistory(householdId, zone, photoStatus, pageable));
     }
 
     private static String fileName(MultipartFile file) {

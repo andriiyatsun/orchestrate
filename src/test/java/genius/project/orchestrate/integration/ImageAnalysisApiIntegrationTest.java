@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
 
-    private static final String URL = "/api/v1/image-analyses";
+    private static final String URL = "/api/v1/households/{h}/image-analyses";
     private static final String EMAIL = "photo@example.com";
     private static final String FALLBACK_SUMMARY = "Аналіз тимчасово недоступний, спробуйте пізніше";
 
@@ -64,12 +64,46 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
     private ChatModel chatModel;
 
     private String token;
+    private UUID household;
 
     @BeforeEach
     void setUp() throws Exception {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-        db.user(EMAIL);
+        household = db.household(db.user(EMAIL));
         token = login(EMAIL);
+    }
+
+    @Test
+    @DisplayName("Не учасник дому не завантажує фото і не бачить історії: 403, модель не викликається")
+    void stranger_ShouldGet403AndNothingSaved() throws Exception {
+        db.user("stranger@example.com");
+        String strangerToken = login("stranger@example.com");
+
+        send("kitchen.png", MediaType.IMAGE_PNG_VALUE, PNG, strangerToken)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        call(get(URL, household), strangerToken)
+                .andExpect(status().isForbidden());
+
+        assertThat(db.count("image_analyses")).isZero();
+        verify(chatModel, never()).call(any(Prompt.class));
+    }
+
+    @Test
+    @DisplayName("Історія показує лише аналізи свого дому")
+    void history_ShouldContainOnlyOwnHousehold() throws Exception {
+        modelAnswers(KITCHEN_ANSWER);
+        uploadPng("own.png");
+        UUID otherOwner = db.user("other@example.com");
+        UUID otherHousehold = db.household(otherOwner);
+        String otherToken = login("other@example.com");
+        mvc.perform(multipart(URL, otherHousehold)
+                        .file(new MockMultipartFile("file", "foreign.png", MediaType.IMAGE_PNG_VALUE, PNG))
+                        .header(HttpHeaders.AUTHORIZATION, otherToken))
+                .andExpect(status().isCreated());
+
+        assertHistory(Map.of(), "own.png");
+        assertThat(db.count("image_analyses", "household_id = ?", household)).isEqualTo(1);
     }
 
     @Test
@@ -204,7 +238,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
     void endpoints_WithoutToken_ShouldReturn401() throws Exception {
         send("kitchen.png", MediaType.IMAGE_PNG_VALUE, PNG, null)
                 .andExpect(status().isUnauthorized());
-        call(get(URL), null)
+        call(get(URL, household), null)
                 .andExpect(status().isUnauthorized());
 
         assertThat(db.count("image_analyses")).isZero();
@@ -220,7 +254,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
         modelAnswers(NOT_A_ROOM_ANSWER);
         uploadPng("cat.png");
 
-        call(get(URL).param("size", "2"), token)
+        call(get(URL, household).param("size", "2"), token)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].fileName").value("cat.png"))
@@ -228,7 +262,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        call(get(URL).param("size", "2").param("page", "1"), token)
+        call(get(URL, household).param("size", "2").param("page", "1"), token)
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].fileName").value("first.png"))
                 .andExpect(jsonPath("$.content[0].result.suggestions[0].name").value("Помити посуд"));
@@ -243,7 +277,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
     @ValueSource(strings = {"", "KITCHEN"})
     @DisplayName("GET історії з невідомим полем сортування → 400, а не 500; з фільтром і без нього")
     void history_UnknownSortProperty_ShouldReturn400(String zone) throws Exception {
-        var request = get(URL).param("sort", "unknown,desc");
+        var request = get(URL, household).param("sort", "unknown,desc");
         if (!zone.isEmpty()) {
             request.param("zone", zone);
         }
@@ -261,7 +295,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
 
     private ResultActions send(String fileName, String declaredType, byte[] content, String authorization)
             throws Exception {
-        var request = multipart(URL).file(new MockMultipartFile("file", fileName, declaredType, content));
+        var request = multipart(URL, household).file(new MockMultipartFile("file", fileName, declaredType, content));
         if (authorization != null) {
             request.header(HttpHeaders.AUTHORIZATION, authorization);
         }
@@ -281,7 +315,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
     }
 
     private void assertHistory(Map<String, String> filters, String... expectedFileNames) throws Exception {
-        var request = get(URL);
+        var request = get(URL, household);
         filters.forEach(request::param);
         String body = call(request, token)
                 .andExpect(status().isOk())
