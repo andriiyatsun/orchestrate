@@ -16,16 +16,20 @@ public record MembershipResponse(
         @Schema(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
         UUID userId,
 
+        @Schema(description = "Ім'я користувача для відображення", example = "Анна Петренко")
+        String displayName,
+
         @Schema(description = "Надані адміністративні права", example = "[\"CONFIRM_COMPLETIONS\"]")
         Set<MembershipPermission> permissions,
 
         @Schema(description = "Момент приєднання", example = "2026-10-05T10:20:00Z")
         Instant joinedAt
 ) {
-    public static MembershipResponse from(Membership membership) {
+    public static MembershipResponse from(Membership membership, String displayName) {
         return new MembershipResponse(
                 membership.householdId(),
                 membership.userId(),
+                displayName,
                 membership.permissions(),
                 membership.joinedAt());
     }

@@ -45,6 +45,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -162,9 +163,12 @@ class HouseholdServiceImpl implements HouseholdService {
     public List<MembershipResponse> listMembers(UUID householdId) {
         getHouseholdOrThrow(householdId);
         requireMembership(householdId, currentUserProvider.getUserId());
-        return membershipRepository.findByHouseholdId(householdId).stream()
+        List<Membership> members = membershipRepository.findByHouseholdId(householdId).stream()
                 .sorted(Comparator.comparing(Membership::joinedAt))
-                .map(dtoMapper::toResponse)
+                .toList();
+        Map<UUID, String> names = userClient.displayNamesOf(members.stream().map(Membership::userId).toList());
+        return members.stream()
+                .map(member -> dtoMapper.toResponse(member, names.get(member.userId())))
                 .toList();
     }
 
@@ -173,7 +177,7 @@ class HouseholdServiceImpl implements HouseholdService {
         getHouseholdOrThrow(householdId);
         requireMembership(householdId, currentUserProvider.getUserId());
         return membershipRepository.find(householdId, userId)
-                .map(dtoMapper::toResponse)
+                .map(this::toResponse)
                 .orElseThrow(() -> new MembershipNotFoundException(householdId, userId));
     }
 
@@ -222,7 +226,7 @@ class HouseholdServiceImpl implements HouseholdService {
         Membership updated = membershipRepository.save(target.withPermissions(permissions));
         log.info("Permissions updated: householdId={}, userId={}, by={}, permissions={}",
                 householdId, userId, actorId, updated.permissions());
-        return dtoMapper.toResponse(updated);
+        return toResponse(updated);
     }
 
     @Override @AuditAction(action = "CREATE_INVITATION_CODE", logResult = false)
@@ -285,7 +289,7 @@ class HouseholdServiceImpl implements HouseholdService {
         Membership membership = membershipRepository.save(new Membership(
                 householdId, userId, MembershipPermission.defaultForNewMember(), clock.instant()));
         log.info("User joined via invitation: householdId={}, userId={}", householdId, userId);
-        return dtoMapper.toResponse(membership);
+        return toResponse(membership);
     }
 
     @Override
@@ -355,6 +359,11 @@ class HouseholdServiceImpl implements HouseholdService {
             }
         }
         throw new IllegalStateException("Could not generate a unique invitation code");
+    }
+
+    private MembershipResponse toResponse(Membership membership) {
+        String displayName = userClient.displayNamesOf(List.of(membership.userId())).get(membership.userId());
+        return dtoMapper.toResponse(membership, displayName);
     }
 
     private Household getHouseholdOrThrow(UUID householdId) {

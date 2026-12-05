@@ -22,9 +22,11 @@ interface HouseholdDtoMapper {
 
     HouseholdResponse toResponse(Household household);
 
-    MembershipResponse toResponse(Membership membership);
-
     InvitationCodeResponse toResponse(InvitationCode invitationCode);
+
+    default MembershipResponse toResponse(Membership membership, String displayName) {
+        return MembershipResponse.from(membership, displayName);
+    }
 
     /** Відповідь на створення дому: сам дім і згенерований для нього код. */
     default HouseholdCreatedResponse toCreatedResponse(Household household, InvitationCode invitationCode) {

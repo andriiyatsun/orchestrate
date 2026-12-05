@@ -72,9 +72,10 @@ class UserApiIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("GET /users/{id} читає рядок із таблиці; для невідомого id → 404")
-    void getUser_ShouldReadRow() throws Exception {
+    @DisplayName("GET /users/{id} віддає власний профіль; чужий — 403")
+    void getUser_ShouldReadOwnRowOnly() throws Exception {
         UUID id = db.user("reader@example.com");
+        UUID other = db.user("other@example.com");
         String token = login("reader@example.com");
 
         call(get("/api/v1/users/{id}", id), token)
@@ -82,21 +83,61 @@ class UserApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.email").value("reader@example.com"));
 
+        call(get("/api/v1/users/{id}", other), token)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    @DisplayName("GET /users/{id} для адміністратора читає будь-кого; для невідомого id → 404")
+    void getUser_AsAdmin_ShouldReadAnyRow() throws Exception {
+        UUID admin = db.user("admin@example.com");
+        db.role(admin, "ADMIN");
+        UUID other = db.user("other@example.com");
+        String token = login("admin@example.com");
+
+        call(get("/api/v1/users/{id}", other), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("other@example.com"));
+
         call(get("/api/v1/users/{id}", UUID.randomUUID()), token)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
     @Test
-    @DisplayName("GET /users повертає стільки користувачів, скільки рядків у таблиці")
-    void listUsers_ShouldMatchTable() throws Exception {
-        db.user("first@example.com");
+    @DisplayName("GET /users для адміністратора повертає стільки користувачів, скільки рядків у таблиці")
+    void listUsers_AsAdmin_ShouldMatchTable() throws Exception {
+        UUID admin = db.user("first@example.com");
+        db.role(admin, "ADMIN");
         db.user("second@example.com");
         String token = login("first@example.com");
 
         call(get("/api/v1/users"), token)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value((int) db.count("users")));
+    }
+
+    @Test
+    @DisplayName("GET /users для звичайного користувача → 403")
+    void listUsers_AsUser_ShouldReturn403() throws Exception {
+        db.user("first@example.com");
+        String token = login("first@example.com");
+
+        call(get("/api/v1/users"), token)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    @DisplayName("GET /users/{id}/households для чужого користувача → 403")
+    void listHouseholdsOfOtherUser_ShouldReturn403() throws Exception {
+        db.user("first@example.com");
+        UUID other = db.user("second@example.com");
+        String token = login("first@example.com");
+
+        call(get("/api/v1/users/{id}/households", other), token)
+                .andExpect(status().isForbidden());
     }
 
     @Test

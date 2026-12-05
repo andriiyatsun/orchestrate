@@ -81,7 +81,7 @@ class HouseholdInvitationControllerTest {
     @DisplayName("POST /join з дійсним кодом повертає 201 і Location на членство")
     void join_Returns201() throws Exception {
         when(householdService.joinByInvitationCode("ABCD2345")).thenReturn(new MembershipResponse(
-                HOUSEHOLD_ID, MEMBER_ID, MembershipPermission.defaultForNewMember(), Instant.now()));
+                HOUSEHOLD_ID, MEMBER_ID, "Member", MembershipPermission.defaultForNewMember(), Instant.now()));
 
         mockMvc.perform(post("/api/v1/households/join")
                         .contentType(MediaType.APPLICATION_JSON)

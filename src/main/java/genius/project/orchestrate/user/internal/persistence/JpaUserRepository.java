@@ -7,6 +7,7 @@ import genius.project.orchestrate.user.internal.repository.UserRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,6 +98,14 @@ class JpaUserRepository implements UserRepository {
     @Transactional(readOnly = true)
     public List<User> findAll() {
         return repository.findAllByOrderByCreatedAtAsc().stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findAllById(Collection<UUID> userIds) {
+        return repository.findAllById(userIds).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

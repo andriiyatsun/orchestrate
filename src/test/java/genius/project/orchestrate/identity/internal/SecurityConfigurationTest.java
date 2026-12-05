@@ -114,14 +114,24 @@ class SecurityConfigurationTest {
     }
 
     @Test
-    @WithMockUser
-    @DisplayName("Автентифікований користувач отримує 200 на захищеному ендпоінті")
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("Адміністратор отримує 200 на списку користувачів")
     void protectedEndpoint_Authenticated_Returns200() throws Exception {
         when(userService.listUsers()).thenReturn(List.of(new UserResponse(USER_ID, "Анна", EMAIL, Instant.now())));
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(USER_ID.toString()));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("Звичайний користувач отримує 403 на списку користувачів")
+    void userList_AsRegularUser_Returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/users"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        verify(userService, never()).listUsers();
     }
 
     @Test

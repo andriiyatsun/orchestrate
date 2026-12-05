@@ -3,7 +3,7 @@ package genius.project.orchestrate.user.internal.repository;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
 
-import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +28,8 @@ public interface UserRepository {
     Optional<User> findByEmail(String email);
 
     List<User> findAll();
+
+    List<User> findAllById(Collection<UUID> userIds);
 
     boolean existsById(UUID userId);
 

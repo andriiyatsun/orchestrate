@@ -18,10 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Реалізація керування обліковими записами.
@@ -133,6 +136,15 @@ class UserServiceImpl implements UserService {
     @Override
     public boolean existsById(UUID userId) {
         return repository.existsById(userId);
+    }
+
+    @Override
+    public Map<UUID, String> displayNamesOf(Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return repository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::id, User::displayName));
     }
 
     private User getUserOrThrow(UUID userId) {

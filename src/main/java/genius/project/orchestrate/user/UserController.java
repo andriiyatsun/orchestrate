@@ -57,8 +57,12 @@ public class UserController {
     }
 
     @Operation(summary = "Отримати список користувачів",
-            description = "Повертає всіх користувачів, відсортованих за часом створення.")
-    @ApiResponse(responseCode = "200", description = "Список користувачів")
+            description = "Лише для адміністратора. Повертає всіх користувачів, відсортованих за часом створення.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Список користувачів"),
+            @ApiResponse(responseCode = "403", description = "Лише для ролі ADMIN (ACCESS_DENIED)")
+    })
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<UserResponse> listUsers() {
         return userService.listUsers();
@@ -125,8 +129,10 @@ public class UserController {
     @Operation(summary = "Отримати користувача за ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Користувача знайдено"),
+            @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)"),
             @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
     })
+    @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     @GetMapping("/{userId}")
     public UserResponse getUser(
             @Parameter(description = "Ідентифікатор користувача", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")

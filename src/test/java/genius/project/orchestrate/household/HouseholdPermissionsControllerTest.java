@@ -84,8 +84,8 @@ class HouseholdPermissionsControllerTest {
         when(householdService.getHousehold(HOUSEHOLD_ID))
                 .thenReturn(new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, now));
         when(householdService.listMembers(HOUSEHOLD_ID)).thenReturn(List.of(
-                new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, MembershipPermission.all(), now),
-                new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now)));
+                new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, "Owner", MembershipPermission.all(), now),
+                new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, "Resident", Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now)));
 
         mockMvc.perform(get(URL))
                 .andExpect(status().isOk())
