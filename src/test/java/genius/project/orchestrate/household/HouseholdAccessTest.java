@@ -29,17 +29,49 @@ class HouseholdAccessTest {
     private final HouseholdAccess householdAccess = new HouseholdAccess(householdClient);
 
     @Test
-    @DisplayName("Гілка з токеном: права беруться з claims, БД не чіпаємо")
+    @DisplayName("Гілка з токеном: право з claims підтверджується без звернення до БД")
     void hasPermission_TokenAuthentication_ReadsFromClaims() {
-        UserPrincipal principal = new UserPrincipal(USER_ID, "user@orchestrate.test", "User", "hash", true);
-        Map<String, Object> claims = Map.of(
-                "households", Map.of(HOUSEHOLD_ID.toString(), List.of("MANAGE_MEMBERS"))
-        );
-        Authentication auth = new TokenAuthentication(principal, claims, null);
+        Authentication auth = tokenWith(Map.of(HOUSEHOLD_ID.toString(), List.of("MANAGE_MEMBERS")));
 
         assertThat(householdAccess.hasPermission(auth, HOUSEHOLD_ID, "MANAGE_MEMBERS")).isTrue();
-        assertThat(householdAccess.hasPermission(auth, HOUSEHOLD_ID, "MANAGE_CHORES")).isFalse();
+        assertThat(householdAccess.isMember(auth, HOUSEHOLD_ID)).isTrue();
         verify(householdClient, never()).hasPermission(any(), any(), any());
+        verify(householdClient, never()).isMember(any(), any());
+    }
+
+    @Test
+    @DisplayName("Права, якого немає в токені, перевіряється в БД: видане після входу право діє одразу")
+    void hasPermission_MissingInToken_ConfirmedByClient() {
+        Authentication auth = tokenWith(Map.of(HOUSEHOLD_ID.toString(), List.of("MANAGE_MEMBERS")));
+        when(householdClient.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(false);
+
+        assertThat(householdAccess.hasPermission(auth, HOUSEHOLD_ID, "MANAGE_CHORES")).isFalse();
+        verify(householdClient).hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES);
+    }
+
+    @Test
+    @DisplayName("Дім, створений після входу, визнається за даними БД")
+    void isMember_HouseholdMissingInToken_ConfirmedByClient() {
+        Authentication auth = tokenWith(Map.of());
+        when(householdClient.isMember(HOUSEHOLD_ID, USER_ID)).thenReturn(true);
+
+        assertThat(householdAccess.isMember(auth, HOUSEHOLD_ID)).isTrue();
+    }
+
+    @Test
+    @DisplayName("isSelf порівнює ідентифікатор із поточним користувачем")
+    void isSelf_ComparesWithPrincipal() {
+        Authentication auth = tokenWith(Map.of());
+
+        assertThat(householdAccess.isSelf(auth, USER_ID)).isTrue();
+        assertThat(householdAccess.isSelf(auth, HOUSEHOLD_ID)).isFalse();
+        assertThat(householdAccess.isSelf(auth, null)).isFalse();
+    }
+
+    private static Authentication tokenWith(Map<String, List<String>> households) {
+        UserPrincipal principal = new UserPrincipal(USER_ID, "user@orchestrate.test", "User", "hash", true);
+        return new TokenAuthentication(principal, Map.of("households", households), null);
     }
 
     @Test
