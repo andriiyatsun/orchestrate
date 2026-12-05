@@ -1041,10 +1041,11 @@ npx newman run security.collection.json -e env.json
 |---|---|
 | Образ | Multi-stage: `eclipse-temurin:25-jdk` збирає Fat JAR (`./gradlew bootJar`), `eclipse-temurin:25-jre` лише запускає його |
 | Користувач | Системний `orchestrate` без shell і домашньої теки — процес не працює від `root` |
-| Сервіси | `app` (профіль `prod`) і `postgres:17-alpine`; дані БД — у томі `postgres-data` |
+| Сервіси | `gateway` (`caddy:2-alpine`, HTTPS), `app` (профіль `prod`) і `postgres:17-alpine`; дані БД — у томі `postgres-data` |
 | Автозапуск | `restart: unless-stopped`; `app` стартує лише після healthcheck `postgres` (`pg_isready`) |
 | Healthcheck `app` | `curl` на `GET /login` (публічна сторінка) |
-| Мережа | Порт `8080` лише в мережі compose (`expose`), назовні не публікується |
+| Мережа | Мережа `orchestrate` (`172.28.0.0/24`): `gateway` — `172.28.0.10`, `app` — `172.28.0.20`. Назовні відкриті лише `80`/`443` шлюзу; `8080` застосунку — тільки на `127.0.0.1` для локального налагодження |
+| HTTPS | Caddy термінує TLS для `ORCHESTRATE_DOMAIN` (Let's Encrypt; для `localhost` — внутрішній центр сертифікації), переадресовує HTTP на HTTPS, додає HSTS і передає `X-Forwarded-*`. Застосунок довіряє цим заголовкам лише від адреси шлюзу (`ORCHESTRATE_TRUSTED_PROXIES`) |
 | Конфігурація | Тільки змінні оточення з `.env`; без обов'язкової змінної `docker compose` не стартує |
 | Міграції | Flyway `V1`–`V3` застосовуються до PostgreSQL під час старту |
 
@@ -1056,6 +1057,11 @@ npx newman run security.collection.json -e env.json
 | `ORCHESTRATE_JWT_SECRET` | Секрет підпису JWT, ≥32 байти (`openssl rand -base64 48`) |
 | `ORCHESTRATE_NOTIFICATION_WEBHOOK_URL` | Webhook сповіщень, обов'язковий у `prod` |
 | `ORCHESTRATE_SECURITY_CORS_ALLOWED_ORIGINS` | Дозволені CORS-джерела через кому |
+| `ORCHESTRATE_DOMAIN` | Домен шлюзу, для якого видається TLS-сертифікат |
+| `ORCHESTRATE_ACME_EMAIL` | Пошта для Let's Encrypt (необов'язково) |
+
+`http://localhost:8080` — лише локальний доступ без шифрування; пароль, JWT і сесійна cookie
+передаються назовні тільки через `https://<ORCHESTRATE_DOMAIN>`. Зовнішні тунелі не потрібні.
 
 `.env` містить реальні секрети й ігнорується git; у репозиторії лише шаблон `.env.example`.
 

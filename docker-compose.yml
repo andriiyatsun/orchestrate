@@ -18,12 +18,16 @@ services:
       ORCHESTRATE_TEST_ENDPOINTS_ENABLED: ${ORCHESTRATE_TEST_ENDPOINTS_ENABLED:-false}
       ORCHESTRATE_ADMIN_EMAIL: ${ORCHESTRATE_ADMIN_EMAIL:-}
       ORCHESTRATE_ADMIN_PASSWORD: ${ORCHESTRATE_ADMIN_PASSWORD:-}
-    # Loopback only: permits local tools such as ngrok without exposing the app directly.
+      ORCHESTRATE_TRUSTED_PROXIES: 172[.]28[.]0[.]10
+    # Порт 8080 опублікований лише на loopback-інтерфейсі хоста: це локальний HTTP для налагодження.
+    # Зовнішній доступ іде тільки через gateway з HTTPS.
     ports:
       - "127.0.0.1:8080:8080"
-    # Порт 8080 опублікований лише на loopback-інтерфейсі хоста.
     expose:
       - "8080"
+    networks:
+      orchestrate:
+        ipv4_address: 172.28.0.20
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/login"]
       interval: 15s
@@ -32,6 +36,26 @@ services:
       start_period: 60s
     # Більше за spring.lifecycle.timeout-per-shutdown-phase=30s, щоб Docker не вбив JVM раніше.
     stop_grace_period: 40s
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      ORCHESTRATE_DOMAIN: ${ORCHESTRATE_DOMAIN:?}
+      ORCHESTRATE_ACME_EMAIL: ${ORCHESTRATE_ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      orchestrate:
+        ipv4_address: 172.28.0.10
 
   postgres:
     image: postgres:17-alpine
@@ -47,6 +71,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - orchestrate
+
+networks:
+  orchestrate:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   postgres-data:
+  caddy-data:
+  caddy-config:
