@@ -12,7 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -23,25 +25,29 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
 
     private static final Logger log = LoggerFactory.getLogger(ChoreLifecycleServiceImpl.class);
 
-    private final ChoreRepository ChoreRepository;
+    private final ChoreRepository choreRepository;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
-    ChoreLifecycleServiceImpl(ChoreRepository ChoreRepository,
+    ChoreLifecycleServiceImpl(ChoreRepository choreRepository,
+                              Clock clock,
                               CurrentUserProvider currentUserProvider) {
-        this.ChoreRepository = ChoreRepository;
+        this.choreRepository = choreRepository;
+        this.clock = clock;
         this.currentUserProvider = currentUserProvider;
     }
 
     @Override
     @PreAuthorize("@householdAccess.hasPermission(authentication, #householdId, 'MANAGE_CHORES')")
     @AuditAction(action = "CREATE_CHORE")
+    @Transactional
     public ChoreResponse createChore(UUID householdId, String name, String description,
                                      int recurrenceDays, boolean requiresConfirmation) {
         UUID actorId = currentUserProvider.getUserId();
         Chore chore = new Chore(
                 UUID.randomUUID(), householdId, name, description,
-                recurrenceDays, requiresConfirmation, Instant.now());
-        Chore saved = ChoreRepository.save(chore);
+                recurrenceDays, requiresConfirmation, clock.instant());
+        Chore saved = choreRepository.save(chore);
         log.info("Chore created: choreId={}, householdId={}, by={}",
                 saved.id(), saved.householdId(), actorId);
         return ChoreResponse.from(saved, true);
@@ -49,7 +55,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
 
     @Override
     public List<ChoreResponse> listChores(UUID householdId) {
-        return ChoreRepository.findAllWithParticipants(householdId).stream()
+        return choreRepository.findAllWithParticipants(householdId).stream()
                 .sorted(Comparator.comparing(c -> c.chore().createdAt()))
                 .map(c -> ChoreResponse.from(c.chore(), c.needsAttention()))
                 .toList();
@@ -62,6 +68,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     }
 
     @Override @AuditAction(action = "UPDATE_CHORE")
+    @Transactional
     public ChoreResponse updateChore(UUID choreId, String name, String description,
                                      int recurrenceDays, boolean requiresConfirmation) {
         ChoreWithParticipants found = getOrThrow(choreId);
@@ -71,24 +78,25 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
         Chore updated = new Chore(
                 current.id(), current.householdId(), name, description,
                 recurrenceDays, requiresConfirmation, current.createdAt());
-        Chore saved = ChoreRepository.save(updated);
+        Chore saved = choreRepository.save(updated);
         log.info("Chore updated: choreId={}, householdId={}, by={}",
                 saved.id(), saved.householdId(), actorId);
         return ChoreResponse.from(saved, found.needsAttention());
     }
 
     @Override @AuditAction(action = "DELETE_CHORE")
+    @Transactional
     public void deleteChore(UUID choreId) {
-        if (ChoreRepository.findById(choreId).isEmpty()) {
+        if (choreRepository.findById(choreId).isEmpty()) {
             throw ResourceNotFoundException.of("chore", choreId);
         }
         UUID actorId = currentUserProvider.getUserId();
-        ChoreRepository.deleteById(choreId);
+        choreRepository.deleteById(choreId);
         log.info("Chore deleted: choreId={}, by={}", choreId, actorId);
     }
 
     private ChoreWithParticipants getOrThrow(UUID choreId) {
-        return ChoreRepository.findByIdWithParticipants(choreId)
+        return choreRepository.findByIdWithParticipants(choreId)
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 }

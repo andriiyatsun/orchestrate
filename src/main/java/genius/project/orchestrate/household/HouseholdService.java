@@ -1,40 +1,55 @@
 package genius.project.orchestrate.household;
 
 import genius.project.orchestrate.household.client.HouseholdClient;
-import genius.project.orchestrate.household.internal.domain.Household;
-import genius.project.orchestrate.household.internal.domain.InvitationCode;
-import genius.project.orchestrate.household.internal.domain.Membership;
-import genius.project.orchestrate.household.internal.domain.UserHousehold;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Домогосподарства, учасники, права, код запрошення й передача власності.
+ * <p>Сервіс повертає ті самі DTO, що й контролери: перетворення домену у відповідь виконується тут
+ * ({@code HouseholdDtoMapper}), тому контролери лише повертають готові об'єкти.
+ */
 public interface HouseholdService extends HouseholdClient {
 
-    Household createHousehold(String name);
+    /** Створює дім, членство власника з усіма правами і код запрошення в одній транзакції. */
+    HouseholdCreatedResponse createHousehold(String name);
 
-    Household getHousehold(UUID householdId);
+    HouseholdResponse getHousehold(UUID householdId);
 
     void deleteHousehold(UUID householdId);
 
-    Household transferOwnership(UUID householdId, UUID newOwnerUserId);
+    /** Перейменування: лише власник; назва перевіряється так само, як під час створення. */
+    HouseholdResponse renameHousehold(UUID householdId, String name);
 
-    List<Membership> listMembers(UUID householdId);
+    HouseholdResponse transferOwnership(UUID householdId, UUID newOwnerUserId);
 
-    Membership getMember(UUID householdId, UUID userId);
+    List<MembershipResponse> listMembers(UUID householdId);
 
-    void removeMember(UUID householdId, UUID userId);
+    MembershipResponse getMember(UUID householdId, UUID userId);
 
-    Membership updatePermissions(UUID householdId, UUID userId, Set<MembershipPermission> permissions);
+    /**
+     * Вихід або видалення учасника.
+     * <p>{@code deleteHousehold} враховується лише для власника, у якого є інші учасники: з прапорцем
+     * дім видаляється, без нього — виникає {@code OWNER_MUST_TRANSFER_OWNERSHIP}.
+     */
+    void removeMember(UUID householdId, UUID userId, boolean deleteHousehold);
 
-    InvitationCode createInvitationCode(UUID householdId);
+    MembershipResponse updatePermissions(UUID householdId, UUID userId, Set<MembershipPermission> permissions);
 
-    InvitationCode getInvitationCode(UUID householdId);
+    InvitationCodeResponse createInvitationCode(UUID householdId);
+
+    InvitationCodeResponse getInvitationCode(UUID householdId);
 
     void revokeInvitationCode(UUID householdId);
 
-    Membership joinByInvitationCode(String code);
+    MembershipResponse joinByInvitationCode(String code);
 
-    List<UserHousehold> listHouseholdsOfUser(UUID userId);
+    List<UserHouseholdResponse> listHouseholdsOfUser(UUID userId);
 }

@@ -16,7 +16,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +38,9 @@ class ChoreLifecycleServiceImplTest {
 
     @Mock
     private CurrentUserProvider currentUserProvider;
+
+    @org.mockito.Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     private ChoreLifecycleServiceImpl service;
