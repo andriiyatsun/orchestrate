@@ -16,8 +16,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
 import java.util.List;
@@ -38,17 +36,14 @@ class JwtAuthenticationFilterTest {
     private static final UUID HOUSEHOLD_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
 
     private JwtValidatorService jwtValidatorService;
-    private UserDetailsService userDetailsService;
     private AuthenticationEntryPoint authenticationEntryPoint;
     private JwtAuthenticationFilter filter;
 
     @BeforeEach
     void setUp() {
         jwtValidatorService = mock(JwtValidatorService.class);
-        userDetailsService = mock(UserDetailsService.class);
         authenticationEntryPoint = mock(AuthenticationEntryPoint.class);
-        filter = new JwtAuthenticationFilter(
-                jwtValidatorService, userDetailsService, authenticationEntryPoint);
+        filter = new JwtAuthenticationFilter(jwtValidatorService, authenticationEntryPoint);
         SecurityContextHolder.clearContext();
     }
 
@@ -98,10 +93,8 @@ class JwtAuthenticationFilterTest {
         when(claims.get("households")).thenReturn(Map.of(
                 HOUSEHOLD_ID.toString(), List.of("MANAGE_CHORES", "INVITE_MEMBERS")));
 
-        when(jwtValidatorService.extractUsername("valid.jwt.token")).thenReturn("alice@example.com");
         when(jwtValidatorService.extractAllClaims("valid.jwt.token")).thenReturn(claims);
-        when(userDetailsService.loadUserByUsername("alice@example.com")).thenReturn(user);
-        when(jwtValidatorService.isTokenValid("valid.jwt.token", user)).thenReturn(true);
+        when(jwtValidatorService.principalFrom(claims)).thenReturn(user);
 
         filter.doFilter(request, response, chain);
 
@@ -126,7 +119,7 @@ class JwtAuthenticationFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
-        when(jwtValidatorService.extractUsername("broken.token.value"))
+        when(jwtValidatorService.extractAllClaims("broken.token.value"))
                 .thenThrow(new JwtException("bad signature"));
 
         filter.doFilter(request, response, chain);
@@ -137,15 +130,16 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    void tokenForUnknownUser_invokesEntryPointAndDoesNotContinueChain() throws Exception {
+    void tokenWithoutUserIdentity_invokesEntryPointAndDoesNotContinueChain() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer valid.jwt.token");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
-        when(jwtValidatorService.extractUsername("valid.jwt.token")).thenReturn("ghost@example.com");
-        when(userDetailsService.loadUserByUsername("ghost@example.com"))
-                .thenThrow(new UsernameNotFoundException("not found"));
+        Claims claims = mock(Claims.class);
+        when(jwtValidatorService.extractAllClaims("valid.jwt.token")).thenReturn(claims);
+        when(jwtValidatorService.principalFrom(claims))
+                .thenThrow(new IllegalArgumentException("Token has no user identity"));
 
         filter.doFilter(request, response, chain);
 
@@ -169,12 +163,10 @@ class JwtAuthenticationFilterTest {
                 new UsernamePasswordAuthenticationToken(
                         existing, null, existing.getAuthorities()));
 
-        when(jwtValidatorService.extractUsername("valid.jwt.token")).thenReturn("alice@example.com");
-
         filter.doFilter(request, response, chain);
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         assertThat(authentication.getPrincipal()).isEqualTo(existing);
-        verify(userDetailsService, never()).loadUserByUsername(any());
+        verify(jwtValidatorService, never()).extractAllClaims(any());
     }
 }

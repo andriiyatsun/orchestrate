@@ -8,6 +8,8 @@ import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
 import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -85,7 +87,7 @@ class SecurityConfigurationTest {
     @Test
     @DisplayName("Підроблений токен отримує 401 INVALID_TOKEN і не доходить до контролера")
     void protectedEndpoint_WithInvalidToken_Returns401() throws Exception {
-        when(jwtValidatorService.extractUsername("broken"))
+        when(jwtValidatorService.extractAllClaims("broken"))
                 .thenThrow(new MalformedJwtException("Malformed JWT"));
 
         mockMvc.perform(get("/api/v1/users")
@@ -100,9 +102,9 @@ class SecurityConfigurationTest {
     @DisplayName("Валідний Bearer-токен автентифікує користувача: 200 і дані з токена")
     void protectedEndpoint_WithValidToken_Returns200() throws Exception {
         UserPrincipal principal = new UserPrincipal(USER_ID, EMAIL, "Анна", "{argon2}hash", true);
-        when(jwtValidatorService.extractUsername("valid")).thenReturn(EMAIL);
-        when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(principal);
-        when(jwtValidatorService.isTokenValid("valid", principal)).thenReturn(true);
+        Claims claims = Jwts.claims().subject(EMAIL).build();
+        when(jwtValidatorService.extractAllClaims("valid")).thenReturn(claims);
+        when(jwtValidatorService.principalFrom(claims)).thenReturn(principal);
 
         mockMvc.perform(get("/api/v1/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid"))

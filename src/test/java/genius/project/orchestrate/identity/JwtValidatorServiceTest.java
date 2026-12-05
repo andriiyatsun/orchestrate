@@ -11,6 +11,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
+import genius.project.orchestrate.user.UserPrincipal;
+import genius.project.orchestrate.user.UserRole;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +25,28 @@ class JwtValidatorServiceTest {
 
     private final JwtService jwtService = new JwtService(SECRET, 15);
     private final JwtValidatorService validator = new JwtValidatorService(SECRET);
+
+    @Test
+    void principalFrom_restoresUserFromClaimsWithoutDatabase() {
+        UUID id = UUID.randomUUID();
+        UserPrincipal admin = new UserPrincipal(id, "admin@example.com", "Admin", "hash", true, UserRole.ADMIN);
+        String token = jwtService.generateToken(admin);
+
+        UserPrincipal restored = validator.principalFrom(validator.extractAllClaims(token));
+
+        assertThat(restored.getId()).isEqualTo(id);
+        assertThat(restored.getUsername()).isEqualTo("admin@example.com");
+        assertThat(restored.getDisplayName()).isEqualTo("Admin");
+        assertThat(restored.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void principalFrom_rejectsTokenWithoutUserId() {
+        String token = jwtService.generateToken(userDetails("alice@example.com"));
+
+        assertThatThrownBy(() -> validator.principalFrom(validator.extractAllClaims(token)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 
     @Test
     void isTokenValid_returnsTrueForFreshTokenOfMatchingUser() {

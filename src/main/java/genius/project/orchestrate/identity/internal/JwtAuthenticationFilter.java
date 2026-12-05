@@ -12,31 +12,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.Map;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtValidatorService jwtValidatorService;
-    private final UserDetailsService userDetailsService;
     private final AuthenticationEntryPoint authenticationEntryPoint;
 
     public JwtAuthenticationFilter(JwtValidatorService jwtValidatorService,
-                                   UserDetailsService userDetailsService,
                                    AuthenticationEntryPoint authenticationEntryPoint) {
         this.jwtValidatorService = jwtValidatorService;
-        this.userDetailsService = userDetailsService;
         this.authenticationEntryPoint = authenticationEntryPoint;
     }
 
@@ -47,7 +39,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)
+                || SecurityContextHolder.getContext().getAuthentication() != null) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -55,21 +48,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(BEARER_PREFIX.length());
 
         try {
-            String username = jwtValidatorService.extractUsername(token);
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                if (jwtValidatorService.isTokenValid(token, userDetails)) {
-                    if (userDetails instanceof UserPrincipal principal) {
-                        Claims claims = jwtValidatorService.extractAllClaims(token);
-                        Map<String, Object> extraClaims = claims != null ? claims : Collections.emptyMap();
-                        TokenAuthentication authentication = new TokenAuthentication(
-                                principal, extraClaims,
-                                new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authentication);
-                    }
-                }
-            }
-        } catch (JwtException | IllegalArgumentException | AuthenticationException ex) {
+            Claims claims = jwtValidatorService.extractAllClaims(token);
+            UserPrincipal principal = jwtValidatorService.principalFrom(claims);
+            TokenAuthentication authentication = new TokenAuthentication(
+                    principal, claims, new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        } catch (JwtException | IllegalArgumentException ex) {
             SecurityContextHolder.clearContext();
             authenticationEntryPoint.commence(
                     request, response, new BadCredentialsException("Invalid or expired JWT", ex));

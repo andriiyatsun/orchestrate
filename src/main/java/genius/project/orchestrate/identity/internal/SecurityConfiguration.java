@@ -12,7 +12,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -47,11 +46,10 @@ class SecurityConfiguration {
     @Order(1)
     SecurityFilterChain apiFilterChain(HttpSecurity http,
                                        JwtValidatorService jwtValidatorService,
-                                       UserDetailsService userDetailsService,
                                        AuthenticationEntryPoint authEntryPoint,
                                        AccessDeniedHandler accessDeniedHandler) {
         JwtAuthenticationFilter jwtFilter =
-                new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authEntryPoint);
+                new JwtAuthenticationFilter(jwtValidatorService, authEntryPoint);
 
         return http
                 .securityMatcher("/api/**")
