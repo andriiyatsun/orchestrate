@@ -9,12 +9,22 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Стан ротації обов'язку: порядок учасників, поточний відповідальний і номер циклу.
+ * <p>{@code baseOrder} — базовий порядок учасників. Його змінює лише постійний обмін: тимчасовий
+ * обмін зберігається окремо (таблиця {@code scheduled_swaps}) і впливає тільки на відповідального
+ * в конкретному циклі, тому базовий порядок лишається незмінним.
+ * <p>{@code version} — версія для оптимістичного блокування, прочитана з БД; {@code null} означає
+ * новий розклад. Копії наявного розкладу ({@link #advanced()}, {@link #swapParticipants})
+ * зберігають версію прочитаного об'єкта, щоб запис перевірив, що його ніхто не змінив.
+ */
 public record RotationSchedule(
         UUID choreId,
         List<UUID> baseOrder,
         int currentIndex,
         int currentCycleNumber,
-        Instant cycleStartedAt) {
+        Instant cycleStartedAt,
+        Long version) {
 
     public RotationSchedule {
         Objects.requireNonNull(choreId, "choreId");
@@ -26,6 +36,7 @@ public record RotationSchedule(
         return baseOrder.isEmpty();
     }
 
+    /** Відповідальний за базовим порядком, без урахування тимчасових обмінів поточного циклу. */
     public UUID currentResponsible() {
         if (isEmpty()) {
             throw new IllegalStateException("Empty rotation has no responsible");
@@ -33,15 +44,62 @@ public record RotationSchedule(
         return baseOrder.get(currentIndex);
     }
 
-    public RotationSchedule advanced() {
+    /**
+     * Відповідальний з урахуванням тимчасових обмінів цього циклу.
+     * <p>Застосовується перший обмін, який замінює базового відповідального, якщо заміна справді
+     * є учасником групи. Незбіжні обміни вже відсікаються під час створення й прийняття запиту,
+     * тому тут достатньо першого збігу.
+     *
+     * @param swapsForCurrentCycle записи {@code scheduled_swaps} саме цього циклу
+     */
+    public UUID responsibleWith(List<ScheduledSwap> swapsForCurrentCycle) {
+        UUID base = currentResponsible();
+        for (ScheduledSwap swap : swapsForCurrentCycle) {
+            UUID replacement = null;
+            if (swap.fromUserId().equals(base)) {
+                replacement = swap.toUserId();
+            } else if (swap.toUserId().equals(base)) {
+                replacement = swap.fromUserId();
+            }
+            if (replacement != null && baseOrder.contains(replacement)) {
+                return replacement;
+            }
+        }
+        return base;
+    }
+
+    /**
+     * Відповідальний за базовим порядком у вказаному циклі без зміни самого розкладу.
+     * <p>Використовується, щоб відсіяти тимчасовий обмін, який нічого не змінить.
+     *
+     * @param cycleNumber номер циклу; може бути як більшим, так і меншим за поточний
+     */
+    public UUID baseResponsibleAtCycle(int cycleNumber) {
+        if (isEmpty()) {
+            throw new IllegalStateException("Empty rotation has no responsible");
+        }
+        int offset = cycleNumber - currentCycleNumber;
+        return baseOrder.get(Math.floorMod(currentIndex + offset, baseOrder.size()));
+    }
+
+    /**
+     * Наступний цикл: індекс зсувається на одного учасника, номер циклу зростає.
+     * <p>Момент початку циклу передається ззовні: домен не читає системний час.
+     */
+    public RotationSchedule advanced(Instant now) {
         if (isEmpty()) {
             return this;
         }
         int nextIndex = (currentIndex + 1) % baseOrder.size();
         return new RotationSchedule(choreId, baseOrder, nextIndex,
-                currentCycleNumber + 1, Instant.now());
+                currentCycleNumber + 1, now, version);
     }
 
+    /**
+     * Постійний обмін двох учасників у базовому порядку.
+     * <p>{@code currentIndex} не змінюється: відповідальність переходить до іншого учасника
+     * негайно, у тому самому циклі, а не «їде» за попереднім відповідальним.
+     */
     public RotationSchedule swapParticipants(UUID a, UUID b) {
         if (a.equals(b)) {
             throw new SameUserSwapException(a);
@@ -55,14 +113,7 @@ public record RotationSchedule(
         newOrder.set(indexA, b);
         newOrder.set(indexB, a);
 
-        int newCurrentIndex = currentIndex;
-        if (currentIndex == indexA) {
-            newCurrentIndex = indexB;
-        } else if (currentIndex == indexB) {
-            newCurrentIndex = indexA;
-        }
-
-        return new RotationSchedule(choreId, newOrder, newCurrentIndex,
-                currentCycleNumber, cycleStartedAt);
+        return new RotationSchedule(choreId, newOrder, currentIndex,
+                currentCycleNumber, cycleStartedAt, version);
     }
 }

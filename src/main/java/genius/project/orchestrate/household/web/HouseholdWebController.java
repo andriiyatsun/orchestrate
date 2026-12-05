@@ -23,9 +23,7 @@ class HouseholdWebController {
 
     @GetMapping
     String listHouseholds(@AuthenticationPrincipal UserPrincipal principal, Model model) {
-        model.addAttribute("households", householdService.listHouseholdsOfUser(principal.getId()).stream()
-                .map(UserHouseholdResponse::from)
-                .toList());
+        model.addAttribute("households", householdService.listHouseholdsOfUser(principal.getId()));
         return LIST_VIEW;
     }
 }

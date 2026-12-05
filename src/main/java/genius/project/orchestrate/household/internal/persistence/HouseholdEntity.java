@@ -51,14 +51,28 @@ public class HouseholdEntity {
 
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof HouseholdEntity that)) return false;
-        return id != null && id.equals(that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+HouseholdEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+HouseholdEntity
+.class.hashCode();
     }
 }

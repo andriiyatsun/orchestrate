@@ -20,6 +20,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -67,7 +68,7 @@ class HouseholdMemberControllerTest {
         mockMvc.perform(delete("/api/v1/households/{h}/members/{u}", HOUSEHOLD_ID, OTHER_USER_ID).with(csrf()))
                 .andExpect(status().isForbidden());
 
-        verify(householdService, never()).removeMember(any(), any());
+        verify(householdService, never()).removeMember(any(), any(), anyBoolean());
     }
 
     @Test
@@ -77,7 +78,7 @@ class HouseholdMemberControllerTest {
         mockMvc.perform(delete("/api/v1/households/{h}/members/{u}", HOUSEHOLD_ID, USER_ID).with(csrf()))
                 .andExpect(status().isNoContent());
 
-        verify(householdService).removeMember(HOUSEHOLD_ID, USER_ID);
+        verify(householdService).removeMember(HOUSEHOLD_ID, USER_ID, false);
     }
 
     @Test

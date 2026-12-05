@@ -34,7 +34,7 @@ class ChoreAssignmentControllerTest {
     @Test
     @DisplayName("GET .../assignment повертає поточне призначення, якщо воно активне")
     void getCurrentAssignment_WhenActive_ReturnsAssignment() throws Exception {
-        AssignmentResponse response = new AssignmentResponse(CHORE_ID, USER_ID, 3, Instant.now());
+        AssignmentResponse response = new AssignmentResponse(CHORE_ID, USER_ID, 3, Instant.now(), null, false);
         when(choreParticipantService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.of(response));
 
         mockMvc.perform(get("/api/v1/chores/{choreId}/assignment", CHORE_ID))

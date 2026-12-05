@@ -1,14 +1,19 @@
 package genius.project.orchestrate.household.internal;
 
-import genius.project.orchestrate.household.HouseholdService;
-import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
-import genius.project.orchestrate.household.internal.domain.Household;
+import genius.project.orchestrate.household.HouseholdService;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
+import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,9 +32,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/** Business flow of HouseholdService against the real JPA repositories and H2 schema. */
+/**
+ * Бізнес-сценарії {@code HouseholdService} на реальних JPA-репозиторіях і схемі PostgreSQL.
+ */
 @SpringBootTest
 @Transactional
+@Import(TestcontainersConfiguration.class)
 class HouseholdServiceIntegrationTest {
 
     @Autowired
@@ -56,23 +65,23 @@ class HouseholdServiceIntegrationTest {
     @DisplayName("створення → код → приєднання → передача власності → вихід: стан зберігається в БД")
     void fullOwnershipLifecycle() {
         actAs(owner);
-        Household household = householdService.createHousehold("Квартира");
-        InvitationCode code = householdService.createInvitationCode(household.id());
+        HouseholdCreatedResponse household = householdService.createHousehold("Квартира");
+        InvitationCodeResponse code = householdService.createInvitationCode(household.id());
         flushAndClear();
 
         actAs(member);
-        Membership joined = householdService.joinByInvitationCode(code.code().toLowerCase());
+        MembershipResponse joined = householdService.joinByInvitationCode(code.code().toLowerCase());
         flushAndClear();
         assertThat(joined.permissions()).isEqualTo(MembershipPermission.defaultForNewMember());
 
-        List<UserHousehold> ofMember = householdService.listHouseholdsOfUser(member);
+        List<UserHouseholdResponse> ofMember = householdService.listHouseholdsOfUser(member);
         assertThat(ofMember).singleElement().satisfies(uh -> {
-            assertThat(uh.household().id()).isEqualTo(household.id());
-            assertThat(uh.household().isOwnedBy(member)).isFalse();
+            assertThat(uh.householdId()).isEqualTo(household.id());
+            assertThat(uh.owner()).isFalse();
         });
 
         actAs(owner);
-        assertThatThrownBy(() -> householdService.removeMember(household.id(), owner))
+        assertThatThrownBy(() -> householdService.removeMember(household.id(), owner, false))
                 .isInstanceOf(OwnerMustTransferOwnershipException.class);
 
         householdService.transferOwnership(household.id(), member);
@@ -80,23 +89,23 @@ class HouseholdServiceIntegrationTest {
         assertThat(householdService.getMember(household.id(), member).permissions())
                 .isEqualTo(MembershipPermission.all());
 
-        householdService.removeMember(household.id(), owner);
+        householdService.removeMember(household.id(), owner, false);
         flushAndClear();
 
         actAs(member);
         assertThat(householdService.getHousehold(household.id()).ownerId()).isEqualTo(member);
-        assertThat(householdService.listMembers(household.id())).extracting(Membership::userId).containsExactly(member);
+        assertThat(householdService.listMembers(household.id())).extracting(MembershipResponse::userId).containsExactly(member);
     }
 
     @Test
     @DisplayName("останній учасник-власник виходить — дім і його дані видаляються з БД")
     void lastOwnerLeavingDeletesHousehold() {
         actAs(owner);
-        Household household = householdService.createHousehold("Дача");
+        HouseholdCreatedResponse household = householdService.createHousehold("Дача");
         householdService.createInvitationCode(household.id());
         flushAndClear();
 
-        householdService.removeMember(household.id(), owner);
+        householdService.removeMember(household.id(), owner, false);
         flushAndClear();
 
         assertThatThrownBy(() -> householdService.getHousehold(household.id()))

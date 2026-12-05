@@ -1,7 +1,7 @@
 package genius.project.orchestrate.user.internal.security;
 
 import genius.project.orchestrate.user.UserPrincipal;
-import genius.project.orchestrate.user.internal.UserRepository;
+import genius.project.orchestrate.user.internal.repository.UserRepository;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -27,6 +27,10 @@ class JpaUserDetailsService implements UserDetailsService {
         String email = username.trim().toLowerCase(Locale.ROOT);
         UserCredentials credentials = userRepository.findCredentialsByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Користувача не знайдено"));
+        // Анонімізований користувач не входить: його email уже змінено, а хеш пароля очищено.
+        if (credentials.isDeleted()) {
+            throw new UsernameNotFoundException("Користувача не знайдено");
+        }
         return new UserPrincipal(
                 credentials.id(),
                 credentials.email(),

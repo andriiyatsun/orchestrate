@@ -4,6 +4,7 @@ import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.swap.dto.SwapRequestResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.exception.*;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -12,7 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,7 +40,7 @@ class SwapRequestControllerTest {
     private static final UUID REQUEST_ID   = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID INITIATOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID RECEIVER_ID  = UUID.fromString("22222222-2222-2222-2222-222222222222");
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 1, 1, 12, 0);
+    private static final Instant NOW = Instant.parse("2026-01-01T12:00:00Z");
 
     @Autowired
     private MockMvc mockMvc;
@@ -231,7 +232,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_requestNotFound() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -246,7 +247,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_requestBelongsToOtherChore() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(OTHER_CHORE), eq(REQUEST_ID), any()))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", OTHER_CHORE, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -324,7 +325,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_getSingleSwapRequestNotFound() throws Exception {
         when(swapRequestService.getSwapRequest(CHORE_ID, REQUEST_ID))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
                 .andExpect(status().isNotFound())

@@ -80,7 +80,21 @@ class ChoreParticipantControllerTest {
 
     @Test
     @WithUserPrincipal
-    @DisplayName("PUT addParticipant returns 403 without MANAGE_CHORES")
+    @DisplayName("PUT addParticipant: MANAGE_CHORES без ASSIGN_PARTICIPANTS → 403")
+    void addParticipant_WithManageChoresOnly_Returns403() throws Exception {
+        when(householdClient.hasPermission(any(), any(), eq(genius.project.orchestrate.household.MembershipPermission.MANAGE_CHORES)))
+                .thenReturn(true);
+        when(householdClient.hasPermission(any(), any(), eq(genius.project.orchestrate.household.MembershipPermission.ASSIGN_PARTICIPANTS)))
+                .thenReturn(false);
+
+        mockMvc.perform(put(USER_URL, HOUSEHOLD_ID, CHORE_ID, OTHER_USER_ID).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verify(choreParticipantService, org.mockito.Mockito.never()).addParticipant(any(), any());
+    }
+    @Test
+    @WithUserPrincipal
+    @DisplayName("PUT addParticipant без права ASSIGN_PARTICIPANTS → 403")
     void addParticipant_WithoutPermission_Returns403() throws Exception {
         when(householdClient.hasPermission(any(), any(), any())).thenReturn(false);
 
@@ -92,9 +106,9 @@ class ChoreParticipantControllerTest {
 
     @Test
     @WithUserPrincipal
-    @DisplayName("PUT addParticipant succeeds with MANAGE_CHORES")
+    @DisplayName("PUT addParticipant успішний із правом ASSIGN_PARTICIPANTS")
     void addParticipant_WithPermission_ReturnsCreated() throws Exception {
-        when(householdClient.hasPermission(eq(HOUSEHOLD_ID), any(), eq(genius.project.orchestrate.household.MembershipPermission.MANAGE_CHORES)))
+        when(householdClient.hasPermission(eq(HOUSEHOLD_ID), any(), eq(genius.project.orchestrate.household.MembershipPermission.ASSIGN_PARTICIPANTS)))
                 .thenReturn(true);
         when(choreParticipantService.addParticipant(CHORE_ID, OTHER_USER_ID))
                 .thenReturn(participantResponse(OTHER_USER_ID, true));

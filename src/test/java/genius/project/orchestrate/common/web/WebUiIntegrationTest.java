@@ -1,31 +1,37 @@
 package genius.project.orchestrate.common.web;
 
 import genius.project.orchestrate.identity.WithUserPrincipal;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
-import genius.project.orchestrate.user.internal.domain.User;
+import genius.project.orchestrate.user.dto.UserResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
+/**
+ * Інтеграційні тести вебінтерфейсу: сторінка входу, CSRF, статичні ресурси та сторінки помилок.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 class WebUiIntegrationTest {
 
     private static final Pattern HASHED_CSS = Pattern.compile("/css/app-[0-9a-f]{32}\\.css");
@@ -128,7 +134,7 @@ class WebUiIntegrationTest {
 
     private UserPrincipal newPrincipal() {
         String email = "web." + System.nanoTime() + "@orchestrate.test";
-        User user = userService.createUser("Web User", email, "correct-horse-battery");
+        UserResponse user = userService.createUser("Web User", email, "correct-horse-battery");
         return new UserPrincipal(user.id(), email, "Web User", "{argon2}hash", true);
     }
 }

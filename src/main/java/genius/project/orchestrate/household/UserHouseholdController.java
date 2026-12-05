@@ -34,8 +34,6 @@ public class UserHouseholdController {
     @GetMapping
     public List<UserHouseholdResponse> list(@Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
                                             @PathVariable UUID userId) {
-        return householdService.listHouseholdsOfUser(userId).stream()
-                .map(UserHouseholdResponse::from)
-                .toList();
+        return householdService.listHouseholdsOfUser(userId);
     }
 }

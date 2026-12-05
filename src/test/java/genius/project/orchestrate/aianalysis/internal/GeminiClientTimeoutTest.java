@@ -35,7 +35,7 @@ class GeminiClientTimeoutTest {
     @DisplayName("Модель не відповідає → клієнт обриває виклик за тайм-аутом і сервіс зберігає fallback")
     void hangingModel_ShouldTimeOutAndSaveFallback() throws IOException {
         List<Socket> accepted = new CopyOnWriteArrayList<>();
-        ImageAnalysisRepository repository = mock(ImageAnalysisRepository.class);
+        SpringDataImageAnalysisRepository repository = mock(SpringDataImageAnalysisRepository.class);
         when(repository.save(any(ImageAnalysisEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         try (ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());

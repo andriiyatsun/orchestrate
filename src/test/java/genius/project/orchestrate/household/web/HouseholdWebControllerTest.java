@@ -3,6 +3,9 @@ package genius.project.orchestrate.household.web;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.Membership;
@@ -11,6 +14,8 @@ import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,10 +77,9 @@ class HouseholdWebControllerTest {
     @DisplayName("Список показує домогосподарства користувача з роллю і посиланням на обов'язки")
     void list_ShowsHouseholds() throws Exception {
         Instant now = Instant.now();
-        Household household = new Household(HOUSEHOLD_ID, "Квартира", USER_ID, now);
-        Membership membership = new Membership(HOUSEHOLD_ID, USER_ID, MembershipPermission.all(), now);
         when(householdService.listHouseholdsOfUser(USER_ID))
-                .thenReturn(List.of(new UserHousehold(household, membership)));
+                .thenReturn(List.of(new UserHouseholdResponse(
+                        HOUSEHOLD_ID, "Квартира", true, MembershipPermission.all(), now)));
 
         mockMvc.perform(get("/households"))
                 .andExpect(status().isOk())
@@ -102,10 +106,9 @@ class HouseholdWebControllerTest {
     @DisplayName("Назва домогосподарства з HTML екранується, скрипт не виконується")
     void list_EscapesHouseholdName() throws Exception {
         Instant now = Instant.now();
-        Household household = new Household(HOUSEHOLD_ID, "<script>alert(1)</script>", USER_ID, now);
-        Membership membership = new Membership(HOUSEHOLD_ID, USER_ID, Set.of(), now);
         when(householdService.listHouseholdsOfUser(USER_ID))
-                .thenReturn(List.of(new UserHousehold(household, membership)));
+                .thenReturn(List.of(new UserHouseholdResponse(
+                        HOUSEHOLD_ID, "<script>alert(1)</script>", false, Set.of(), now)));
 
         mockMvc.perform(get("/households"))
                 .andExpect(status().isOk())

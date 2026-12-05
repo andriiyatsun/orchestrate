@@ -8,11 +8,17 @@ import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
 import genius.project.orchestrate.common.exception.InvalidCycleNumberException;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.UUID;
 
 @Component
 public class TemporarySwapStrategy implements SwapStrategy {
+
+    private final Clock clock;
+
+    public TemporarySwapStrategy(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public SwapType getSwapType() {
@@ -27,12 +33,12 @@ public class TemporarySwapStrategy implements SwapStrategy {
         validate(current, fromUserId, toUserId, cycleNumber);
 
         ScheduledSwap scheduled = new ScheduledSwap(
-                null,
+                UUID.randomUUID(),
                 current.choreId(),
                 fromUserId,
                 toUserId,
                 cycleNumber,
-                Instant.now());
+                clock.instant());
 
         return new SwapOutcome.ScheduleForCycle(scheduled);
     }

@@ -1,5 +1,7 @@
 package genius.project.orchestrate.household.internal;
 
+import genius.project.orchestrate.household.internal.repository.InvitationCodeRepository;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

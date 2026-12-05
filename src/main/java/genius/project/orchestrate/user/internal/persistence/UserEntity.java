@@ -37,6 +37,10 @@ public class UserEntity {
     @Column(nullable = false, length = 20)
     private UserRole role = UserRole.USER;
 
+    /** Позначка анонімізації; {@code null} для активного користувача. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     protected UserEntity() {}
 
     public UserEntity(UUID id, String displayName, String email, Instant createdAt) {
@@ -69,16 +73,32 @@ public class UserEntity {
     public boolean isEnabled() { return enabled; }
     public UserRole getRole() { return role; }
     public void setRole(UserRole role) { this.role = role; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof UserEntity that)) return false;
-        return id != null && id.equals(that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+UserEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+UserEntity
+.class.hashCode();
     }
 }

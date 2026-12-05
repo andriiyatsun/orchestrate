@@ -6,6 +6,7 @@ import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Єдиний обробник помилок REST API: перетворює винятки застосунку на {@code ProblemDetail}
+ * (RFC 9457) зі стабільним полем {@code code}. Внутрішні деталі (SQL, версії, стек) у відповідь
+ * не потрапляють.
+ */
 @NullMarked
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -120,6 +126,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = baseProblem(HttpStatus.CONFLICT, "Data integrity violation",
                 "The request violates a database constraint.", request);
         body.setProperty("code", "DATA_INTEGRITY_VIOLATION");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    /**
+     * Одночасна зміна того самого об'єкта: дані вже змінено іншим запитом, і поточна операція
+     * відкотилась. Клієнт має перечитати стан і повторити дію. Внутрішні деталі (версії, SQL)
+     * у відповідь не потрапляють.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException ex,
+                                                              HttpServletRequest request) {
+        log.warn("Concurrent modification on {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
+        ProblemDetail body = baseProblem(HttpStatus.CONFLICT, "Concurrent modification",
+                "The data has already been changed by another request. Reload the resource and try again.",
+                request);
+        body.setProperty("code", "CONCURRENT_MODIFICATION");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 

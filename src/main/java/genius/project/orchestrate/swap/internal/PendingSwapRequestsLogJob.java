@@ -1,5 +1,7 @@
 package genius.project.orchestrate.swap.internal;
 
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

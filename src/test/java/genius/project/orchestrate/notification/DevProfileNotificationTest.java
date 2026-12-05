@@ -1,5 +1,6 @@
 package genius.project.orchestrate.notification;
 
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.starter.notification.LoggingNotificationSender;
 import genius.project.starter.notification.NotificationProperties;
 import genius.project.starter.notification.NotificationSender;
@@ -8,13 +9,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Перевіряє, що профіль {@code dev} вмикає лог-канал сповіщень і успадковує базові налаштування.
+ * База даних — PostgreSQL 17 із Testcontainers; з'єднання підставляє {@code @ServiceConnection}.
+ */
 @SpringBootTest
 @ActiveProfiles("dev")
+@Import(TestcontainersConfiguration.class)
 class DevProfileNotificationTest {
 
     @Autowired
@@ -36,6 +43,6 @@ class DevProfileNotificationTest {
     @DisplayName("Профіль dev успадковує базові налаштування з application.properties")
     void devProfile_InheritsBaseProperties() {
         assertThat(context.getEnvironment().getProperty("spring.jpa.show-sql")).isEqualTo("true");
-        assertThat(context.getEnvironment().getProperty("spring.h2.console.enabled")).isEqualTo("true");
+        assertThat(context.getEnvironment().getProperty("spring.jpa.open-in-view")).isEqualTo("false");
     }
 }

@@ -2,9 +2,12 @@ package genius.project.orchestrate.chore.internal.service;
 
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
+import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.RotationSchedule;
 import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
 import genius.project.orchestrate.chore.internal.repository.RotationRepository;
+import genius.project.orchestrate.chore.dto.AssignmentResponse;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.chore.internal.service.strategy.PermanentSwapStrategy;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
@@ -21,6 +24,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,6 +47,11 @@ class RotationServiceImplTest {
     @Mock
     private ScheduledSwapRepository scheduledSwapRepository;
 
+    @Mock
+    private ChoreRepository choreRepository;
+
+    private static final Instant FIXED_INSTANT = Instant.parse("2026-05-01T10:00:00Z");
+
     private RotationServiceImpl service;
 
     private static final UUID CHORE_ID = UUID.randomUUID();
@@ -49,10 +61,12 @@ class RotationServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        Clock fixedClock = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
         List<SwapStrategy> strategies = List.of(
                 new PermanentSwapStrategy(),
-                new TemporarySwapStrategy());
-        service = new RotationServiceImpl(rotationRepository, scheduledSwapRepository, strategies);
+                new TemporarySwapStrategy(fixedClock));
+        service = new RotationServiceImpl(rotationRepository, scheduledSwapRepository,
+                choreRepository, fixedClock, strategies);
     }
 
     @Nested
@@ -81,15 +95,30 @@ class RotationServiceImplTest {
         }
 
         @Test
-        @DisplayName("does not touch scheduled swaps")
-        void doesNotTouchScheduledSwaps() {
+        @DisplayName("читає відкладені обміни поточного циклу і не видаляє їх")
+        void readsScheduledSwapsOfCurrentCycle() {
             RotationSchedule schedule = schedule(List.of(USER_A), 0, 5);
             when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(schedule));
 
             service.getSchedule(CHORE_ID);
 
+            verify(scheduledSwapRepository).findByChoreIdAndCycleNumber(CHORE_ID, 5);
             verify(scheduledSwapRepository, never()).deleteExpired(any(), any(Integer.class));
-            verify(scheduledSwapRepository, never()).findByChoreIdAndCycleNumber(any(), any(Integer.class));
+        }
+
+        @Test
+        @DisplayName("відповідальний у розкладі враховує тимчасовий обмін поточного циклу")
+        void responsibleReflectsTemporarySwap() {
+            when(rotationRepository.findByChoreId(CHORE_ID))
+                    .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B, USER_C), 1, 2)));
+            when(scheduledSwapRepository.findByChoreIdAndCycleNumber(CHORE_ID, 2))
+                    .thenReturn(List.of(new ScheduledSwap(
+                            UUID.randomUUID(), CHORE_ID, USER_B, USER_C, 2, Instant.now())));
+
+            RotationScheduleResponse response = service.getSchedule(CHORE_ID).orElseThrow();
+
+            assertThat(response.order()).containsExactly(USER_A, USER_B, USER_C);
+            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_C);
         }
     }
 
@@ -188,6 +217,21 @@ class RotationServiceImplTest {
             assertThat(captor.getValue().currentIndex()).isEqualTo(0);
             assertThat(captor.getValue().currentCycleNumber()).isEqualTo(2);
         }
+
+        @Test
+        @DisplayName("додавання в порожню групу підвищує цикл, і тимчасовий обмін цього циклу вже діє")
+        void addToEmptyGroupUsesTemporarySwapOfTheNewCycle() {
+            when(rotationRepository.findByChoreId(CHORE_ID))
+                    .thenReturn(Optional.of(schedule(List.of(), 0, 4)));
+            when(rotationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(scheduledSwapRepository.findByChoreIdAndCycleNumber(CHORE_ID, 5))
+                    .thenReturn(List.of());
+
+            RotationScheduleResponse response = service.addParticipant(CHORE_ID, USER_A);
+
+            assertThat(response.cycleNumber()).isEqualTo(5);
+            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_A);
+        }
     }
 
     @Nested
@@ -240,6 +284,24 @@ class RotationServiceImplTest {
         }
 
         @Test
+        @DisplayName("видалення відповідального підвищує цикл, і тимчасовий обмін нового циклу вже діє")
+        void removeResponsibleUsesTemporarySwapOfTheNewCycle() {
+            when(rotationRepository.findByChoreId(CHORE_ID))
+                    .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B, USER_C), 1, 2)));
+            when(scheduledSwapRepository.findByChoreIdAndCycleNumber(CHORE_ID, 3))
+                    .thenReturn(List.of(new ScheduledSwap(
+                            UUID.randomUUID(), CHORE_ID, USER_C, USER_A, 3, Instant.now())));
+            when(rotationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            RotationScheduleResponse response = service.removeParticipant(CHORE_ID, USER_B);
+
+            // Після видалення відповідального (USER_B) цикл стає 3, базовий відповідальний — USER_C,
+            // і тимчасовий обмін циклу 3 міняє його на USER_A.
+            assertThat(response.cycleNumber()).isEqualTo(3);
+            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_A);
+        }
+
+        @Test
         @DisplayName("no schedule: throws ResourceNotFoundException")
         void noSchedule() {
             when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.empty());
@@ -255,7 +317,7 @@ class RotationServiceImplTest {
     class Advance {
 
         @Test
-        @DisplayName("advances to next, cycle increments, materializes scheduled swaps, purges expired")
+        @DisplayName("переходить до наступного, цикл +1, базовий порядок не змінюється, старі обміни прибираються")
         void advances() {
             when(rotationRepository.findByChoreId(CHORE_ID))
                     .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B, USER_C), 0, 1)));
@@ -269,8 +331,10 @@ class RotationServiceImplTest {
             verify(rotationRepository).save(captor.capture());
             assertThat(captor.getValue().currentIndex()).isEqualTo(1);
             assertThat(captor.getValue().currentCycleNumber()).isEqualTo(2);
+            assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B, USER_C);
 
-            verify(scheduledSwapRepository).deleteExpired(CHORE_ID, 3);
+            // Записи поточного циклу лишаються в БД, доки цикл триває: видаляються лише старіші.
+            verify(scheduledSwapRepository).deleteExpired(CHORE_ID, 2);
         }
 
         @Test
@@ -290,8 +354,8 @@ class RotationServiceImplTest {
         }
 
         @Test
-        @DisplayName("applies scheduled swap for the new cycle")
-        void appliesScheduledSwapForNewCycle() {
+        @DisplayName("тимчасовий обмін нового циклу змінює відповідального, а не базовий порядок")
+        void temporarySwapChangesResponsibleOnly() {
             when(rotationRepository.findByChoreId(CHORE_ID))
                     .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B, USER_C), 0, 1)));
             ScheduledSwap scheduled = new ScheduledSwap(
@@ -300,16 +364,18 @@ class RotationServiceImplTest {
                     .thenReturn(List.of(scheduled));
             when(rotationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.advance(CHORE_ID);
+            RotationScheduleResponse response = service.advance(CHORE_ID);
 
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
-            // advanced to index 1 (USER_B), then swap B<->C applied -> [A, C, B], index stays 1
-            assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_C, USER_B);
+            // Базовий порядок незмінний, відповідальний у циклі 2 — заміна тимчасового обміну.
+            assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B, USER_C);
+            assertThat(response.cycleNumber()).isEqualTo(2);
+            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_C);
         }
 
         @Test
-        @DisplayName("skips scheduled swap when user not in group")
+        @DisplayName("тимчасовий обмін із користувачем поза групою не застосовується")
         void skipsScheduledSwapWhenUserNotInGroup() {
             when(rotationRepository.findByChoreId(CHORE_ID))
                     .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B), 0, 1)));
@@ -320,11 +386,12 @@ class RotationServiceImplTest {
                     .thenReturn(List.of(scheduled));
             when(rotationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.advance(CHORE_ID);
+            RotationScheduleResponse response = service.advance(CHORE_ID);
 
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
             assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B);
+            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_B);
         }
 
         @Test
@@ -398,7 +465,59 @@ class RotationServiceImplTest {
         }
     }
 
+    @Nested
+    @DisplayName("getCurrentAssignment: дедлайн циклу")
+    class CurrentAssignmentDueDate {
+
+        private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
+
+        @Test
+        @DisplayName("дедлайн минув: overdue=true, dueAt = початок циклу + періодичність")
+        void overdueCycle() {
+            Instant startedAt = FIXED_INSTANT.minus(10, ChronoUnit.DAYS);
+            when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(
+                    new RotationSchedule(CHORE_ID, List.of(USER_A), 0, 1, startedAt, null)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(7)));
+
+            AssignmentResponse assignment = service.getCurrentAssignment(CHORE_ID).orElseThrow();
+
+            assertThat(assignment.dueAt()).isEqualTo(startedAt.plus(7, ChronoUnit.DAYS));
+            assertThat(assignment.overdue()).isTrue();
+        }
+
+        @Test
+        @DisplayName("дедлайн ще не минув: overdue=false")
+        void notOverdueCycle() {
+            Instant startedAt = FIXED_INSTANT.minus(1, ChronoUnit.DAYS);
+            when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(
+                    new RotationSchedule(CHORE_ID, List.of(USER_A), 0, 1, startedAt, null)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(7)));
+
+            AssignmentResponse assignment = service.getCurrentAssignment(CHORE_ID).orElseThrow();
+
+            assertThat(assignment.dueAt()).isEqualTo(startedAt.plus(7, ChronoUnit.DAYS));
+            assertThat(assignment.overdue()).isFalse();
+        }
+
+
+        @Test
+        @DisplayName("без даних обов'язку дедлайну немає")
+        void choreMissing() {
+            when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(
+                    new RotationSchedule(CHORE_ID, List.of(USER_A), 0, 1, FIXED_INSTANT, null)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.empty());
+
+            AssignmentResponse assignment = service.getCurrentAssignment(CHORE_ID).orElseThrow();
+
+            assertThat(assignment.dueAt()).isNull();
+            assertThat(assignment.overdue()).isFalse();
+        }
+
+        private Chore chore(int recurrenceDays) {
+            return new Chore(CHORE_ID, HOUSEHOLD_ID, "Сміття", null, recurrenceDays, false, FIXED_INSTANT);
+        }
+    }
     private RotationSchedule schedule(List<UUID> order, int index, int cycle) {
-        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now());
+        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now(), null);
     }
 }

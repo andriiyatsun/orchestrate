@@ -43,16 +43,29 @@ class PermanentSwapStrategyTest {
     }
 
     @Test
-    @DisplayName("responsible swapped: currentIndex follows responsible")
-    void responsibleSwapped_IndexFollows() {
+    @DisplayName("відповідальний бере участь в обміні: відповідальність переходить одразу, індекс не змінюється")
+    void responsibleSwapped_ResponsibilityMovesToTheOtherParticipant() {
+        RotationSchedule current = schedule(List.of(USER_A, USER_B, USER_C), 0, 1);
+
+        SwapOutcome outcome = strategy.execute(current, USER_A, USER_B, null);
+
+        RotationSchedule result = ((SwapOutcome.ApplyNow) outcome).schedule();
+        assertThat(result.baseOrder()).containsExactly(USER_B, USER_A, USER_C);
+        assertThat(result.currentIndex()).isZero();
+        assertThat(result.currentResponsible()).isEqualTo(USER_B);
+    }
+
+    @Test
+    @DisplayName("відповідальний обмінюється з третім учасником: його місце займає третій")
+    void responsibleSwappedWithThirdParticipant() {
         RotationSchedule current = schedule(List.of(USER_A, USER_B, USER_C), 0, 1);
 
         SwapOutcome outcome = strategy.execute(current, USER_A, USER_C, null);
 
         RotationSchedule result = ((SwapOutcome.ApplyNow) outcome).schedule();
         assertThat(result.baseOrder()).containsExactly(USER_C, USER_B, USER_A);
-        assertThat(result.currentIndex()).isEqualTo(2);
-        assertThat(result.currentResponsible()).isEqualTo(USER_A);
+        assertThat(result.currentIndex()).isZero();
+        assertThat(result.currentResponsible()).isEqualTo(USER_C);
     }
 
     @Test
@@ -88,6 +101,6 @@ class PermanentSwapStrategyTest {
     }
 
     private RotationSchedule schedule(List<UUID> order, int index, int cycle) {
-        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now());
+        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now(), null);
     }
 }

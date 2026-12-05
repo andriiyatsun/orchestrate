@@ -1,6 +1,6 @@
 package genius.project.orchestrate.user.internal.security;
 
-import genius.project.orchestrate.user.internal.UserRepository;
+import genius.project.orchestrate.user.internal.repository.UserRepository;
 import genius.project.orchestrate.user.internal.domain.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

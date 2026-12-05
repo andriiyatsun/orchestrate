@@ -1,5 +1,7 @@
 package genius.project.orchestrate.swap.internal;
 
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
@@ -20,22 +22,34 @@ import genius.project.orchestrate.swap.exception.NotChoreParticipantException;
 import genius.project.orchestrate.swap.exception.NotInSameGroupException;
 import genius.project.orchestrate.swap.exception.NotSwapRequestInitiatorException;
 import genius.project.orchestrate.swap.exception.NotSwapRequestReceiverException;
+import genius.project.orchestrate.swap.exception.SwapBlockedByPendingCompletionException;
+import genius.project.orchestrate.swap.exception.SwapConflictsWithScheduledSwapException;
+import genius.project.orchestrate.swap.exception.SwapHasNoEffectInCycleException;
 import genius.project.orchestrate.swap.exception.SwapRequestNotEditableException;
-import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Реалізація життєвого циклу запиту на обмін чергою: створення, зміна умов, відповідь отримувача
+ * та видалення.
+ * <p>Зміни статусу виконуються в транзакції. Прийняття публікує {@link TurnSwapRequestedEvent},
+ * який слухач модуля {@code chore} обробляє синхронно в цій самій транзакції, тому збій зміни
+ * порядку ротації відкочує й статус запиту.
+ */
 @Service
-public class SwapRequestServiceImpl implements SwapRequestService {
+class SwapRequestServiceImpl implements SwapRequestService {
 
     private static final Logger log = LoggerFactory.getLogger(SwapRequestServiceImpl.class);
 
@@ -46,17 +60,20 @@ public class SwapRequestServiceImpl implements SwapRequestService {
     private final ChoreClient choreClient;
     private final ApplicationEventPublisher eventPublisher;
     private final SwapRequestResponseMapper responseMapper;
+    private final Clock clock;
 
-    public SwapRequestServiceImpl(SwapRequestRepository repository,
+    SwapRequestServiceImpl(SwapRequestRepository repository,
                                   CurrentUserProvider currentUserProvider,
                                   ChoreClient choreClient,
                                   ApplicationEventPublisher eventPublisher,
-                                  SwapRequestResponseMapper responseMapper) {
+                                  SwapRequestResponseMapper responseMapper,
+                                  Clock clock) {
         this.repository = repository;
         this.currentUserProvider = currentUserProvider;
         this.choreClient = choreClient;
         this.eventPublisher = eventPublisher;
         this.responseMapper = responseMapper;
+        this.clock = clock;
     }
 
     @Override
@@ -109,21 +126,31 @@ public class SwapRequestServiceImpl implements SwapRequestService {
         if (!choreClient.isParticipant(choreId, receiverId)) {
             throw new NotChoreParticipantException(receiverId, choreId);
         }
-        if (repository.existsPending(choreId, initiatorId, receiverId)) {
+        Integer cycleNumber = resolveCycleNumber(choreId, swapType, request.cycleNumber());
+
+        // Дубль шукається в обидва боки пари: A→B і B→A для того самого типу й циклу — один запит.
+        if (repository.existsPending(choreId, initiatorId, receiverId, swapType, cycleNumber)) {
             throw new DuplicateSwapRequestException(choreId, initiatorId, receiverId);
         }
 
-        Integer cycleNumber = resolveCycleNumber(choreId, swapType, request.cycleNumber());
+        // Тимчасовий обмін має сенс лише тоді, коли відповідальним у своєму циклі є один із учасників.
+        if (swapType == SwapType.TEMPORARY) {
+            UUID baseResponsible = choreClient.baseResponsibleAtCycle(choreId, cycleNumber);
+            if (!baseResponsible.equals(initiatorId) && !baseResponsible.equals(receiverId)) {
+                throw new SwapHasNoEffectInCycleException(choreId, cycleNumber, baseResponsible);
+            }
+        }
 
+        // Ідентифікатор генерує застосунок; версія нового запиту — null (новий об'єкт).
         SwapRequest saved = repository.save(new SwapRequest(
-                null,
+                UUID.randomUUID(),
                 choreId,
                 initiatorId,
                 receiverId,
                 SwapRequestStatus.PENDING,
                 swapType,
                 cycleNumber,
-                LocalDateTime.now()));
+                clock.instant(), null));
 
         log.info("Swap request created: requestId={}, choreId={}, initiatorId={}, receiverId={}, swapType={}",
                 saved.id(), choreId, initiatorId, receiverId, swapType);
@@ -152,7 +179,7 @@ public class SwapRequestServiceImpl implements SwapRequestService {
                 existing.status(),
                 request.swapType(),
                 cycleNumber,
-                existing.createdAt()));
+                existing.createdAt(), existing.version()));
 
         log.info("Swap request updated: requestId={}, choreId={}, by={}, swapType={}, cycleNumber={}",
                 requestId, choreId, currentUserId, request.swapType(), cycleNumber);
@@ -181,6 +208,7 @@ public class SwapRequestServiceImpl implements SwapRequestService {
 
         if (targetStatus == SwapRequestStatus.ACCEPTED) {
             validateStillParticipants(choreId, existing);
+            validateAcceptable(choreId, existing);
         }
 
         SwapRequest updated = repository.update(new SwapRequest(
@@ -191,7 +219,7 @@ public class SwapRequestServiceImpl implements SwapRequestService {
                 targetStatus,
                 existing.swapType(),
                 existing.cycleNumber(),
-                existing.createdAt()));
+                existing.createdAt(), existing.version()));
 
         log.info("Swap request {}: requestId={}, choreId={}, by={}",
                 targetStatus, requestId, choreId, currentUserId);
@@ -224,9 +252,9 @@ public class SwapRequestServiceImpl implements SwapRequestService {
 
     private SwapRequest requireRequestOfChore(UUID choreId, UUID requestId) {
         SwapRequest existing = repository.findById(requestId)
-                .orElseThrow(() -> new SwapRequestNotFoundException(requestId));
+                .orElseThrow(() -> new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + requestId));
         if (!existing.choreId().equals(choreId)) {
-            throw new SwapRequestNotFoundException(requestId);
+            throw new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + requestId);
         }
         return existing;
     }
@@ -266,5 +294,55 @@ public class SwapRequestServiceImpl implements SwapRequestService {
                 || !choreClient.isParticipant(choreId, existing.receiverUserId())) {
             throw new NotInSameGroupException();
         }
+    }
+
+    /**
+     * Перевірки, які стосуються лише рішення {@code ACCEPTED}: чи обмін ще має сенс на момент
+     * прийняття. Виконуються до зміни статусу, щоб відмова не лишала запит у стані {@code PENDING}.
+     */
+    private void validateAcceptable(UUID choreId, SwapRequest existing) {
+        if (existing.swapType() == SwapType.TEMPORARY) {
+            validateTemporaryAcceptance(choreId, existing);
+            return;
+        }
+        validatePermanentAcceptance(choreId, existing);
+    }
+
+    /**
+     * Тимчасовий обмін приймається лише для циклу, який ще не настав: інакше він не змінив би
+     * відповідального, а лише залишив би запис у БД. Другий обмін того самого циклу з тим самим
+     * учасником відхиляється як конфліктний.
+     */
+    private void validateTemporaryAcceptance(UUID choreId, SwapRequest existing) {
+        int currentCycle = choreClient.currentCycleNumber(choreId);
+        int cycleNumber = existing.cycleNumber();
+        if (cycleNumber <= currentCycle) {
+            throw InvalidCycleNumberException.inPast(cycleNumber, currentCycle);
+        }
+        if (choreClient.hasScheduledSwapInvolving(choreId, cycleNumber,
+                Set.of(existing.initiatorUserId(), existing.receiverUserId()))) {
+            throw new SwapConflictsWithScheduledSwapException(choreId, cycleNumber);
+        }
+    }
+
+    /**
+     * Постійний обмін змінює відповідального негайно, тому він не приймається, поки в поточному
+     * циклі є непідтверджене виконання, у якому брав участь відповідальний.
+     */
+    private void validatePermanentAcceptance(UUID choreId, SwapRequest existing) {
+        if (!choreClient.hasPendingCompletionInCurrentCycle(choreId)) {
+            return;
+        }
+        int currentCycle = choreClient.currentCycleNumber(choreId);
+        UUID baseResponsible = choreClient.baseResponsibleAtCycle(choreId, currentCycle);
+        UUID effectiveResponsible = choreClient.currentResponsible(choreId).orElse(null);
+        if (involvesUser(existing, baseResponsible) || involvesUser(existing, effectiveResponsible)) {
+            throw new SwapBlockedByPendingCompletionException(choreId);
+        }
+    }
+
+    private static boolean involvesUser(SwapRequest request, UUID userId) {
+        return userId != null
+                && (userId.equals(request.initiatorUserId()) || userId.equals(request.receiverUserId()));
     }
 }

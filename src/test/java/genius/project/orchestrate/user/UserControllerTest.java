@@ -2,7 +2,7 @@ package genius.project.orchestrate.user;
 
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
 import genius.project.orchestrate.user.exception.UserNotFoundException;
-import genius.project.orchestrate.user.internal.domain.User;
+import genius.project.orchestrate.user.dto.UserResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +40,7 @@ class UserControllerTest {
     @DisplayName("POST /api/v1/users з валідними даними повертає 201 і Location")
     void create_Valid_Returns201() throws Exception {
         when(userService.createUser("Анна", "anna@example.com", "correct-horse"))
-                .thenReturn(new User(USER_ID, "Анна", "anna@example.com", Instant.now()));
+                .thenReturn(new UserResponse(USER_ID, "Анна", "anna@example.com", Instant.now()));
 
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -115,7 +115,7 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /api/v1/users повертає список")
     void list_ReturnsUsers() throws Exception {
-        when(userService.listUsers()).thenReturn(List.of(new User(USER_ID, "Анна", "a@b.c", Instant.now())));
+        when(userService.listUsers()).thenReturn(List.of(new UserResponse(USER_ID, "Анна", "a@b.c", Instant.now())));
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())

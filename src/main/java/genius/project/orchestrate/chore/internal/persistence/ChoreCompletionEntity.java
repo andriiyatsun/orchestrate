@@ -5,12 +5,21 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * JPA-сутність факту виконання обов'язку (таблиця {@code chore_completions}).
+ * <p>{@code version} — лічильник оптимістичного блокування: {@code null} означає новий запис,
+ * а зміна статусу підтвердження збільшує його на одиницю.
+ */
 @Entity
 @Table(name = "chore_completions")
 public class ChoreCompletionEntity {
 
     @Id
     private UUID id;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "chore_id", nullable = false)
@@ -19,7 +28,7 @@ public class ChoreCompletionEntity {
     @Column(name = "completed_by_user_id", nullable = false)
     private UUID completedByUserId;
 
-    @Column(name = "completed_at", nullable = false)
+    @Column(name = "completed_at", nullable = false, updatable = false)
     private Instant completedAt;
 
     @Enumerated(EnumType.STRING)
@@ -32,10 +41,15 @@ public class ChoreCompletionEntity {
     @Column(name = "confirmed_at")
     private Instant confirmedAt;
 
+    /** Номер циклу ротації, у якому відмічено виконання; не змінюється після створення. */
+    @Column(name = "cycle_number", updatable = false)
+    private Integer cycleNumber;
+
     protected ChoreCompletionEntity() {}
 
     public ChoreCompletionEntity(UUID id, ChoreEntity chore, UUID completedByUserId, Instant completedAt,
-                                 ConfirmationStatus status, UUID confirmedByUserId, Instant confirmedAt) {
+                                 ConfirmationStatus status, UUID confirmedByUserId, Instant confirmedAt,
+                                 Integer cycleNumber, Long version) {
         this.id = id;
         this.chore = chore;
         this.completedByUserId = completedByUserId;
@@ -43,29 +57,43 @@ public class ChoreCompletionEntity {
         this.status = status;
         this.confirmedByUserId = confirmedByUserId;
         this.confirmedAt = confirmedAt;
+        this.cycleNumber = cycleNumber;
+        this.version = version;
     }
 
     public UUID getId() { return id; }
+    public Long getVersion() { return version; }
     public ChoreEntity getChore() { return chore; }
-    public void setChore(ChoreEntity chore) { this.chore = chore; }
     public UUID getCompletedByUserId() { return completedByUserId; }
     public Instant getCompletedAt() { return completedAt; }
     public ConfirmationStatus getStatus() { return status; }
-    public void setStatus(ConfirmationStatus status) { this.status = status; }
     public UUID getConfirmedByUserId() { return confirmedByUserId; }
-    public void setConfirmedByUserId(UUID confirmedByUserId) { this.confirmedByUserId = confirmedByUserId; }
     public Instant getConfirmedAt() { return confirmedAt; }
-    public void setConfirmedAt(Instant confirmedAt) { this.confirmedAt = confirmedAt; }
+    public Integer getCycleNumber() { return cycleNumber; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ChoreCompletionEntity that)) return false;
-        return id != null && id.equals(that.id);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof 
+ChoreCompletionEntity
+ that)) {
+            return false;
+        }
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return 
+ChoreCompletionEntity
+.class.hashCode();
     }
 }

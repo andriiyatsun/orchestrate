@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -110,5 +111,19 @@ class WebErrorAdviceTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(view().name("error/5xx"))
                 .andExpect(content().string(not(containsString("db is down"))));
+    }
+
+    @Test
+    @WithUserPrincipal
+    @DisplayName("Одночасна зміна даних дає сторінку 409 із проханням оновити сторінку")
+    void concurrentModification_Returns409Page() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+                .thenThrow(new ObjectOptimisticLockingFailureException("Chore", HOUSEHOLD_ID));
+
+        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+                .andExpect(status().isConflict())
+                .andExpect(view().name("error/error"))
+                .andExpect(content().string(containsString(
+                        "Дані вже змінено іншим запитом. Оновіть сторінку та повторіть дію.")));
     }
 }

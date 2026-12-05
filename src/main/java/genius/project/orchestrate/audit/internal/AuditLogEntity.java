@@ -118,15 +118,24 @@ public class AuditLogEntity {
         if (this == other) {
             return true;
         }
-        if (other == null || getClass() != other.getClass()) {
+        if (!(other instanceof 
+AuditLogEntity
+ that)) {
             return false;
         }
-        AuditLogEntity that = (AuditLogEntity) other;
-        return id != null && id.equals(that.id);
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : System.identityHashCode(this);
+        return 
+AuditLogEntity
+.class.hashCode();
     }
 }

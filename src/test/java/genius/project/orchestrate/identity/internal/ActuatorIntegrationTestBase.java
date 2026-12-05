@@ -1,21 +1,28 @@
 package genius.project.orchestrate.identity.internal;
 
+import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserService;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.UUID;
-
+/**
+ * Спільна база для інтеграційних тестів Actuator.
+ * <p>Піднімає повний контекст застосунку на PostgreSQL 17 із Testcontainers
+ * ({@link TestcontainersConfiguration}, з'єднання через {@code @ServiceConnection}) і створює
+ * адміністратора Actuator та звичайного користувача для перевірки доступу до ендпоінтів.
+ */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:actuator-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
-                + "DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "orchestrate.admin.email=" + ActuatorIntegrationTestBase.ADMIN_EMAIL,
         "orchestrate.admin.password=" + ActuatorIntegrationTestBase.ADMIN_PASSWORD
 })
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 abstract class ActuatorIntegrationTestBase {
 
     static final String ADMIN_EMAIL = "actuator.admin@orchestrate.test";

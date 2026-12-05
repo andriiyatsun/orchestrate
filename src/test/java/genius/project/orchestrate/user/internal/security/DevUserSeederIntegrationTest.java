@@ -1,9 +1,11 @@
 package genius.project.orchestrate.user.internal.security;
 
+import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,8 +13,12 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Перевіряє, що профіль dev створює тестових користувачів, які можуть увійти.
+ */
 @SpringBootTest
 @ActiveProfiles("dev")
+@Import(TestcontainersConfiguration.class)
 class DevUserSeederIntegrationTest {
 
     @Autowired

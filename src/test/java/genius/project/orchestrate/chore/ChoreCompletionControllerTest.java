@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
@@ -21,6 +22,8 @@ import java.util.UUID;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -159,5 +162,18 @@ class ChoreCompletionControllerTest {
         mockMvc.perform(delete("/api/v1/chores/{choreId}/completions/{completionId}", CHORE_ID, COMPLETION_ID))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COMPLETION_NOT_DELETABLE"));
+    }
+
+    @Test
+    @DisplayName("Одночасна зміна даних → 409 CONCURRENT_MODIFICATION без внутрішніх деталей")
+    void markCompleted_WhenConcurrentlyModified_ReturnsConflict() throws Exception {
+        when(choreCompletionService.markCompleted(CHORE_ID))
+                .thenThrow(new ObjectOptimisticLockingFailureException("ChoreCompletion", COMPLETION_ID));
+
+        mockMvc.perform(post("/api/v1/chores/{choreId}/completions", CHORE_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"))
+                .andExpect(jsonPath("$.detail").value(containsString("already been changed")))
+                .andExpect(jsonPath("$.detail").value(not(containsString("ChoreCompletion"))));
     }
 }

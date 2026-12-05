@@ -9,41 +9,68 @@ import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
-import genius.project.orchestrate.chore.internal.repository.ChoreParticipantStore;
-import genius.project.orchestrate.chore.internal.repository.ChoreStore;
-import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+import genius.project.orchestrate.chore.exception.AlreadyParticipantException;
+import genius.project.orchestrate.chore.exception.ParticipantNotInHouseholdException;
+import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Реалізація участі в ротації обов'язку: приєднання, додавання адміністратором і вихід.
+ * <p>Кожна зміна складається з двох записів — рядка {@code chore_participants} і порядку ротації —
+ * тому виконується в одній транзакції. Конфлікт версій розкладу відкочує обидва записи.
+ * <p>Клас також реалізує публічний {@link ChoreClient}: читацькі методи про відповідального й
+ * виконання враховують тимчасові обміни поточного циклу.
+ */
 @Service
 class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClient {
 
     private static final Logger log = LoggerFactory.getLogger(ChoreParticipantServiceImpl.class);
 
-    private final ChoreStore choreStore;
-    private final ChoreParticipantStore participantStore;
+    private final ChoreRepository choreRepository;
+    private final ChoreParticipantRepository participantRepository;
+    private final ChoreCompletionRepository completionRepository;
+    private final ScheduledSwapRepository scheduledSwapRepository;
     private final RotationService rotationService;
+    private final HouseholdClient householdClient;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
-    ChoreParticipantServiceImpl(ChoreStore choreStore,
-                                ChoreParticipantStore participantStore,
+    ChoreParticipantServiceImpl(ChoreRepository choreRepository,
+                                ChoreParticipantRepository participantRepository,
+                                ChoreCompletionRepository completionRepository,
+                                ScheduledSwapRepository scheduledSwapRepository,
                                 RotationService rotationService,
-                                CurrentUserProvider currentUserProvider) {
-        this.choreStore = choreStore;
-        this.participantStore = participantStore;
+                                HouseholdClient householdClient,
+                                CurrentUserProvider currentUserProvider,
+                                Clock clock) {
+        this.choreRepository = choreRepository;
+        this.participantRepository = participantRepository;
+        this.completionRepository = completionRepository;
+        this.scheduledSwapRepository = scheduledSwapRepository;
         this.rotationService = rotationService;
+        this.householdClient = householdClient;
         this.currentUserProvider = currentUserProvider;
+        this.clock = clock;
     }
 
     @Override @AuditAction(action = "JOIN_CHORE")
+    @Transactional
     public ParticipantResponse joinChore(UUID choreId) {
         UUID userId = currentUserProvider.getUserId();
         ParticipantResponse response = doJoin(choreId, userId, false);
@@ -52,6 +79,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override @AuditAction(action = "ADD_CHORE_PARTICIPANT")
+    @Transactional
     public ParticipantResponse addParticipant(UUID choreId, UUID targetUserId) {
         UUID actorId = currentUserProvider.getUserId();
         ParticipantResponse response = doJoin(choreId, targetUserId, true);
@@ -60,6 +88,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override @AuditAction(action = "REMOVE_CHORE_PARTICIPANT")
+    @Transactional
     public void removeMember(UUID choreId, UUID targetUserId) {
         UUID actorId = currentUserProvider.getUserId();
         if (actorId.equals(targetUserId)) {
@@ -74,7 +103,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     @Override
     public List<ParticipantResponse> listParticipants(UUID choreId) {
         getChoreOrThrow(choreId);
-        return participantStore.findByChoreId(choreId).stream()
+        return participantRepository.findByChoreId(choreId).stream()
                 .map(ParticipantResponse::from)
                 .toList();
     }
@@ -82,7 +111,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     @Override
     public boolean isParticipant(UUID choreId, UUID userId) {
         getChoreOrThrow(choreId);
-        return participantStore.existsByChoreIdAndUserId(choreId, userId);
+        return participantRepository.existsByChoreIdAndUserId(choreId, userId);
     }
 
     @Override
@@ -94,22 +123,58 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override
+    public Optional<UUID> currentResponsible(UUID choreId) {
+        getChoreOrThrow(choreId);
+        return rotationService.currentResponsible(choreId);
+    }
+
+    @Override
+    public UUID baseResponsibleAtCycle(UUID choreId, int cycleNumber) {
+        getChoreOrThrow(choreId);
+        return rotationService.baseResponsibleAtCycle(choreId, cycleNumber)
+                .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
+    }
+
+    @Override
+    public Optional<UUID> householdIdOf(UUID choreId) {
+        return choreRepository.findById(choreId).map(Chore::householdId);
+    }
+
+    @Override
+    public boolean hasPendingCompletionInCurrentCycle(UUID choreId) {
+        getChoreOrThrow(choreId);
+        return rotationService.getSchedule(choreId)
+                .map(RotationScheduleResponse::cycleNumber)
+                .map(cycleNumber -> completionRepository.existsPendingForCycle(choreId, cycleNumber))
+                .orElse(false);
+    }
+
+    @Override
+    public boolean hasScheduledSwapInvolving(UUID choreId, int cycleNumber, Set<UUID> userIds) {
+        return scheduledSwapRepository.findByChoreIdAndCycleNumber(choreId, cycleNumber).stream()
+                .anyMatch(swap -> userIds.contains(swap.fromUserId()) || userIds.contains(swap.toUserId()));
+    }
+
+    @Override
     public Optional<AssignmentResponse> getCurrentAssignment(UUID choreId) {
         getChoreOrThrow(choreId);
         return rotationService.getCurrentAssignment(choreId);
     }
 
     private ParticipantResponse doJoin(UUID choreId, UUID userId, boolean addedByAdmin) {
-        getChoreOrThrow(choreId);
+        Chore chore = getChoreOrThrow(choreId);
 
-        if (participantStore.existsByChoreIdAndUserId(choreId, userId)) {
-            throw new BusinessRuleViolationException(
-                    "ALREADY_PARTICIPANT",
-                    "User '%s' has already joined the rotation group for this chore.".formatted(userId));
+        // Доменне правило: у ротацію обов'язку може ввійти лише учасник його дому.
+        if (!householdClient.isMember(chore.householdId(), userId)) {
+            throw new ParticipantNotInHouseholdException(userId);
         }
 
-        ChoreParticipant participant = new ChoreParticipant(choreId, userId, Instant.now(), addedByAdmin);
-        participantStore.save(participant);
+        if (participantRepository.existsByChoreIdAndUserId(choreId, userId)) {
+            throw new AlreadyParticipantException(userId);
+        }
+
+        ChoreParticipant participant = new ChoreParticipant(choreId, userId, clock.instant(), addedByAdmin);
+        participantRepository.save(participant);
         rotationService.addParticipant(choreId, userId);
         return ParticipantResponse.from(participant);
     }
@@ -117,16 +182,16 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     private void doRemove(UUID choreId, UUID userId) {
         getChoreOrThrow(choreId);
 
-        if (!participantStore.existsByChoreIdAndUserId(choreId, userId)) {
+        if (!participantRepository.existsByChoreIdAndUserId(choreId, userId)) {
             throw ResourceNotFoundException.of("participant", userId);
         }
 
-        participantStore.deleteByChoreIdAndUserId(choreId, userId);
+        participantRepository.deleteByChoreIdAndUserId(choreId, userId);
         rotationService.removeParticipant(choreId, userId);
     }
 
     private Chore getChoreOrThrow(UUID choreId) {
-        return choreStore.findById(choreId)
+        return choreRepository.findById(choreId)
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
     }
 }

@@ -1,7 +1,5 @@
 package genius.project.orchestrate.household.dto;
 
-import genius.project.orchestrate.household.internal.domain.Household;
-import genius.project.orchestrate.household.internal.domain.Membership;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -18,10 +16,8 @@ public record HouseholdPermissionsResponse(
         @Schema(description = "Учасники та їхні права, відсортовані за часом приєднання")
         List<MembershipResponse> members
 ) {
-    public static HouseholdPermissionsResponse from(Household household, List<Membership> members) {
-        return new HouseholdPermissionsResponse(
-                household.id(),
-                household.ownerId(),
-                members.stream().map(MembershipResponse::from).toList());
+    /** Зведення з готових відповідей сервісу: дім і вже відсортовані учасники. */
+    public static HouseholdPermissionsResponse from(HouseholdResponse household, List<MembershipResponse> members) {
+        return new HouseholdPermissionsResponse(household.id(), household.ownerId(), members);
     }
 }

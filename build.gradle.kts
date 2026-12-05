@@ -1,3 +1,6 @@
+// Збірка застосунку Orchestrate: Java 25, Spring Boot 4.1.1, Spring Modulith, JPA, Flyway.
+// Єдина СУБД у всіх середовищах — PostgreSQL 17 (локально docker-compose.dev.yml, у тестах Testcontainers).
+// Задачі: test (без браузерних *E2EIT), e2eTest (Playwright + Testcontainers), check (обидві).
 plugins {
     java
     id("org.springframework.boot") version "4.1.1"
@@ -31,7 +34,6 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-aspectj")
-    implementation("org.springframework.boot:spring-boot-h2console")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.modulith:spring-modulith-events-api")
 
@@ -52,7 +54,6 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
 
-    runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
@@ -77,8 +78,12 @@ dependencyManagement {
     }
 }
 
+// Кожен Spring-контекст у тестах закривається разом із планувальником. Graceful shutdown із
+// application.properties (await-termination=true, 30s) змушував КОЖЕН контекст чекати 30 секунд на
+// завершення задач, чого в тестах не потрібно: без цього повний прогін швидший на десятки хвилин.
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
 }
 
 dependencies {

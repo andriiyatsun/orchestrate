@@ -21,7 +21,8 @@ class TemporarySwapStrategyTest {
     private static final UUID USER_A = UUID.randomUUID();
     private static final UUID USER_B = UUID.randomUUID();
 
-    private final TemporarySwapStrategy strategy = new TemporarySwapStrategy();
+    private final TemporarySwapStrategy strategy = new TemporarySwapStrategy(
+            java.time.Clock.fixed(java.time.Instant.parse("2026-05-01T10:00:00Z"), java.time.ZoneOffset.UTC));
 
     @Test
     @DisplayName("type is TEMPORARY")
@@ -42,7 +43,8 @@ class TemporarySwapStrategyTest {
         assertThat(scheduled.fromUserId()).isEqualTo(USER_A);
         assertThat(scheduled.toUserId()).isEqualTo(USER_B);
         assertThat(scheduled.cycleNumber()).isEqualTo(5);
-        assertThat(scheduled.id()).isNull();
+        // Ідентифікатор генерує застосунок: сутність не має @GeneratedValue.
+        assertThat(scheduled.id()).isNotNull();
     }
 
     @Test
@@ -85,6 +87,6 @@ class TemporarySwapStrategyTest {
     }
 
     private RotationSchedule schedule(List<UUID> order, int index, int cycle) {
-        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now());
+        return new RotationSchedule(CHORE_ID, order, index, cycle, Instant.now(), null);
     }
 }
