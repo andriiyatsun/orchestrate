@@ -5,6 +5,11 @@ import genius.project.orchestrate.household.internal.repository.InvitationCodeRe
 import genius.project.orchestrate.household.internal.repository.MembershipRepository;
 
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
@@ -25,6 +30,7 @@ import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.client.UserClient;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,7 +41,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -76,6 +84,17 @@ class HouseholdServiceImplTest {
     @Mock
     private CurrentUserProvider currentUserProvider;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
+    @org.mockito.Spy
+    private HouseholdDtoMapper dtoMapper = org.mapstruct.factory.Mappers.getMapper(HouseholdDtoMapper.class);
+
+    @org.mockito.Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
+
+    private static final Instant NOW = Instant.parse("2026-05-01T10:00:00Z");
+
     @InjectMocks
     private HouseholdServiceImpl service;
 
@@ -95,11 +114,14 @@ class HouseholdServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(OWNER);
             when(userClient.existsById(OWNER)).thenReturn(true);
             when(householdRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(codeGenerator.generate()).thenReturn("KOD12345");
+            when(invitationCodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Household created = service.createHousehold("  Квартира на Подолі ");
+            HouseholdCreatedResponse created = service.createHousehold("  Квартира на Подолі ");
 
             assertThat(created.ownerId()).isEqualTo(OWNER);
             assertThat(created.name()).isEqualTo("Квартира на Подолі");
+            assertThat(created.inviteCode()).isEqualTo("KOD12345");
             ArgumentCaptor<Membership> captor = ArgumentCaptor.forClass(Membership.class);
             verify(membershipRepository).save(captor.capture());
             assertThat(captor.getValue().householdId()).isEqualTo(created.id());
@@ -131,7 +153,9 @@ class HouseholdServiceImplTest {
             Household household = givenHousehold();
             givenMember(MEMBER, CONFIRM_COMPLETIONS);
 
-            assertThat(service.getHousehold(HOUSEHOLD_ID)).isEqualTo(household);
+            assertThat(service.getHousehold(HOUSEHOLD_ID))
+                    .isEqualTo(new HouseholdResponse(household.id(), household.name(),
+                            household.ownerId(), household.createdAt()));
         }
 
         @Test
@@ -198,7 +222,7 @@ class HouseholdServiceImplTest {
             givenMember(MEMBER, CONFIRM_COMPLETIONS);
             when(householdRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Household updated = service.transferOwnership(HOUSEHOLD_ID, MEMBER);
+            HouseholdResponse updated = service.transferOwnership(HOUSEHOLD_ID, MEMBER);
 
             assertThat(updated.ownerId()).isEqualTo(MEMBER);
             ArgumentCaptor<Membership> captor = ArgumentCaptor.forClass(Membership.class);
@@ -254,7 +278,7 @@ class HouseholdServiceImplTest {
             givenHousehold();
             givenMember(MEMBER, CONFIRM_COMPLETIONS);
 
-            service.removeMember(HOUSEHOLD_ID, MEMBER);
+            service.removeMember(HOUSEHOLD_ID, MEMBER, false);
 
             verify(membershipRepository).delete(HOUSEHOLD_ID, MEMBER);
             verify(householdRepository, never()).deleteById(any());
@@ -269,7 +293,7 @@ class HouseholdServiceImplTest {
             when(membershipRepository.findByHouseholdId(HOUSEHOLD_ID))
                     .thenReturn(List.of(owner, membership(MEMBER, Set.of())));
 
-            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OWNER))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OWNER, false))
                     .isInstanceOf(OwnerMustTransferOwnershipException.class)
                     .extracting("errorCode").isEqualTo("OWNER_MUST_TRANSFER_OWNERSHIP");
             verify(membershipRepository, never()).delete(any(), any());
@@ -284,7 +308,7 @@ class HouseholdServiceImplTest {
             Membership owner = givenMember(OWNER, MembershipPermission.all());
             when(membershipRepository.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(List.of(owner));
 
-            service.removeMember(HOUSEHOLD_ID, OWNER);
+            service.removeMember(HOUSEHOLD_ID, OWNER, false);
 
             verify(invitationCodeRepository).deleteByHouseholdId(HOUSEHOLD_ID);
             verify(membershipRepository).deleteByHouseholdId(HOUSEHOLD_ID);
@@ -304,7 +328,7 @@ class HouseholdServiceImplTest {
             givenMember(MEMBER, MANAGE_MEMBERS);
             givenMember(OTHER_MEMBER, CONFIRM_COMPLETIONS);
 
-            service.removeMember(HOUSEHOLD_ID, OTHER_MEMBER);
+            service.removeMember(HOUSEHOLD_ID, OTHER_MEMBER, false);
 
             verify(membershipRepository).delete(HOUSEHOLD_ID, OTHER_MEMBER);
         }
@@ -317,7 +341,7 @@ class HouseholdServiceImplTest {
             givenMember(OWNER, Set.of());
             givenMember(MEMBER, CONFIRM_COMPLETIONS);
 
-            service.removeMember(HOUSEHOLD_ID, MEMBER);
+            service.removeMember(HOUSEHOLD_ID, MEMBER, false);
 
             verify(membershipRepository).delete(HOUSEHOLD_ID, MEMBER);
         }
@@ -329,7 +353,7 @@ class HouseholdServiceImplTest {
             givenHousehold();
             givenMember(MEMBER, CONFIRM_COMPLETIONS);
 
-            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OTHER_MEMBER))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OTHER_MEMBER, false))
                     .isInstanceOf(MissingPermissionException.class)
                     .extracting("errorCode").isEqualTo("MISSING_PERMISSION");
             verify(membershipRepository, never()).delete(any(), any());
@@ -342,7 +366,7 @@ class HouseholdServiceImplTest {
             givenHousehold();
             givenMember(MEMBER, MANAGE_MEMBERS);
 
-            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OWNER))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OWNER, false))
                     .isInstanceOf(CannotRemoveOwnerException.class);
             verify(membershipRepository, never()).delete(any(), any());
         }
@@ -355,7 +379,7 @@ class HouseholdServiceImplTest {
             givenMember(OWNER, MembershipPermission.all());
             when(membershipRepository.find(HOUSEHOLD_ID, OUTSIDER)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OUTSIDER))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, OUTSIDER, false))
                     .isInstanceOf(MembershipNotFoundException.class);
         }
 
@@ -366,7 +390,7 @@ class HouseholdServiceImplTest {
             givenHousehold();
             when(membershipRepository.find(HOUSEHOLD_ID, OUTSIDER)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, MEMBER))
+            assertThatThrownBy(() -> service.removeMember(HOUSEHOLD_ID, MEMBER, false))
                     .isInstanceOf(NotHouseholdMemberException.class);
         }
     }
@@ -384,7 +408,7 @@ class HouseholdServiceImplTest {
             givenMember(OTHER_MEMBER, CONFIRM_COMPLETIONS);
             when(membershipRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Membership updated = service.updatePermissions(HOUSEHOLD_ID, OTHER_MEMBER, Set.of(MANAGE_CHORES, INVITE_MEMBERS));
+            MembershipResponse updated = service.updatePermissions(HOUSEHOLD_ID, OTHER_MEMBER, Set.of(MANAGE_CHORES, INVITE_MEMBERS));
 
             assertThat(updated.userId()).isEqualTo(OTHER_MEMBER);
             assertThat(updated.permissions()).containsExactlyInAnyOrder(MANAGE_CHORES, INVITE_MEMBERS);
@@ -453,7 +477,7 @@ class HouseholdServiceImplTest {
             when(invitationCodeRepository.existsByCode("ABCD2345")).thenReturn(false);
             when(invitationCodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            InvitationCode code = service.createInvitationCode(HOUSEHOLD_ID);
+            InvitationCodeResponse code = service.createInvitationCode(HOUSEHOLD_ID);
 
             assertThat(code.code()).isEqualTo("ABCD2345");
             assertThat(code.householdId()).isEqualTo(HOUSEHOLD_ID);
@@ -511,7 +535,9 @@ class HouseholdServiceImplTest {
             InvitationCode active = code("ACTIVE22", Instant.now().plus(Duration.ofDays(1)));
             when(invitationCodeRepository.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(active));
 
-            assertThat(service.getInvitationCode(HOUSEHOLD_ID)).isEqualTo(active);
+            assertThat(service.getInvitationCode(HOUSEHOLD_ID))
+                    .isEqualTo(new InvitationCodeResponse(active.code(), active.householdId(),
+                            active.createdByUserId(), active.createdAt(), active.expiresAt()));
         }
 
         @Test
@@ -521,7 +547,7 @@ class HouseholdServiceImplTest {
             givenHousehold();
             givenMember(OWNER, MembershipPermission.all());
             when(invitationCodeRepository.findByHouseholdId(HOUSEHOLD_ID))
-                    .thenReturn(Optional.of(code("OLD22222", Instant.now().minusSeconds(1))));
+                    .thenReturn(Optional.of(code("OLD22222", NOW.minusSeconds(1))));
 
             assertThatThrownBy(() -> service.getInvitationCode(HOUSEHOLD_ID))
                     .isInstanceOf(InvitationCodeNotFoundException.class);
@@ -570,7 +596,7 @@ class HouseholdServiceImplTest {
             when(membershipRepository.find(HOUSEHOLD_ID, MEMBER)).thenReturn(Optional.empty());
             when(membershipRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Membership membership = service.joinByInvitationCode("  abcd2345 ");
+            MembershipResponse membership = service.joinByInvitationCode("  abcd2345 ");
 
             assertThat(membership.householdId()).isEqualTo(HOUSEHOLD_ID);
             assertThat(membership.userId()).isEqualTo(MEMBER);
@@ -595,7 +621,7 @@ class HouseholdServiceImplTest {
             asCurrentUser(MEMBER);
             when(userClient.existsById(MEMBER)).thenReturn(true);
             when(invitationCodeRepository.findByCode("OLD22222"))
-                    .thenReturn(Optional.of(code("OLD22222", Instant.now().minusSeconds(1))));
+                    .thenReturn(Optional.of(code("OLD22222", NOW.minusSeconds(1))));
 
             assertThatThrownBy(() -> service.joinByInvitationCode("OLD22222"))
                     .isInstanceOf(InvitationCodeExpiredException.class)
@@ -648,9 +674,11 @@ class HouseholdServiceImplTest {
             when(householdRepository.findById(HOUSEHOLD_ID)).thenReturn(Optional.of(first));
             when(householdRepository.findById(secondHouseholdId)).thenReturn(Optional.of(second));
 
-            List<UserHousehold> result = service.listHouseholdsOfUser(MEMBER);
+            List<UserHouseholdResponse> result = service.listHouseholdsOfUser(MEMBER);
 
-            assertThat(result).containsExactly(new UserHousehold(second, inSecond), new UserHousehold(first, inFirst));
+            assertThat(result).containsExactly(
+                    new UserHouseholdResponse(secondHouseholdId, second.name(), false, Set.of(), inSecond.joinedAt()),
+                    new UserHouseholdResponse(HOUSEHOLD_ID, first.name(), false, Set.of(), inFirst.joinedAt()));
         }
 
         @Test
@@ -713,6 +741,6 @@ class HouseholdServiceImplTest {
     }
 
     private static InvitationCode code(String value, Instant expiresAt) {
-        return new InvitationCode(value, HOUSEHOLD_ID, OWNER, Instant.now().minus(Duration.ofDays(1)), expiresAt);
+        return new InvitationCode(value, HOUSEHOLD_ID, OWNER, NOW.minus(Duration.ofDays(1)), expiresAt);
     }
 }

@@ -15,6 +15,15 @@ public interface SpringDataChoreRepository extends JpaRepository<ChoreEntity, UU
 
     List<ChoreEntity> findByHouseholdId(UUID householdId);
 
+    /** Обов'язки одного дому без завантаження учасників. */
+    List<ChoreEntity> findAllByHouseholdId(UUID householdId);
+
+    /** Лише ідентифікатори — без завантаження колекції учасників у контекст. */
+    @Query("SELECT p.id.choreId FROM ChoreParticipantEntity p JOIN p.chore c "
+            + "WHERE c.householdId = :householdId AND p.id.userId = :userId")
+    List<UUID> findChoreIdsByHouseholdIdAndParticipant(
+            @Param("householdId") UUID householdId, @Param("userId") UUID userId);
+
     @Query("SELECT DISTINCT c FROM ChoreEntity c LEFT JOIN FETCH c.participants")
     List<ChoreEntity> findAllWithParticipants();
 

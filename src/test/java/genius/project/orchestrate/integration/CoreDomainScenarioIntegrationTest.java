@@ -183,6 +183,9 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
                 """.formatted(householdId)).andReturn().getResponse().getContentAsString();
         UUID choreId = UUID.fromString(JsonPath.read(choreJson, "$.id"));
 
+        // Bob має бути учасником дому: у ротацію входить лише член домогосподарства.
+        db.member(householdId, bobId);
+
         call(post("/api/v1/households/{h}/chores/{c}/participants", householdId, choreId), aliceToken).andExpect(status().isCreated());
         call(post("/api/v1/households/{h}/chores/{c}/participants", householdId, choreId), bobToken).andExpect(status().isCreated());
 

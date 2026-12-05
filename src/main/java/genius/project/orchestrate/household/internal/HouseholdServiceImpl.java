@@ -6,6 +6,12 @@ import genius.project.orchestrate.household.internal.repository.MembershipReposi
 
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.HouseholdService;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
+import genius.project.orchestrate.household.MemberRemovedFromHousehold;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
@@ -28,10 +34,13 @@ import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import genius.project.orchestrate.audit.AuditAction;
 
 import java.time.Duration;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -40,7 +49,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class HouseholdServiceImpl implements HouseholdService {
+class HouseholdServiceImpl implements HouseholdService {
 
     private static final Logger log = LoggerFactory.getLogger(HouseholdServiceImpl.class);
 
@@ -53,42 +62,74 @@ public class HouseholdServiceImpl implements HouseholdService {
     private final InvitationCodeGenerator codeGenerator;
     private final UserClient userClient;
     private final CurrentUserProvider currentUserProvider;
+    private final ApplicationEventPublisher eventPublisher;
+    private final HouseholdDtoMapper dtoMapper;
+    private final Clock clock;
 
-    public HouseholdServiceImpl(HouseholdRepository householdRepository,
+    HouseholdServiceImpl(HouseholdRepository householdRepository,
                                 MembershipRepository membershipRepository,
                                 InvitationCodeRepository invitationCodeRepository,
                                 InvitationCodeGenerator codeGenerator,
                                 UserClient userClient,
-                                CurrentUserProvider currentUserProvider) {
+                                CurrentUserProvider currentUserProvider,
+                                ApplicationEventPublisher eventPublisher,
+                                HouseholdDtoMapper dtoMapper,
+                                Clock clock) {
         this.householdRepository = householdRepository;
         this.membershipRepository = membershipRepository;
         this.invitationCodeRepository = invitationCodeRepository;
         this.codeGenerator = codeGenerator;
         this.userClient = userClient;
         this.currentUserProvider = currentUserProvider;
+        this.eventPublisher = eventPublisher;
+        this.dtoMapper = dtoMapper;
+        this.clock = clock;
     }
 
     @Override @AuditAction(action = "CREATE_HOUSEHOLD")
-    public Household createHousehold(String name) {
+    @Transactional
+    public HouseholdCreatedResponse createHousehold(String name) {
         UUID ownerId = currentUserProvider.getUserId();
         requireUserExists(ownerId);
 
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         Household household = householdRepository.save(
                 new Household(UUID.randomUUID(), name.trim(), ownerId, now));
         membershipRepository.save(new Membership(household.id(), ownerId, MembershipPermission.all(), now));
+        // Код запрошення створюється в тій самій транзакції: без нього дім не має сенсу.
+        InvitationCode invitationCode = saveNewInvitationCode(household.id(), ownerId, now);
         log.info("Household created: householdId={}, ownerId={}", household.id(), ownerId);
-        return household;
+        return dtoMapper.toCreatedResponse(household, invitationCode);
     }
 
     @Override
-    public Household getHousehold(UUID householdId) {
+    public List<UUID> memberIdsOf(UUID householdId) {
+        return membershipRepository.findByHouseholdId(householdId).stream()
+                .map(Membership::userId)
+                .toList();
+    }
+
+    @Override @AuditAction(action = "RENAME_HOUSEHOLD")
+    @Transactional
+    public HouseholdResponse renameHousehold(UUID householdId, String name) {
+        UUID actorId = currentUserProvider.getUserId();
+        Household household = getHouseholdOrThrow(householdId);
+        requireOwner(household, actorId);
+
+        Household renamed = householdRepository.save(household.withName(name.trim()));
+        log.info("Household renamed: householdId={}, by={}", householdId, actorId);
+        return dtoMapper.toResponse(renamed);
+    }
+
+    @Override
+    public HouseholdResponse getHousehold(UUID householdId) {
         Household household = getHouseholdOrThrow(householdId);
         requireMembership(householdId, currentUserProvider.getUserId());
-        return household;
+        return dtoMapper.toResponse(household);
     }
 
     @Override @AuditAction(action = "DELETE_HOUSEHOLD")
+    @Transactional
     public void deleteHousehold(UUID householdId) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
@@ -98,7 +139,8 @@ public class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override @AuditAction(action = "TRANSFER_OWNERSHIP")
-    public Household transferOwnership(UUID householdId, UUID newOwnerUserId) {
+    @Transactional
+    public HouseholdResponse transferOwnership(UUID householdId, UUID newOwnerUserId) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
         requireOwner(household, actorId);
@@ -113,34 +155,37 @@ public class HouseholdServiceImpl implements HouseholdService {
         membershipRepository.save(newOwnerMembership.withPermissions(MembershipPermission.all()));
         log.info("Ownership transferred: householdId={}, from={}, to={}",
                 householdId, actorId, newOwnerUserId);
-        return updated;
+        return dtoMapper.toResponse(updated);
     }
 
     @Override
-    public List<Membership> listMembers(UUID householdId) {
+    public List<MembershipResponse> listMembers(UUID householdId) {
         getHouseholdOrThrow(householdId);
         requireMembership(householdId, currentUserProvider.getUserId());
         return membershipRepository.findByHouseholdId(householdId).stream()
                 .sorted(Comparator.comparing(Membership::joinedAt))
+                .map(dtoMapper::toResponse)
                 .toList();
     }
 
     @Override
-    public Membership getMember(UUID householdId, UUID userId) {
+    public MembershipResponse getMember(UUID householdId, UUID userId) {
         getHouseholdOrThrow(householdId);
         requireMembership(householdId, currentUserProvider.getUserId());
         return membershipRepository.find(householdId, userId)
+                .map(dtoMapper::toResponse)
                 .orElseThrow(() -> new MembershipNotFoundException(householdId, userId));
     }
 
     @Override @AuditAction(action = "REMOVE_MEMBER")
-    public void removeMember(UUID householdId, UUID userId) {
+    @Transactional
+    public void removeMember(UUID householdId, UUID userId, boolean deleteHousehold) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
         Membership actor = requireMembership(householdId, actorId);
 
         if (actorId.equals(userId)) {
-            leave(household, actorId);
+            leave(household, actorId, deleteHousehold);
             log.info("Member left household: householdId={}, userId={}", householdId, actorId);
             return;
         }
@@ -152,12 +197,15 @@ public class HouseholdServiceImpl implements HouseholdService {
         membershipRepository.find(householdId, userId)
                 .orElseThrow(() -> new MembershipNotFoundException(householdId, userId));
         membershipRepository.delete(householdId, userId);
+        // Дім лишається, тому chore і swap мають прибрати дані колишнього учасника.
+        eventPublisher.publishEvent(new MemberRemovedFromHousehold(householdId, userId));
         log.info("Member removed: householdId={}, removedUserId={}, by={}",
                 householdId, userId, actorId);
     }
 
     @Override @AuditAction(action = "UPDATE_PERMISSIONS")
-    public Membership updatePermissions(UUID householdId, UUID userId, Set<MembershipPermission> permissions) {
+    @Transactional
+    public MembershipResponse updatePermissions(UUID householdId, UUID userId, Set<MembershipPermission> permissions) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
         Membership actor = requireMembership(householdId, actorId);
@@ -174,35 +222,36 @@ public class HouseholdServiceImpl implements HouseholdService {
         Membership updated = membershipRepository.save(target.withPermissions(permissions));
         log.info("Permissions updated: householdId={}, userId={}, by={}, permissions={}",
                 householdId, userId, actorId, updated.permissions());
-        return updated;
+        return dtoMapper.toResponse(updated);
     }
 
     @Override @AuditAction(action = "CREATE_INVITATION_CODE", logResult = false)
-    public InvitationCode createInvitationCode(UUID householdId) {
+    @Transactional
+    public InvitationCodeResponse createInvitationCode(UUID householdId) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
         requirePermission(household, requireMembership(householdId, actorId), MembershipPermission.INVITE_MEMBERS);
 
-        Instant now = Instant.now();
-        InvitationCode code = invitationCodeRepository.save(new InvitationCode(
-                generateUniqueCode(), householdId, actorId, now, now.plus(INVITATION_CODE_TTL)));
+        InvitationCode code = saveNewInvitationCode(householdId, actorId, clock.instant());
         // The code value itself is never logged: it grants access to the household.
         log.info("Invitation code created: householdId={}, by={}", householdId, actorId);
-        return code;
+        return dtoMapper.toResponse(code);
     }
 
     @Override
-    public InvitationCode getInvitationCode(UUID householdId) {
+    public InvitationCodeResponse getInvitationCode(UUID householdId) {
         Household household = getHouseholdOrThrow(householdId);
         requirePermission(household, requireMembership(householdId, currentUserProvider.getUserId()),
                 MembershipPermission.INVITE_MEMBERS);
 
         return invitationCodeRepository.findByHouseholdId(householdId)
-                .filter(c -> !c.isExpiredAt(Instant.now()))
+                .filter(c -> !c.isExpiredAt(clock.instant()))
+                .map(dtoMapper::toResponse)
                 .orElseThrow(() -> new InvitationCodeNotFoundException(householdId));
     }
 
     @Override @AuditAction(action = "REVOKE_INVITATION_CODE")
+    @Transactional
     public void revokeInvitationCode(UUID householdId) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
@@ -217,14 +266,15 @@ public class HouseholdServiceImpl implements HouseholdService {
     }
 
     @Override @AuditAction(action = "JOIN_HOUSEHOLD", logParameters = false)
-    public Membership joinByInvitationCode(String code) {
+    @Transactional
+    public MembershipResponse joinByInvitationCode(String code) {
         UUID userId = currentUserProvider.getUserId();
         requireUserExists(userId);
 
         String normalizedCode = code.trim().toUpperCase(Locale.ROOT);
         InvitationCode invitation = invitationCodeRepository.findByCode(normalizedCode)
                 .orElseThrow(() -> new InvitationCodeNotFoundException(normalizedCode));
-        if (invitation.isExpiredAt(Instant.now())) {
+        if (invitation.isExpiredAt(clock.instant())) {
             throw new InvitationCodeExpiredException(normalizedCode);
         }
 
@@ -233,19 +283,20 @@ public class HouseholdServiceImpl implements HouseholdService {
             throw new AlreadyHouseholdMemberException(householdId, userId);
         }
         Membership membership = membershipRepository.save(new Membership(
-                householdId, userId, MembershipPermission.defaultForNewMember(), Instant.now()));
+                householdId, userId, MembershipPermission.defaultForNewMember(), clock.instant()));
         log.info("User joined via invitation: householdId={}, userId={}", householdId, userId);
-        return membership;
+        return dtoMapper.toResponse(membership);
     }
 
     @Override
-    public List<UserHousehold> listHouseholdsOfUser(UUID userId) {
+    public List<UserHouseholdResponse> listHouseholdsOfUser(UUID userId) {
         requireUserExists(userId);
         return membershipRepository.findByUserId(userId).stream()
                 .flatMap(m -> householdRepository.findById(m.householdId())
                         .map(h -> new UserHousehold(h, m))
                         .stream())
                 .sorted(Comparator.comparing(uh -> uh.membership().joinedAt()))
+                .map(dtoMapper::toResponse)
                 .toList();
     }
 
@@ -261,14 +312,25 @@ public class HouseholdServiceImpl implements HouseholdService {
                 .orElse(false);
     }
 
-    private void leave(Household household, UUID userId) {
+    /**
+     * Вихід учасника з дому.
+     * <p>Власник, у якого є інші учасники, мусить або передати власність, або явно видалити дім
+     * ({@code deleteHousehold = true}); без прапорця лишається наявна помилка. Власник-одинак видаляє
+     * дім у будь-якому разі. Для не-власника прапорець ігнорується.
+     */
+    private void leave(Household household, UUID userId, boolean deleteHousehold) {
         if (!household.isOwnedBy(userId)) {
             membershipRepository.delete(household.id(), userId);
+            eventPublisher.publishEvent(new MemberRemovedFromHousehold(household.id(), userId));
             return;
         }
-        // The owner is always a member, so a single membership means the owner is alone.
+        // Власник завжди учасник, тому одне членство означає, що він наодинці.
         if (membershipRepository.findByHouseholdId(household.id()).size() > 1) {
-            throw new OwnerMustTransferOwnershipException(household.id());
+            if (!deleteHousehold) {
+                throw new OwnerMustTransferOwnershipException(household.id());
+            }
+            removeHouseholdCompletely(household.id());
+            return;
         }
         removeHouseholdCompletely(household.id());
     }
@@ -277,6 +339,12 @@ public class HouseholdServiceImpl implements HouseholdService {
         invitationCodeRepository.deleteByHouseholdId(householdId);
         membershipRepository.deleteByHouseholdId(householdId);
         householdRepository.deleteById(householdId);
+    }
+
+    /** Генерує й зберігає новий код запрошення; спільний шлях для створення дому і явної генерації. */
+    private InvitationCode saveNewInvitationCode(UUID householdId, UUID createdByUserId, Instant now) {
+        return invitationCodeRepository.save(new InvitationCode(
+                generateUniqueCode(), householdId, createdByUserId, now, now.plus(INVITATION_CODE_TTL)));
     }
 
     private String generateUniqueCode() {

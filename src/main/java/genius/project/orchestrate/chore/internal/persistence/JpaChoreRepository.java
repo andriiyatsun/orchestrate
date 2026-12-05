@@ -71,6 +71,20 @@ class JpaChoreRepository implements ChoreRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<Chore> findAllByHouseholdId(UUID householdId) {
+        return repository.findAllByHouseholdId(householdId).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findChoreIdsByHouseholdIdAndParticipant(UUID householdId, UUID userId) {
+        return repository.findChoreIdsByHouseholdIdAndParticipant(householdId, userId);
+    }
+
+    @Override
     @Transactional
     public void deleteById(UUID id) {
         repository.deleteById(id);
