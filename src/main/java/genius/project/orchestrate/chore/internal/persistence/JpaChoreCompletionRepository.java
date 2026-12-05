@@ -6,6 +6,7 @@ import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepos
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -58,6 +59,23 @@ class JpaChoreCompletionRepository implements ChoreCompletionRepository {
     public boolean existsActiveForCycle(UUID choreId, int cycleNumber) {
         return completionRepository.existsByChoreIdAndCycleNumberAndStatusNot(
                 choreId, cycleNumber, ConfirmationStatus.REJECTED);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsPendingForCycle(UUID choreId, int cycleNumber) {
+        return completionRepository.existsByChoreIdAndCycleNumberAndStatus(
+                choreId, cycleNumber, ConfirmationStatus.PENDING);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CompletionCount> countByHouseholdAndPeriod(UUID householdId, Instant from, Instant to) {
+        return completionRepository.countByHouseholdAndPeriod(householdId, from, to,
+                        List.of(ConfirmationStatus.CONFIRMED, ConfirmationStatus.NOT_REQUIRED))
+                .stream()
+                .map(row -> new CompletionCount(row.getUserId(), row.getChoreId(), row.getTotal()))
+                .toList();
     }
 
     @Override

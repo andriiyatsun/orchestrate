@@ -23,6 +23,20 @@ public class HouseholdAccess {
         this.householdClient = householdClient;
     }
 
+    /**
+     * Чи є поточний користувач мешканцем дому — для ендпоінтів, яким потрібне саме членство,
+     * без конкретного права (наприклад, статистика).
+     */
+    public boolean isMember(Authentication authentication, UUID householdId) {
+        if (authentication instanceof TokenAuthentication tokenAuth) {
+            return tokenAuth.isMemberOf(householdId);
+        }
+        if (!(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+            return false;
+        }
+        return householdClient.isMember(householdId, principal.getId());
+    }
+
     public boolean hasPermission(Authentication authentication, UUID householdId, String permission) {
         MembershipPermission requiredPermission = MembershipPermission.valueOf(permission);
 

@@ -39,6 +39,11 @@ public class TokenAuthentication extends UsernamePasswordAuthenticationToken {
                 ));
     }
 
+    /** Чи є користувач мешканцем дому: у токені присутній запис цього дому (можливо, без прав). */
+    public boolean isMemberOf(UUID householdId) {
+        return householdPermissions.containsKey(householdId);
+    }
+
     public Set<String> permissionsIn(UUID householdId) {
         return householdPermissions.getOrDefault(householdId, Collections.emptySet());
     }
