@@ -21,8 +21,8 @@ import genius.project.orchestrate.swap.exception.NotInSameGroupException;
 import genius.project.orchestrate.swap.exception.NotSwapRequestInitiatorException;
 import genius.project.orchestrate.swap.exception.NotSwapRequestReceiverException;
 import genius.project.orchestrate.swap.exception.SwapRequestNotEditableException;
-import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -34,7 +34,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +45,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,6 +59,9 @@ class SwapRequestServiceImplTest {
     @Mock private ChoreClient choreClient;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private SwapRequestResponseMapper responseMapper;
+
+    @org.mockito.Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     private SwapRequestServiceImpl service;
@@ -93,7 +99,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(repository.save(any())).thenReturn(saved);
 
             SwapRequestResponse result = service.createSwapRequest(CHORE_ID,
@@ -110,8 +116,9 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(3);
+            when(choreClient.baseResponsibleAtCycle(CHORE_ID, 5)).thenReturn(INITIATOR);
             when(repository.save(any())).thenReturn(saved);
 
             SwapRequestResponse result = service.createSwapRequest(CHORE_ID,
@@ -127,7 +134,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
 
             assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, null)))
@@ -141,7 +148,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(10);
 
             assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
@@ -156,7 +163,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(5);
 
             assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
@@ -171,7 +178,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(false);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(3);
 
             assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
@@ -219,7 +226,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
-            when(repository.existsPending(CHORE_ID, INITIATOR, RECEIVER)).thenReturn(true);
+            lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(true);
 
             assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null)))
@@ -313,7 +320,7 @@ class SwapRequestServiceImplTest {
 
             assertThatThrownBy(() -> service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
-                    .isInstanceOf(SwapRequestNotFoundException.class);
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
 
         @Test
@@ -325,7 +332,7 @@ class SwapRequestServiceImplTest {
 
             assertThatThrownBy(() -> service.respondToSwapRequest(UUID.randomUUID(), REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
-                    .isInstanceOf(SwapRequestNotFoundException.class);
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
 
         @Test
@@ -391,7 +398,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.getSwapRequest(CHORE_ID, REQUEST_ID))
-                    .isInstanceOf(SwapRequestNotFoundException.class);
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
 
         @Test
@@ -401,7 +408,7 @@ class SwapRequestServiceImplTest {
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
             assertThatThrownBy(() -> service.getSwapRequest(UUID.randomUUID(), REQUEST_ID))
-                    .isInstanceOf(SwapRequestNotFoundException.class);
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
     }
 
@@ -521,7 +528,7 @@ class SwapRequestServiceImplTest {
 
             assertThatThrownBy(() -> service.updateSwapRequest(UUID.randomUUID(), REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.PERMANENT, null)))
-                    .isInstanceOf(SwapRequestNotFoundException.class);
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
     }
 

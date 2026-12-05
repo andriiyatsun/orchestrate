@@ -73,12 +73,12 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
         assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
         assertThat(statuses).filteredOn(status -> status != 200)
                 .allSatisfy(status -> assertThat(status).isIn(409, 422));
-        // Обмін застосовано рівно один раз: порядок [Bob, Alice], відповідальний — Alice на позиції 1.
+        // Обмін застосовано рівно один раз: порядок [Bob, Alice, Carol], індекс лишився 0, тож
         assertThat(db.count("rotation_order", "chore_id = ? and position = 0 and user_id = ?", chore, bob))
                 .isEqualTo(1);
         assertThat(db.count("rotation_order", "chore_id = ? and position = 1 and user_id = ?", chore, alice))
                 .isEqualTo(1);
-        assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 1", chore)).isEqualTo(1);
+        assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 0", chore)).isEqualTo(1);
         assertThat(db.count("swap_requests", "id = cast(? as uuid) and status = 'ACCEPTED'", requestId))
                 .isEqualTo(1);
     }

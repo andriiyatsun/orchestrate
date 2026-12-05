@@ -11,9 +11,9 @@ import genius.project.orchestrate.swap.dto.SwapRequestStatusRequest;
 import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestUpdateRequest;
 import genius.project.orchestrate.swap.exception.DuplicateSwapRequestException;
-import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import genius.project.orchestrate.TestcontainersConfiguration;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -60,7 +60,8 @@ class SwapRequestServicePersistenceTest {
     @BeforeEach
     void setUp() {
         service = new SwapRequestServiceImpl(
-                repository, currentUserProvider, choreClient, eventPublisher, responseMapper);
+                repository, currentUserProvider, choreClient, eventPublisher, responseMapper,
+                java.time.Clock.systemUTC());
     }
 
     @Test
@@ -143,7 +144,7 @@ class SwapRequestServicePersistenceTest {
 
         assertThat(repository.findById(created.id())).isEmpty();
         assertThatThrownBy(() -> service.getSwapRequest(CHORE_ID, created.id()))
-                .isInstanceOf(SwapRequestNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -175,5 +176,7 @@ class SwapRequestServicePersistenceTest {
 
     private void givenParticipants() {
         when(choreClient.isParticipant(any(), any())).thenReturn(true);
+        // Тимчасовий обмін має сенс, коли відповідальний у циклі — один із пари.
+        when(choreClient.baseResponsibleAtCycle(any(), any(Integer.class))).thenReturn(INITIATOR);
     }
 }

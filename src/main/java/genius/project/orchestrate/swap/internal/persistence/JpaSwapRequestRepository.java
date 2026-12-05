@@ -1,7 +1,8 @@
 package genius.project.orchestrate.swap.internal.persistence;
 
+import genius.project.orchestrate.chore.SwapType;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.swap.SwapRequestStatus;
-import genius.project.orchestrate.swap.exception.SwapRequestNotFoundException;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
 import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
 import org.springframework.stereotype.Repository;
@@ -59,16 +60,28 @@ class JpaSwapRequestRepository implements SwapRequestRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean existsPending(UUID choreId, UUID initiatorUserId, UUID receiverUserId) {
-        return repository.existsByChoreIdAndInitiatorUserIdAndReceiverUserIdAndStatus(
-                choreId, initiatorUserId, receiverUserId, SwapRequestStatus.PENDING);
+    public boolean existsPending(UUID choreId, UUID firstUserId, UUID secondUserId,
+                                 SwapType swapType, Integer cycleNumber) {
+        if (cycleNumber == null) {
+            return repository.existsPendingWithoutCycle(choreId, firstUserId, secondUserId, swapType);
+        }
+        return repository.existsPendingForCycle(choreId, firstUserId, secondUserId, swapType, cycleNumber);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SwapRequest> findPendingInvolving(UUID userId) {
+        return repository.findPendingInvolving(userId).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     @Transactional
     public SwapRequest update(SwapRequest swapRequest) {
         SwapRequestEntity entity = repository.findById(swapRequest.id())
-                .orElseThrow(() -> new SwapRequestNotFoundException(swapRequest.id()));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + swapRequest.id()));
         mapper.applyMutableTerms(swapRequest, entity);
         return mapper.toDomain(entity);
     }

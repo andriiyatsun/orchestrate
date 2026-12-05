@@ -4,6 +4,7 @@ import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.swap.dto.SwapRequestResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.exception.*;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -231,7 +232,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_requestNotFound() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -246,7 +247,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_requestBelongsToOtherChore() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(OTHER_CHORE), eq(REQUEST_ID), any()))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", OTHER_CHORE, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -324,7 +325,7 @@ class SwapRequestControllerTest {
     @Test
     void should_return404_when_getSingleSwapRequestNotFound() throws Exception {
         when(swapRequestService.getSwapRequest(CHORE_ID, REQUEST_ID))
-                .thenThrow(new SwapRequestNotFoundException(REQUEST_ID));
+                .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
         mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
                 .andExpect(status().isNotFound())

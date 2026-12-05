@@ -98,14 +98,33 @@ class SwapRequestPersistenceTest {
     class Queries {
 
         @Test
-        @DisplayName("derived exists... matches the pending pair only")
-        void derivedExists() {
+        @DisplayName("existsPendingWithoutCycle знаходить пару в обидва боки лише для PENDING")
+        void existsPendingWithoutCycleMatchesEitherDirection() {
             repository.save(entity(SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
 
-            assertThat(repository.existsByChoreIdAndInitiatorUserIdAndReceiverUserIdAndStatus(
-                    CHORE_ID, INITIATOR, RECEIVER, SwapRequestStatus.PENDING)).isTrue();
-            assertThat(repository.existsByChoreIdAndInitiatorUserIdAndReceiverUserIdAndStatus(
-                    CHORE_ID, INITIATOR, RECEIVER, SwapRequestStatus.ACCEPTED)).isFalse();
+            assertThat(repository.existsPendingWithoutCycle(
+                    CHORE_ID, INITIATOR, RECEIVER, SwapType.PERMANENT)).isTrue();
+            // Зворотний напрямок — той самий дубль.
+            assertThat(repository.existsPendingWithoutCycle(
+                    CHORE_ID, RECEIVER, INITIATOR, SwapType.PERMANENT)).isTrue();
+            // Інший тип обміну або цикл — не дубль.
+            assertThat(repository.existsPendingWithoutCycle(
+                    CHORE_ID, INITIATOR, RECEIVER, SwapType.TEMPORARY)).isFalse();
+            assertThat(repository.existsPendingForCycle(
+                    CHORE_ID, INITIATOR, RECEIVER, SwapType.PERMANENT, 3)).isFalse();
+        }
+
+        @Test
+        @DisplayName("existsPendingForCycle розрізняє цикли тимчасового обміну")
+        void existsPendingForCycleMatchesCycle() {
+            repository.save(entity(SwapRequestStatus.PENDING, SwapType.TEMPORARY, 3));
+
+            assertThat(repository.existsPendingForCycle(
+                    CHORE_ID, RECEIVER, INITIATOR, SwapType.TEMPORARY, 3)).isTrue();
+            assertThat(repository.existsPendingForCycle(
+                    CHORE_ID, INITIATOR, RECEIVER, SwapType.TEMPORARY, 4)).isFalse();
+            assertThat(repository.existsPendingWithoutCycle(
+                    CHORE_ID, INITIATOR, RECEIVER, SwapType.TEMPORARY)).isFalse();
         }
 
         @Test

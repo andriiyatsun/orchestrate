@@ -78,11 +78,12 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
 
         // Зміна порядку відбувається до відповіді API: перевіряємо стан БД одразу після виклику.
+        // Індекс не змінюється, тому відповідальним стає отримувач.
         assertThat(db.count("rotation_order", "chore_id = ? and position = 0 and user_id = ?", chore, bob))
                 .isEqualTo(1);
         assertThat(db.count("rotation_order", "chore_id = ? and position = 1 and user_id = ?", chore, alice))
                 .isEqualTo(1);
-        assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 1", chore)).isEqualTo(1);
+        assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 0", chore)).isEqualTo(1);
     }
 
     @Test
