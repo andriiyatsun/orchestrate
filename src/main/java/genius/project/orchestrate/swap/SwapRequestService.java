@@ -11,19 +11,19 @@ import java.util.UUID;
 
 public interface SwapRequestService {
 
-    List<SwapRequestResponse> getSwapRequests(UUID choreId);
+    List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId);
 
-    List<SwapRequestResponse> getSwapRequests(UUID choreId, SwapRequestStatus status);
+    List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId, SwapRequestStatus status);
 
-    SwapRequestResponse getSwapRequest(UUID choreId, UUID requestId);
+    SwapRequestResponse getSwapRequest(UUID householdId, UUID choreId, UUID requestId);
 
-    SwapRequestSummaryResponse getSummary(UUID choreId);
+    SwapRequestSummaryResponse getSummary(UUID householdId, UUID choreId);
 
-    SwapRequestResponse createSwapRequest(UUID choreId, SwapRequestRequest request);
+    SwapRequestResponse createSwapRequest(UUID householdId, UUID choreId, SwapRequestRequest request);
 
-    SwapRequestResponse updateSwapRequest(UUID choreId, UUID requestId, SwapRequestUpdateRequest request);
+    SwapRequestResponse updateSwapRequest(UUID householdId, UUID choreId, UUID requestId, SwapRequestUpdateRequest request);
 
-    SwapRequestResponse respondToSwapRequest(UUID choreId, UUID requestId, SwapRequestStatusRequest request);
+    SwapRequestResponse respondToSwapRequest(UUID householdId, UUID choreId, UUID requestId, SwapRequestStatusRequest request);
 
-    void deleteSwapRequest(UUID choreId, UUID requestId);
+    void deleteSwapRequest(UUID householdId, UUID choreId, UUID requestId);
 }

@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class SwapRequestApiIntegrationTest extends IntegrationTestBase {
 
-    private static final String URL = "/api/v1/chores/{c}/swap-requests";
+    private static final String URL = "/api/v1/households/{h}/chores/{c}/swap-requests";
 
     private UUID alice;
     private UUID bob;
@@ -50,12 +50,38 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     }
 
     private String createPermanent() throws Exception {
-        String body = call(post(URL, chore), aliceToken, """
+        String body = call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(bob))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");
+    }
+
+    @Test
+    @DisplayName("сторонній користувач не бачить запитів обов'язку чужого дому: 403")
+    void outsider_CannotReadSwapRequests() throws Exception {
+        createPermanent();
+        db.user("stranger@example.com");
+        String strangerToken = login("stranger@example.com");
+
+        call(get(URL, household, chore), strangerToken)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    @DisplayName("обов'язок іншого дому через шлях свого дому: 404, запит не створено")
+    void choreOfOtherHousehold_ShouldReturn404() throws Exception {
+        UUID strangerHome = db.household(db.user("stranger@example.com"));
+        UUID foreignChore = db.chore(strangerHome, "Чужий", false);
+
+        call(post(URL, household, foreignChore), aliceToken, """
+                {"receiverUserId":"%s","swapType":"PERMANENT"}
+                """.formatted(bob))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CHORE_NOT_FOUND"));
+        assertThat(db.count("swap_requests")).isZero();
     }
 
     @Test
@@ -73,7 +99,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("createdAt у відповіді — ISO-8601 з Z, а id генерує застосунок")
     void create_ShouldReturnIsoInstantAndApplicationGeneratedId() throws Exception {
-        String body = call(post(URL, chore), aliceToken, """
+        String body = call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(bob))
                 .andExpect(status().isCreated())
@@ -88,7 +114,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("POST TEMPORARY: у рядку збережено cycle_number")
     void createTemporary_ShouldStoreCycleNumber() throws Exception {
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":3}
                 """.formatted(bob))
                 .andExpect(status().isCreated())
@@ -100,31 +126,31 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("некоректні запити → 400, таблиця swap_requests порожня")
     void create_InvalidInput_ShouldReturn400AndInsertNothing() throws Exception {
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(alice))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_SWAP_REQUEST_RECIPIENT"));
 
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(carol))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("NOT_CHORE_PARTICIPANT"));
 
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s"}
                 """.formatted(bob))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY"}
                 """.formatted(bob))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MISSING_CYCLE_NUMBER"));
 
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":1}
                 """.formatted(bob))
                 .andExpect(status().isBadRequest())
@@ -138,7 +164,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     void create_Duplicate_ShouldReturn409AndKeepRowCount() throws Exception {
         createPermanent();
 
-        call(post(URL, chore), aliceToken, """
+        call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(bob))
                 .andExpect(status().isConflict())
@@ -152,17 +178,17 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     void read_ShouldMatchTable() throws Exception {
         String id = createPermanent();
 
-        call(get(URL, chore), aliceToken)
+        call(get(URL, household, chore), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
-        call(get(URL + "/{id}", chore, id), aliceToken)
+        call(get(URL + "/{id}", household, chore, id), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"));
-        call(get(URL + "/summary", chore), aliceToken)
+        call(get(URL + "/summary", household, chore), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.byStatus.PENDING").value(1));
-        call(get(URL + "/{id}", chore, UUID.randomUUID()), aliceToken)
+        call(get(URL + "/{id}", household, chore, UUID.randomUUID()), aliceToken)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SWAP_REQUEST_NOT_FOUND"));
     }
@@ -172,14 +198,14 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     void update_ByInitiator_ChangesRow_ByReceiver_Forbidden() throws Exception {
         String id = createPermanent();
 
-        call(put(URL + "/{id}", chore, id), bobToken, """
+        call(put(URL + "/{id}", household, chore, id), bobToken, """
                 {"swapType":"TEMPORARY","cycleNumber":4}
                 """)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("NOT_SWAP_REQUEST_INITIATOR"));
         assertThat(db.count("swap_requests", "swap_type = 'PERMANENT'")).isEqualTo(1);
 
-        call(put(URL + "/{id}", chore, id), aliceToken, """
+        call(put(URL + "/{id}", household, chore, id), aliceToken, """
                 {"swapType":"TEMPORARY","cycleNumber":4}
                 """)
                 .andExpect(status().isOk());
@@ -191,20 +217,20 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     void reject_ShouldUpdateStatus() throws Exception {
         String id = createPermanent();
 
-        call(patch(URL + "/{id}", chore, id), aliceToken, """
+        call(patch(URL + "/{id}", household, chore, id), aliceToken, """
                 {"status":"REJECTED"}
                 """)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("NOT_SWAP_REQUEST_RECEIVER"));
         assertThat(db.count("swap_requests", "status = 'PENDING'")).isEqualTo(1);
 
-        call(patch(URL + "/{id}", chore, id), bobToken, """
+        call(patch(URL + "/{id}", household, chore, id), bobToken, """
                 {"status":"REJECTED"}
                 """)
                 .andExpect(status().isOk());
         assertThat(db.count("swap_requests", "status = 'REJECTED'")).isEqualTo(1);
 
-        call(patch(URL + "/{id}", chore, id), bobToken, """
+        call(patch(URL + "/{id}", household, chore, id), bobToken, """
                 {"status":"ACCEPTED"}
                 """)
                 .andExpect(status().is(422))
@@ -217,11 +243,11 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     void delete_OnlyInitiator() throws Exception {
         String id = createPermanent();
 
-        call(delete(URL + "/{id}", chore, id), bobToken)
+        call(delete(URL + "/{id}", household, chore, id), bobToken)
                 .andExpect(status().isForbidden());
         assertThat(db.count("swap_requests")).isEqualTo(1);
 
-        call(delete(URL + "/{id}", chore, id), aliceToken)
+        call(delete(URL + "/{id}", household, chore, id), aliceToken)
                 .andExpect(status().isNoContent());
         assertThat(db.count("swap_requests")).isZero();
     }

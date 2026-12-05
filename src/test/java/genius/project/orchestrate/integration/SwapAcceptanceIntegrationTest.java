@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
 
-    private static final String SWAP_URL = "/api/v1/chores/{c}/swap-requests";
+    private static final String SWAP_URL = "/api/v1/households/{h}/chores/{c}/swap-requests";
 
     /** Тема сповіщення; константа слухача в модулі notification недоступна з інтеграційних тестів. */
     private static final String TURN_SWAP_REQUESTED_TOPIC = "chore.turn-swap-requested";
@@ -71,7 +71,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
     void accept_ChangesRotationOrderBeforeResponding() throws Exception {
         String requestId = createPermanentRequest();
 
-        call(patch(SWAP_URL + "/{id}", chore, requestId), bobToken, """
+        call(patch(SWAP_URL + "/{id}", household, chore, requestId), bobToken, """
                 {"status":"ACCEPTED"}
                 """)
                 .andExpect(status().isOk())
@@ -94,7 +94,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
         jdbc.sql("update rotation_schedules set current_cycle_number = 2 where chore_id = ?")
                 .params(chore).update();
 
-        call(patch(SWAP_URL + "/{id}", chore, requestId), bobToken, """
+        call(patch(SWAP_URL + "/{id}", household, chore, requestId), bobToken, """
                 {"status":"ACCEPTED"}
                 """)
                 .andExpect(status().isBadRequest())
@@ -115,7 +115,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
     void accept_SendsNotification() throws Exception {
         String requestId = createPermanentRequest();
 
-        call(patch(SWAP_URL + "/{id}", chore, requestId), bobToken, """
+        call(patch(SWAP_URL + "/{id}", household, chore, requestId), bobToken, """
                 {"status":"ACCEPTED"}
                 """).andExpect(status().isOk());
 
@@ -131,7 +131,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
                 .when(notificationSender).send(any());
         String requestId = createPermanentRequest();
 
-        call(patch(SWAP_URL + "/{id}", chore, requestId), bobToken, """
+        call(patch(SWAP_URL + "/{id}", household, chore, requestId), bobToken, """
                 {"status":"ACCEPTED"}
                 """)
                 .andExpect(status().isOk())
@@ -147,7 +147,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
     }
 
     private String createPermanentRequest() throws Exception {
-        String body = call(post(SWAP_URL, chore), aliceToken, """
+        String body = call(post(SWAP_URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(bob))
                 .andExpect(status().isCreated())
@@ -156,7 +156,7 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
     }
 
     private String createTemporaryRequest(int cycleNumber) throws Exception {
-        String body = call(post(SWAP_URL, chore), aliceToken, """
+        String body = call(post(SWAP_URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":%d}
                 """.formatted(bob, cycleNumber))
                 .andExpect(status().isCreated())

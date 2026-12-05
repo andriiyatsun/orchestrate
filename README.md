@@ -170,21 +170,24 @@ stateDiagram-v2
 
 | Момент | Статус запису | Ініціатор і API | Наслідки |
 |---|---|---|---|
-| Створення запиту | `PENDING` | Учасник групи, `POST /api/v1/chores/{choreId}/swap-requests` | Нічого не змінюється в черзі |
-| `PENDING → ACCEPTED` | `ACCEPTED` | Отримувач, `PATCH /api/v1/chores/{choreId}/swap-requests/{requestId}` зі `status = ACCEPTED` | Публікується `TurnSwapRequestedEvent` → синхронний слухач модуля `chore` виконує `swap`: два учасники міняються місцями в черзі; якщо відповідальним був ініціатор, відповідальність переходить до отримувача в тому самому циклі |
+| Створення запиту | `PENDING` | Учасник групи, `POST /api/v1/households/{householdId}/chores/{choreId}/swap-requests` | Нічого не змінюється в черзі |
+| `PENDING → ACCEPTED` | `ACCEPTED` | Отримувач, `PATCH /api/v1/households/{householdId}/chores/{choreId}/swap-requests/{requestId}` зі `status = ACCEPTED` | Публікується `TurnSwapRequestedEvent` → синхронний слухач модуля `chore` виконує `swap`: два учасники міняються місцями в черзі; якщо відповідальним був ініціатор, відповідальність переходить до отримувача в тому самому циклі |
 | `PENDING → REJECTED` | `REJECTED` | Отримувач, той самий `PATCH` зі `status = REJECTED` | Подія **не** публікується, черга не змінюється |
 
 ### API
 
 | Метод | Шлях | Хто | Що робить |
 |---|---|---|---|
-| POST | `/api/v1/chores/{choreId}/swap-requests` | учасник групи | створити запит (`PENDING`) → 201 |
-| GET | `.../swap-requests[?status=PENDING]` | — | список запитів обов'язку (з фільтром за статусом) |
-| GET | `.../swap-requests/{requestId}` | — | один запит |
-| GET | `.../swap-requests/summary` | — | кількість запитів за статусами |
+| POST | `/api/v1/households/{householdId}/chores/{choreId}/swap-requests` | учасник групи | створити запит (`PENDING`) → 201 |
+| GET | `.../swap-requests[?status=PENDING]` | учасник дому | список запитів обов'язку (з фільтром за статусом) |
+| GET | `.../swap-requests/{requestId}` | учасник дому | один запит |
+| GET | `.../swap-requests/summary` | учасник дому | кількість запитів за статусами |
 | PUT | `.../swap-requests/{requestId}` | ініціатор, статус `PENDING` | замінити умови (`swapType`, `cycleNumber`) |
 | PATCH | `.../swap-requests/{requestId}` | отримувач | відповідь `ACCEPTED` / `REJECTED` (FSM) |
 | DELETE | `.../swap-requests/{requestId}` | ініціатор, статус `PENDING` | скасувати запит → 204 |
+
+Усі методи `SwapRequestService` позначені `@RequireMember`; сервіс звіряє дім обов'язку з `householdId`
+у шляху, тож обов'язок іншого дому дає 404 `CHORE_NOT_FOUND`.
 
 ### Бізнес-правила
 
@@ -530,7 +533,7 @@ Content-Type: application/problem+json
   "title": "Invalid state transition",
   "status": 422,
   "detail": "Illegal state transition for swap request '3f2b…' from ACCEPTED to REJECTED",
-  "instance": "/api/v1/chores/11111111-1111-1111-1111-111111111111/swap-requests/3f2b…",
+  "instance": "/api/v1/households/3fa85f64-5717-4562-b3fc-2c963f66afa6/chores/11111111-1111-1111-1111-111111111111/swap-requests/3f2b…",
   "timestamp": "…",
   "code": "INVALID_SWAP_REQUEST_STATUS"
 }
@@ -946,6 +949,7 @@ HTTP-запит
 | `ChoreParticipantService.addParticipant` | `@RequirePermission(ASSIGN_PARTICIPANTS)` |
 | `ChoreParticipantService.removeMember` | `@RequirePermissionOrSelf(MANAGE_CHORES)` |
 | `RotationService.getScheduleInHousehold` | `@RequireMember` |
+| `SwapRequestService` (усі методи) | `@RequireMember` |
 | `ChoreCompletionService` (усі методи) | `@RequireMember` |
 
 Усі маршрути обов'язків вкладені в дім: `/api/v1/households/{householdId}/chores/...`. Сервіс

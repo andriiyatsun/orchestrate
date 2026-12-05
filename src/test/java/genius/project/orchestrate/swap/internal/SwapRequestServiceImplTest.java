@@ -47,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,6 +67,7 @@ class SwapRequestServiceImplTest {
     @InjectMocks
     private SwapRequestServiceImpl service;
 
+    private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID CHORE_ID   = UUID.randomUUID();
     private static final UUID REQUEST_ID = UUID.randomUUID();
     private static final UUID INITIATOR  = UUID.randomUUID();
@@ -74,6 +76,7 @@ class SwapRequestServiceImplTest {
 
     @BeforeEach
     void stubResponseMapper() {
+        lenient().when(choreClient.householdIdOf(any())).thenReturn(Optional.of(HOUSEHOLD_ID));
         lenient().when(responseMapper.toResponse(any(SwapRequest.class))).thenAnswer(invocation -> {
             SwapRequest request = invocation.getArgument(0);
             return new SwapRequestResponse(
@@ -102,7 +105,7 @@ class SwapRequestServiceImplTest {
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(repository.save(any())).thenReturn(saved);
 
-            SwapRequestResponse result = service.createSwapRequest(CHORE_ID,
+            SwapRequestResponse result = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
             assertThat(result.swapType()).isEqualTo(SwapType.PERMANENT);
@@ -121,7 +124,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.baseResponsibleAtCycle(CHORE_ID, 5)).thenReturn(INITIATOR);
             when(repository.save(any())).thenReturn(saved);
 
-            SwapRequestResponse result = service.createSwapRequest(CHORE_ID,
+            SwapRequestResponse result = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 5));
 
             assertThat(result.swapType()).isEqualTo(SwapType.TEMPORARY);
@@ -136,7 +139,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, null)))
                     .isInstanceOf(InvalidCycleNumberException.class)
                     .extracting("errorCode").isEqualTo("MISSING_CYCLE_NUMBER");
@@ -151,7 +154,7 @@ class SwapRequestServiceImplTest {
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(10);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 5)))
                     .isInstanceOf(InvalidCycleNumberException.class)
                     .extracting("errorCode").isEqualTo("CYCLE_IN_PAST");
@@ -166,7 +169,7 @@ class SwapRequestServiceImplTest {
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(5);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 5)))
                     .isInstanceOf(InvalidCycleNumberException.class)
                     .extracting("errorCode").isEqualTo("CYCLE_IN_PAST");
@@ -181,7 +184,7 @@ class SwapRequestServiceImplTest {
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(false);
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(3);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 100)))
                     .isInstanceOf(InvalidCycleNumberException.class)
                     .extracting("errorCode").isEqualTo("CYCLE_TOO_FAR");
@@ -192,7 +195,7 @@ class SwapRequestServiceImplTest {
         void initiatorEqualsReceiver() {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(INITIATOR, SwapType.PERMANENT, null)))
                     .isInstanceOf(InvalidSwapRequestRecipientException.class);
         }
@@ -203,7 +206,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null)))
                     .isInstanceOf(NotChoreParticipantException.class);
         }
@@ -215,7 +218,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(true);
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null)))
                     .isInstanceOf(NotChoreParticipantException.class);
         }
@@ -228,7 +231,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
             lenient().when(repository.existsPending(eq(CHORE_ID), eq(INITIATOR), eq(RECEIVER), any(SwapType.class), any())).thenReturn(true);
 
-            assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+            assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                     new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null)))
                     .isInstanceOf(DuplicateSwapRequestException.class);
         }
@@ -249,7 +252,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
             when(repository.update(any())).thenReturn(accepted);
 
-            service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED));
 
             ArgumentCaptor<TurnSwapRequestedEvent> captor =
@@ -270,7 +273,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.isParticipant(CHORE_ID, RECEIVER)).thenReturn(true);
             when(repository.update(any())).thenReturn(accepted);
 
-            service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED));
 
             ArgumentCaptor<TurnSwapRequestedEvent> captor =
@@ -287,7 +290,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.of(pending));
             when(choreClient.isParticipant(CHORE_ID, INITIATOR)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
                     .isInstanceOf(NotInSameGroupException.class)
                     .extracting("errorCode").isEqualTo("NOT_IN_SAME_GROUP");
@@ -305,7 +308,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.of(pending));
             when(repository.update(any())).thenReturn(rejected);
 
-            service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.REJECTED));
 
             verify(eventPublisher, never()).publishEvent(any());
@@ -318,7 +321,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(RECEIVER);
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
@@ -330,7 +333,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(RECEIVER);
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.of(pending));
 
-            assertThatThrownBy(() -> service.respondToSwapRequest(UUID.randomUUID(), REQUEST_ID,
+            assertThatThrownBy(() -> service.respondToSwapRequest(HOUSEHOLD_ID, UUID.randomUUID(), REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
@@ -342,7 +345,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(INITIATOR);
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.of(pending));
 
-            assertThatThrownBy(() -> service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED)))
                     .isInstanceOf(NotSwapRequestReceiverException.class);
         }
@@ -354,7 +357,7 @@ class SwapRequestServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(RECEIVER);
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.of(accepted));
 
-            assertThatThrownBy(() -> service.respondToSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestStatusRequest(SwapRequestStatus.REJECTED)))
                     .isInstanceOf(InvalidSwapRequestStatusException.class);
         }
@@ -370,10 +373,20 @@ class SwapRequestServiceImplTest {
             SwapRequest stored = swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null);
             when(repository.findByChoreId(CHORE_ID)).thenReturn(List.of(stored));
 
-            List<SwapRequestResponse> result = service.getSwapRequests(CHORE_ID);
+            List<SwapRequestResponse> result = service.getSwapRequests(HOUSEHOLD_ID, CHORE_ID);
 
             assertThat(result).hasSize(1);
             assertThat(result.getFirst().swapType()).isEqualTo(SwapType.PERMANENT);
+        }
+
+        @Test
+        @DisplayName("chore of another household is not found and requests are not read")
+        void choreOfOtherHousehold_NotFound() {
+            UUID otherHousehold = UUID.randomUUID();
+
+            assertThatThrownBy(() -> service.getSwapRequests(otherHousehold, CHORE_ID))
+                    .isInstanceOf(ResourceNotFoundException.class);
+            verifyNoInteractions(repository);
         }
     }
 
@@ -387,7 +400,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            SwapRequestResponse result = service.getSwapRequest(CHORE_ID, REQUEST_ID);
+            SwapRequestResponse result = service.getSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
             assertThat(result.id()).isEqualTo(REQUEST_ID);
         }
@@ -397,7 +410,7 @@ class SwapRequestServiceImplTest {
         void notFound() {
             when(repository.findById(REQUEST_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.getSwapRequest(CHORE_ID, REQUEST_ID))
+            assertThatThrownBy(() -> service.getSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
 
@@ -407,7 +420,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.getSwapRequest(UUID.randomUUID(), REQUEST_ID))
+            assertThatThrownBy(() -> service.getSwapRequest(HOUSEHOLD_ID, UUID.randomUUID(), REQUEST_ID))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
     }
@@ -422,7 +435,7 @@ class SwapRequestServiceImplTest {
             when(repository.findByChoreIdAndStatus(CHORE_ID, SwapRequestStatus.PENDING))
                     .thenReturn(List.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThat(service.getSwapRequests(CHORE_ID, SwapRequestStatus.PENDING)).hasSize(1);
+            assertThat(service.getSwapRequests(HOUSEHOLD_ID, CHORE_ID, SwapRequestStatus.PENDING)).hasSize(1);
         }
 
         @Test
@@ -431,7 +444,7 @@ class SwapRequestServiceImplTest {
             when(repository.findByChoreId(CHORE_ID))
                     .thenReturn(List.of(swapRequest(SwapRequestStatus.ACCEPTED, SwapType.PERMANENT, null)));
 
-            assertThat(service.getSwapRequests(CHORE_ID, null)).hasSize(1);
+            assertThat(service.getSwapRequests(HOUSEHOLD_ID, CHORE_ID, null)).hasSize(1);
         }
     }
 
@@ -447,7 +460,7 @@ class SwapRequestServiceImplTest {
                     SwapRequestStatus.ACCEPTED, 1L,
                     SwapRequestStatus.REJECTED, 0L));
 
-            SwapRequestSummaryResponse summary = service.getSummary(CHORE_ID);
+            SwapRequestSummaryResponse summary = service.getSummary(HOUSEHOLD_ID, CHORE_ID);
 
             assertThat(summary.choreId()).isEqualTo(CHORE_ID);
             assertThat(summary.total()).isEqualTo(3);
@@ -468,7 +481,7 @@ class SwapRequestServiceImplTest {
             when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(2);
             when(repository.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-            SwapRequestResponse result = service.updateSwapRequest(CHORE_ID, REQUEST_ID,
+            SwapRequestResponse result = service.updateSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.TEMPORARY, 5));
 
             assertThat(result.swapType()).isEqualTo(SwapType.TEMPORARY);
@@ -483,7 +496,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.updateSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.updateSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.PERMANENT, null)))
                     .isInstanceOf(NotSwapRequestInitiatorException.class)
                     .extracting("errorCode").isEqualTo("NOT_SWAP_REQUEST_INITIATOR");
@@ -498,7 +511,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.ACCEPTED, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.updateSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.updateSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.PERMANENT, null)))
                     .isInstanceOf(SwapRequestNotEditableException.class)
                     .extracting("errorCode").isEqualTo("SWAP_REQUEST_NOT_EDITABLE");
@@ -513,7 +526,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.updateSwapRequest(CHORE_ID, REQUEST_ID,
+            assertThatThrownBy(() -> service.updateSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.TEMPORARY, null)))
                     .isInstanceOf(InvalidCycleNumberException.class)
                     .extracting("errorCode").isEqualTo("MISSING_CYCLE_NUMBER");
@@ -526,7 +539,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.updateSwapRequest(UUID.randomUUID(), REQUEST_ID,
+            assertThatThrownBy(() -> service.updateSwapRequest(HOUSEHOLD_ID, UUID.randomUUID(), REQUEST_ID,
                     new SwapRequestUpdateRequest(SwapType.PERMANENT, null)))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
@@ -543,7 +556,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            service.deleteSwapRequest(CHORE_ID, REQUEST_ID);
+            service.deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
             verify(repository).deleteById(REQUEST_ID);
         }
@@ -555,7 +568,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.deleteSwapRequest(CHORE_ID, REQUEST_ID))
+            assertThatThrownBy(() -> service.deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                     .isInstanceOf(NotSwapRequestInitiatorException.class);
 
             verify(repository, never()).deleteById(any());
@@ -568,7 +581,7 @@ class SwapRequestServiceImplTest {
             when(repository.findById(REQUEST_ID))
                     .thenReturn(Optional.of(swapRequest(SwapRequestStatus.REJECTED, SwapType.PERMANENT, null)));
 
-            assertThatThrownBy(() -> service.deleteSwapRequest(CHORE_ID, REQUEST_ID))
+            assertThatThrownBy(() -> service.deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                     .isInstanceOf(SwapRequestNotEditableException.class);
 
             verify(repository, never()).deleteById(any());

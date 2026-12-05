@@ -27,7 +27,7 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
 
     private static final String CHORE_PARTICIPANTS = "/api/v1/households/{h}/chores/{c}/participants";
     private static final String HOUSEHOLD_MEMBERS = "/api/v1/households/{h}/members/{u}";
-    private static final String SWAPS = "/api/v1/chores/{c}/swap-requests";
+    private static final String SWAPS = "/api/v1/households/{h}/chores/{c}/swap-requests";
 
     private UUID alice;
     private UUID bob;
@@ -61,7 +61,7 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
     void leavingResponsible_IsRemovedEverywhere() throws Exception {
         // Відкладений обмін циклу 2 з Bob: базовий відповідальний циклу 2 — Alice.
         String temporary = createRequest(aliceToken, bob, "TEMPORARY", 2);
-        call(patch(SWAPS + "/{id}", chore, temporary), bobToken, """
+        call(patch(SWAPS + "/{id}", household, chore, temporary), bobToken, """
                 {"status":"ACCEPTED"}
                 """).andExpect(status().isOk());
         // Незавершений запит на обмін, де Bob є ініціатором.
@@ -142,12 +142,12 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
 
     private String createRequest(String token, UUID receiver, String swapType, Integer cycleNumber) throws Exception {
         String body = cycleNumber == null
-                ? call(post(SWAPS, chore), token, """
+                ? call(post(SWAPS, household, chore), token, """
                         {"receiverUserId":"%s","swapType":"%s"}
                         """.formatted(receiver, swapType))
                         .andExpect(status().isCreated())
                         .andReturn().getResponse().getContentAsString()
-                : call(post(SWAPS, chore), token, """
+                : call(post(SWAPS, household, chore), token, """
                         {"receiverUserId":"%s","swapType":"%s","cycleNumber":%d}
                         """.formatted(receiver, swapType, cycleNumber))
                         .andExpect(status().isCreated())

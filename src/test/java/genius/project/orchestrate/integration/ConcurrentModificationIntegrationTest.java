@@ -64,7 +64,7 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
     @DisplayName("два одночасні прийняття одного обміну: одне успішне, порядок змінено один раз")
     void twoConcurrentAcceptances_ApplySwapOnce() throws Exception {
         String requestId = createPermanentRequest();
-        String url = "/api/v1/chores/%s/swap-requests/%s".formatted(chore, requestId);
+        String url = "/api/v1/households/%s/chores/%s/swap-requests/%s".formatted(household, chore, requestId);
 
         List<Integer> statuses = runConcurrently(
                 () -> patchSwapStatus(url, bobToken, "ACCEPTED"),
@@ -117,7 +117,7 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
     }
 
     private String createPermanentRequest() throws Exception {
-        String body = call(post("/api/v1/chores/{c}/swap-requests", chore), aliceToken, """
+        String body = call(post("/api/v1/households/{h}/chores/{c}/swap-requests", household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(bob))
                 .andExpect(status().isCreated())

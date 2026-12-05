@@ -41,6 +41,7 @@ import static org.mockito.Mockito.when;
 @Import(TestcontainersConfiguration.class)
 class SwapRequestServicePersistenceTest {
 
+    private static final UUID HOUSEHOLD_ID = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
     private static final UUID CHORE_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID INITIATOR = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID RECEIVER = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
@@ -62,6 +63,7 @@ class SwapRequestServicePersistenceTest {
         service = new SwapRequestServiceImpl(
                 repository, currentUserProvider, choreClient, eventPublisher, responseMapper,
                 java.time.Clock.systemUTC());
+        when(choreClient.householdIdOf(CHORE_ID)).thenReturn(java.util.Optional.of(HOUSEHOLD_ID));
     }
 
     @Test
@@ -70,7 +72,7 @@ class SwapRequestServicePersistenceTest {
         givenCurrentUser(INITIATOR);
         givenParticipants();
 
-        SwapRequestResponse created = service.createSwapRequest(CHORE_ID,
+        SwapRequestResponse created = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
         assertThat(created.id()).isNotNull();
@@ -88,9 +90,9 @@ class SwapRequestServicePersistenceTest {
         givenCurrentUser(INITIATOR);
         givenParticipants();
 
-        service.createSwapRequest(CHORE_ID, new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
+        service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID, new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
-        assertThatThrownBy(() -> service.createSwapRequest(CHORE_ID,
+        assertThatThrownBy(() -> service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null)))
                 .isInstanceOf(DuplicateSwapRequestException.class);
     }
@@ -102,10 +104,10 @@ class SwapRequestServicePersistenceTest {
         givenParticipants();
         when(choreClient.currentCycleNumber(CHORE_ID)).thenReturn(1);
 
-        SwapRequestResponse created = service.createSwapRequest(CHORE_ID,
+        SwapRequestResponse created = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
-        service.updateSwapRequest(CHORE_ID, created.id(),
+        service.updateSwapRequest(HOUSEHOLD_ID, CHORE_ID, created.id(),
                 new SwapRequestUpdateRequest(SwapType.TEMPORARY, 4));
 
         assertThat(repository.findById(created.id()))
@@ -121,11 +123,11 @@ class SwapRequestServicePersistenceTest {
     void respondPersistsStatus() {
         givenCurrentUser(INITIATOR);
         givenParticipants();
-        SwapRequestResponse created = service.createSwapRequest(CHORE_ID,
+        SwapRequestResponse created = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
         givenCurrentUser(RECEIVER);
-        service.respondToSwapRequest(CHORE_ID, created.id(),
+        service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, created.id(),
                 new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED));
 
         assertThat(repository.findById(created.id()))
@@ -137,13 +139,13 @@ class SwapRequestServicePersistenceTest {
     void deleteRemovesRow() {
         givenCurrentUser(INITIATOR);
         givenParticipants();
-        SwapRequestResponse created = service.createSwapRequest(CHORE_ID,
+        SwapRequestResponse created = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
-        service.deleteSwapRequest(CHORE_ID, created.id());
+        service.deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, created.id());
 
         assertThat(repository.findById(created.id())).isEmpty();
-        assertThatThrownBy(() -> service.getSwapRequest(CHORE_ID, created.id()))
+        assertThatThrownBy(() -> service.getSwapRequest(HOUSEHOLD_ID, CHORE_ID, created.id()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -152,17 +154,17 @@ class SwapRequestServicePersistenceTest {
     void summaryAggregatesRows() {
         givenCurrentUser(INITIATOR);
         givenParticipants();
-        SwapRequestResponse first = service.createSwapRequest(CHORE_ID,
+        SwapRequestResponse first = service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID,
                 new SwapRequestRequest(RECEIVER, SwapType.PERMANENT, null));
 
         givenCurrentUser(RECEIVER);
-        service.respondToSwapRequest(CHORE_ID, first.id(),
+        service.respondToSwapRequest(HOUSEHOLD_ID, CHORE_ID, first.id(),
                 new SwapRequestStatusRequest(SwapRequestStatus.REJECTED));
 
         givenCurrentUser(INITIATOR);
-        service.createSwapRequest(CHORE_ID, new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 2));
+        service.createSwapRequest(HOUSEHOLD_ID, CHORE_ID, new SwapRequestRequest(RECEIVER, SwapType.TEMPORARY, 2));
 
-        SwapRequestSummaryResponse summary = service.getSummary(CHORE_ID);
+        SwapRequestSummaryResponse summary = service.getSummary(HOUSEHOLD_ID, CHORE_ID);
 
         assertThat(summary.total()).isEqualTo(2);
         assertThat(summary.byStatus())

@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class SwapRulesIntegrationTest extends IntegrationTestBase {
 
-    private static final String SWAPS = "/api/v1/chores/{c}/swap-requests";
+    private static final String SWAPS = "/api/v1/households/{h}/chores/{c}/swap-requests";
     private static final String ASSIGNMENT = "/api/v1/households/{h}/chores/{c}/assignment";
     private static final String COMPLETIONS = "/api/v1/households/{h}/chores/{c}/completions";
     private static final String CONFIRMATION = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
@@ -133,7 +133,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     void oppositeDirection_IsRejectedAsDuplicate() throws Exception {
         createRequest(aliceToken, bob, "PERMANENT", null);
 
-        call(post(SWAPS, chore), bobToken, """
+        call(post(SWAPS, household, chore), bobToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(alice))
                 .andExpect(status().isConflict())
@@ -147,7 +147,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     void secondTemporaryForSamePairAndCycle_IsRejected() throws Exception {
         createRequest(aliceToken, bob, "TEMPORARY", 2);
 
-        call(post(SWAPS, chore), aliceToken, """
+        call(post(SWAPS, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":2}
                 """.formatted(bob))
                 .andExpect(status().isConflict())
@@ -177,7 +177,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     @DisplayName("тимчасовий обмін, який нічого не змінить, відхиляється при створенні")
     void temporarySwapWithoutEffect_IsRejected() throws Exception {
         // У циклі 2 базовий відповідальний — Bob, тому обмін Alice<->Carol нічого не змінить.
-        call(post(SWAPS, chore), aliceToken, """
+        call(post(SWAPS, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":2}
                 """.formatted(carol))
                 .andExpect(status().isConflict())
@@ -204,12 +204,12 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
 
     private String createRequest(String token, UUID receiver, String swapType, Integer cycleNumber) throws Exception {
         String body = cycleNumber == null
-                ? call(post(SWAPS, chore), token, """
+                ? call(post(SWAPS, household, chore), token, """
                         {"receiverUserId":"%s","swapType":"%s"}
                         """.formatted(receiver, swapType))
                         .andExpect(status().isCreated())
                         .andReturn().getResponse().getContentAsString()
-                : call(post(SWAPS, chore), token, """
+                : call(post(SWAPS, household, chore), token, """
                         {"receiverUserId":"%s","swapType":"%s","cycleNumber":%d}
                         """.formatted(receiver, swapType, cycleNumber))
                         .andExpect(status().isCreated())
@@ -218,7 +218,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
     }
 
     private org.springframework.test.web.servlet.ResultActions accept(String requestId, String token) throws Exception {
-        return call(patch(SWAPS + "/{id}", chore, requestId), token, """
+        return call(patch(SWAPS + "/{id}", household, chore, requestId), token, """
                 {"status":"ACCEPTED"}
                 """);
     }

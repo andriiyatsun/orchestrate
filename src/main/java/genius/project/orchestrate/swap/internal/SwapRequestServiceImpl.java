@@ -7,6 +7,7 @@ import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
 import genius.project.orchestrate.chore.client.ChoreClient;
 import genius.project.orchestrate.common.exception.InvalidCycleNumberException;
+import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.swap.SwapRequestService;
 import genius.project.orchestrate.swap.SwapRequestStatus;
@@ -77,18 +78,24 @@ class SwapRequestServiceImpl implements SwapRequestService {
     }
 
     @Override
+    @RequireMember
     @Transactional(readOnly = true)
-    public List<SwapRequestResponse> getSwapRequests(UUID choreId) {
+    public List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId) {
+        requireChoreInHousehold(householdId, choreId);
         return repository.findByChoreId(choreId).stream()
                 .map(responseMapper::toResponse)
                 .toList();
     }
 
     @Override
+    @RequireMember
     @Transactional(readOnly = true)
-    public List<SwapRequestResponse> getSwapRequests(UUID choreId, SwapRequestStatus status) {
+    public List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId, SwapRequestStatus status) {
+        requireChoreInHousehold(householdId, choreId);
         if (status == null) {
-            return getSwapRequests(choreId);
+            return repository.findByChoreId(choreId).stream()
+                    .map(responseMapper::toResponse)
+                    .toList();
         }
         return repository.findByChoreIdAndStatus(choreId, status).stream()
                 .map(responseMapper::toResponse)
@@ -96,23 +103,29 @@ class SwapRequestServiceImpl implements SwapRequestService {
     }
 
     @Override
+    @RequireMember
     @Transactional(readOnly = true)
-    public SwapRequestResponse getSwapRequest(UUID choreId, UUID requestId) {
+    public SwapRequestResponse getSwapRequest(UUID householdId, UUID choreId, UUID requestId) {
+        requireChoreInHousehold(householdId, choreId);
         return responseMapper.toResponse(requireRequestOfChore(choreId, requestId));
     }
 
     @Override
+    @RequireMember
     @Transactional(readOnly = true)
-    public SwapRequestSummaryResponse getSummary(UUID choreId) {
+    public SwapRequestSummaryResponse getSummary(UUID householdId, UUID choreId) {
+        requireChoreInHousehold(householdId, choreId);
         Map<SwapRequestStatus, Long> byStatus = repository.countGroupedByStatus(choreId);
         long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
         return new SwapRequestSummaryResponse(choreId, total, byStatus);
     }
 
     @Override
+    @RequireMember
     @Transactional
     @AuditAction(action = "CREATE_SWAP_REQUEST")
-    public SwapRequestResponse createSwapRequest(UUID choreId, SwapRequestRequest request) {
+    public SwapRequestResponse createSwapRequest(UUID householdId, UUID choreId, SwapRequestRequest request) {
+        requireChoreInHousehold(householdId, choreId);
         UUID initiatorId = currentUserProvider.getUserId();
         UUID receiverId = request.receiverUserId();
         SwapType swapType = request.swapType();
@@ -158,11 +171,14 @@ class SwapRequestServiceImpl implements SwapRequestService {
     }
 
     @Override
+    @RequireMember
     @Transactional
     @AuditAction(action = "UPDATE_SWAP_REQUEST")
-    public SwapRequestResponse updateSwapRequest(UUID choreId,
+    public SwapRequestResponse updateSwapRequest(UUID householdId,
+                                                 UUID choreId,
                                                  UUID requestId,
                                                  SwapRequestUpdateRequest request) {
+        requireChoreInHousehold(householdId, choreId);
         UUID currentUserId = currentUserProvider.getUserId();
 
         SwapRequest existing = requireRequestOfChore(choreId, requestId);
@@ -187,11 +203,14 @@ class SwapRequestServiceImpl implements SwapRequestService {
     }
 
     @Override
+    @RequireMember
     @Transactional
     @AuditAction(action = "RESPOND_SWAP_REQUEST")
-    public SwapRequestResponse respondToSwapRequest(UUID choreId,
+    public SwapRequestResponse respondToSwapRequest(UUID householdId,
+                                                    UUID choreId,
                                                     UUID requestId,
                                                     SwapRequestStatusRequest request) {
+        requireChoreInHousehold(householdId, choreId);
         UUID currentUserId = currentUserProvider.getUserId();
 
         SwapRequest existing = requireRequestOfChore(choreId, requestId);
@@ -237,9 +256,11 @@ class SwapRequestServiceImpl implements SwapRequestService {
     }
 
     @Override
+    @RequireMember
     @Transactional
     @AuditAction(action = "DELETE_SWAP_REQUEST")
-    public void deleteSwapRequest(UUID choreId, UUID requestId) {
+    public void deleteSwapRequest(UUID householdId, UUID choreId, UUID requestId) {
+        requireChoreInHousehold(householdId, choreId);
         UUID currentUserId = currentUserProvider.getUserId();
 
         SwapRequest existing = requireRequestOfChore(choreId, requestId);
@@ -248,6 +269,12 @@ class SwapRequestServiceImpl implements SwapRequestService {
 
         repository.deleteById(existing.id());
         log.info("Swap request deleted: requestId={}, choreId={}, by={}", requestId, choreId, currentUserId);
+    }
+
+    private void requireChoreInHousehold(UUID householdId, UUID choreId) {
+        if (!choreClient.householdIdOf(choreId).map(householdId::equals).orElse(false)) {
+            throw ResourceNotFoundException.of("chore", choreId);
+        }
     }
 
     private SwapRequest requireRequestOfChore(UUID choreId, UUID requestId) {

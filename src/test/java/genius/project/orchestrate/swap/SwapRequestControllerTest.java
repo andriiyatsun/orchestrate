@@ -35,6 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 class SwapRequestControllerTest {
 
+    private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
+
     private static final UUID CHORE_ID     = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID OTHER_CHORE  = UUID.fromString("99999999-9999-9999-9999-999999999999");
     private static final UUID REQUEST_ID   = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -53,9 +55,9 @@ class SwapRequestControllerTest {
     @Test
     void should_return201_when_createPermanentSwapRequestSucceeds() throws Exception {
         SwapRequestResponse response = response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.PERMANENT, null);
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any())).thenReturn(response);
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any())).thenReturn(response);
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
@@ -73,9 +75,9 @@ class SwapRequestControllerTest {
     @Test
     void should_return201_when_createTemporarySwapRequestSucceeds() throws Exception {
         SwapRequestResponse response = response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.TEMPORARY, 5);
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any())).thenReturn(response);
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any())).thenReturn(response);
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"TEMPORARY","cycleNumber":5}
@@ -87,10 +89,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_initiatorEqualsReceiver() throws Exception {
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any()))
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new InvalidSwapRequestRecipientException(INITIATOR_ID, CHORE_ID));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
@@ -102,10 +104,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_initiatorIsNotChoreParticipant() throws Exception {
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any()))
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new NotChoreParticipantException(INITIATOR_ID, CHORE_ID));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
@@ -117,10 +119,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_receiverIsNotChoreParticipant() throws Exception {
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any()))
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new NotChoreParticipantException(RECEIVER_ID, CHORE_ID));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
@@ -132,10 +134,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return409_when_duplicatePendingExists() throws Exception {
-        when(swapRequestService.createSwapRequest(eq(CHORE_ID), any()))
+        when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new DuplicateSwapRequestException(CHORE_ID, INITIATOR_ID, RECEIVER_ID));
 
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
@@ -147,7 +149,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_receiverUserIdMissing() throws Exception {
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"swapType":"PERMANENT"}
@@ -159,7 +161,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_swapTypeMissing() throws Exception {
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s"}
@@ -171,7 +173,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_receiverUserIdMalformed() throws Exception {
-        mockMvc.perform(post("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"not-a-uuid","swapType":"PERMANENT"}
@@ -186,10 +188,10 @@ class SwapRequestControllerTest {
     @Test
     void should_return200_when_acceptSwapRequest() throws Exception {
         SwapRequestResponse response = response(REQUEST_ID, SwapRequestStatus.ACCEPTED, SwapType.PERMANENT, null);
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenReturn(response);
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"ACCEPTED"}
@@ -202,10 +204,10 @@ class SwapRequestControllerTest {
     @Test
     void should_return200_when_rejectSwapRequest() throws Exception {
         SwapRequestResponse response = response(REQUEST_ID, SwapRequestStatus.REJECTED, SwapType.PERMANENT, null);
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenReturn(response);
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"REJECTED"}
@@ -216,10 +218,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return403_when_currentUserIsNotReceiver() throws Exception {
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new NotSwapRequestReceiverException(INITIATOR_ID, REQUEST_ID));
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"ACCEPTED"}
@@ -231,10 +233,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return404_when_requestNotFound() throws Exception {
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"ACCEPTED"}
@@ -246,10 +248,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return404_when_requestBelongsToOtherChore() throws Exception {
-        when(swapRequestService.respondToSwapRequest(eq(OTHER_CHORE), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(OTHER_CHORE), eq(REQUEST_ID), any()))
                 .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", OTHER_CHORE, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, OTHER_CHORE, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"ACCEPTED"}
@@ -261,11 +263,11 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return422_when_requestAlreadyResolved() throws Exception {
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new InvalidSwapRequestStatusException(
                         REQUEST_ID, SwapRequestStatus.ACCEPTED, SwapRequestStatus.REJECTED));
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"REJECTED"}
@@ -280,11 +282,11 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return422_when_statusSetBackToPending() throws Exception {
-        when(swapRequestService.respondToSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new InvalidSwapRequestStatusException(
                         REQUEST_ID, SwapRequestStatus.PENDING, SwapRequestStatus.PENDING));
 
-        mockMvc.perform(patch("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(patch("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"PENDING"}
@@ -298,10 +300,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return200WithList_when_getSwapRequests() throws Exception {
-        when(swapRequestService.getSwapRequests(CHORE_ID, null))
+        when(swapRequestService.getSwapRequests(HOUSEHOLD_ID, CHORE_ID, null))
                 .thenReturn(List.of(response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(REQUEST_ID.toString()))
@@ -313,10 +315,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return200_when_getSingleSwapRequest() throws Exception {
-        when(swapRequestService.getSwapRequest(CHORE_ID, REQUEST_ID))
+        when(swapRequestService.getSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .thenReturn(response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(REQUEST_ID.toString()))
                 .andExpect(jsonPath("$.status").value("PENDING"));
@@ -324,20 +326,20 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return404_when_getSingleSwapRequestNotFound() throws Exception {
-        when(swapRequestService.getSwapRequest(CHORE_ID, REQUEST_ID))
+        when(swapRequestService.getSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .thenThrow(new ResourceNotFoundException("SWAP_REQUEST_NOT_FOUND", "Swap request not found: " + REQUEST_ID));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SWAP_REQUEST_NOT_FOUND"));
     }
 
     @Test
     void should_return200WithFilteredList_when_statusProvided() throws Exception {
-        when(swapRequestService.getSwapRequests(CHORE_ID, SwapRequestStatus.PENDING))
+        when(swapRequestService.getSwapRequests(HOUSEHOLD_ID, CHORE_ID, SwapRequestStatus.PENDING))
                 .thenReturn(List.of(response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.PERMANENT, null)));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests", CHORE_ID)
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
                         .param("status", "PENDING"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -348,13 +350,13 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return200_when_getSummary() throws Exception {
-        when(swapRequestService.getSummary(CHORE_ID)).thenReturn(new SwapRequestSummaryResponse(
+        when(swapRequestService.getSummary(HOUSEHOLD_ID, CHORE_ID)).thenReturn(new SwapRequestSummaryResponse(
                 CHORE_ID, 3, Map.of(
                         SwapRequestStatus.PENDING, 2L,
                         SwapRequestStatus.ACCEPTED, 1L,
                         SwapRequestStatus.REJECTED, 0L)));
 
-        mockMvc.perform(get("/api/v1/chores/{choreId}/swap-requests/summary", CHORE_ID))
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/summary", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.total").value(3))
@@ -366,10 +368,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return200_when_updatePendingSwapRequest() throws Exception {
-        when(swapRequestService.updateSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.updateSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenReturn(response(REQUEST_ID, SwapRequestStatus.PENDING, SwapType.TEMPORARY, 5));
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"swapType":"TEMPORARY","cycleNumber":5}
@@ -381,7 +383,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return400_when_updateRequestHasNoSwapType() throws Exception {
-        mockMvc.perform(put("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"cycleNumber":5}
@@ -392,10 +394,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return403_when_updaterIsNotInitiator() throws Exception {
-        when(swapRequestService.updateSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.updateSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new NotSwapRequestInitiatorException(RECEIVER_ID, REQUEST_ID));
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"swapType":"PERMANENT"}
@@ -406,10 +408,10 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return409_when_updatingResolvedRequest() throws Exception {
-        when(swapRequestService.updateSwapRequest(eq(CHORE_ID), eq(REQUEST_ID), any()))
+        when(swapRequestService.updateSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new SwapRequestNotEditableException(REQUEST_ID, SwapRequestStatus.ACCEPTED));
 
-        mockMvc.perform(put("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID)
+        mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"swapType":"PERMANENT"}
@@ -422,18 +424,18 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return204_when_deletePendingSwapRequest() throws Exception {
-        mockMvc.perform(delete("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .andExpect(status().isNoContent());
 
-        verify(swapRequestService).deleteSwapRequest(CHORE_ID, REQUEST_ID);
+        verify(swapRequestService).deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
     }
 
     @Test
     void should_return403_when_deleterIsNotInitiator() throws Exception {
         org.mockito.Mockito.doThrow(new NotSwapRequestInitiatorException(RECEIVER_ID, REQUEST_ID))
-                .when(swapRequestService).deleteSwapRequest(CHORE_ID, REQUEST_ID);
+                .when(swapRequestService).deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
-        mockMvc.perform(delete("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("NOT_SWAP_REQUEST_INITIATOR"));
     }
@@ -441,9 +443,9 @@ class SwapRequestControllerTest {
     @Test
     void should_return409_when_deletingResolvedRequest() throws Exception {
         org.mockito.Mockito.doThrow(new SwapRequestNotEditableException(REQUEST_ID, SwapRequestStatus.REJECTED))
-                .when(swapRequestService).deleteSwapRequest(CHORE_ID, REQUEST_ID);
+                .when(swapRequestService).deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
-        mockMvc.perform(delete("/api/v1/chores/{choreId}/swap-requests/{id}", CHORE_ID, REQUEST_ID))
+        mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SWAP_REQUEST_NOT_EDITABLE"));
     }

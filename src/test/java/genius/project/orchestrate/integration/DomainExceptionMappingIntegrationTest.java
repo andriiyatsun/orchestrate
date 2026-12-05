@@ -75,7 +75,7 @@ class DomainExceptionMappingIntegrationTest extends IntegrationTestBase {
     void swapRequestNotFound() throws Exception {
         call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), aliceToken)
                 .andExpect(status().isCreated());
-        call(get("/api/v1/chores/{c}/swap-requests/{id}", chore, UUID.randomUUID()), aliceToken)
+        call(get("/api/v1/households/{h}/chores/{c}/swap-requests/{id}", household, chore, UUID.randomUUID()), aliceToken)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SWAP_REQUEST_NOT_FOUND"));
     }

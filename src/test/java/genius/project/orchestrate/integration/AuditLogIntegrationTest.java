@@ -96,7 +96,7 @@ class AuditLogIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated());
 
         // Спроба створити TEMPORARY swap без cycleNumber (кидає InvalidCycleNumberException -> ValidationException)
-        call(post("/api/v1/chores/{c}/swap-requests", chore), ownerToken, """
+        call(post("/api/v1/households/{h}/chores/{c}/swap-requests", household, chore), ownerToken, """
                 {"receiverUserId":"%s","swapType":"TEMPORARY"}
                 """.formatted(resident))
                 .andExpect(status().isBadRequest())

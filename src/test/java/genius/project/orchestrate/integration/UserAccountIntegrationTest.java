@@ -213,7 +213,7 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
         call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), carolToken)
                 .andExpect(status().isCreated());
 
-        String pendingBody = call(post("/api/v1/chores/{c}/swap-requests", chore), bobToken, """
+        String pendingBody = call(post("/api/v1/households/{h}/chores/{c}/swap-requests", household, chore), bobToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(carol))
                 .andExpect(status().isCreated())
