@@ -1,22 +1,24 @@
 package genius.project.orchestrate.swap.internal.persistence;
 
 import genius.project.orchestrate.chore.SwapType;
-import genius.project.orchestrate.swap.SwapRequestStatus;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
+import genius.project.orchestrate.swap.SwapRequestStatus;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
 import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,19 +26,23 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Перевіряє збереження запитів на обмін у PostgreSQL: колонки, сортування, кількість запитів.
+ */
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
+@Import(TestcontainersConfiguration.class)
 class SwapRequestPersistenceTest {
 
     private static final UUID CHORE_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID OTHER_CHORE_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c2");
     private static final UUID INITIATOR = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID RECEIVER = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
-    private static final LocalDateTime BASE_TIME = LocalDateTime.of(2026, 1, 1, 12, 0);
+    private static final Instant BASE_TIME = Instant.parse("2026-01-01T12:00:00Z");
 
     @Autowired
-    private SwapRequestJpaRepository repository;
+    private SpringDataSwapRequestRepository repository;
 
     @Autowired
     private JpaSwapRequestRepository adapter;
@@ -119,7 +125,7 @@ class SwapRequestPersistenceTest {
         @DisplayName("explicit @Query filters by status and orders by creation time desc")
         void explicitQueryFiltersAndOrders() {
             repository.save(entity(SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
-            repository.save(entityAt(SwapRequestStatus.PENDING, SwapType.PERMANENT, null, BASE_TIME.plusHours(1)));
+            repository.save(entityAt(SwapRequestStatus.PENDING, SwapType.PERMANENT, null, BASE_TIME.plusSeconds(3600)));
             repository.save(entity(SwapRequestStatus.ACCEPTED, SwapType.PERMANENT, null));
 
             List<SwapRequestEntity> pending = repository.findByChoreIdAndStatusOrdered(
@@ -127,14 +133,14 @@ class SwapRequestPersistenceTest {
 
             assertThat(pending).hasSize(2);
             assertThat(pending).extracting(SwapRequestEntity::getCreatedAt)
-                    .containsExactly(BASE_TIME.plusHours(1), BASE_TIME);
+                    .containsExactly(BASE_TIME.plusSeconds(3600), BASE_TIME);
         }
 
         @Test
         @DisplayName("explicit @Query finds requests involving the user on either side")
         void explicitQueryInvolvingUser() {
             repository.save(entity(SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
-            repository.save(entityAt(SwapRequestStatus.PENDING, SwapType.PERMANENT, null, BASE_TIME.plusHours(2)));
+            repository.save(entityAt(SwapRequestStatus.PENDING, SwapType.PERMANENT, null, BASE_TIME.plusSeconds(7200)));
             repository.save(entity(OTHER_CHORE_ID, SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
 
             assertThat(repository.findInvolvingUser(CHORE_ID, RECEIVER)).hasSize(2);
@@ -236,7 +242,7 @@ class SwapRequestPersistenceTest {
 
             SwapRequest updated = adapter.update(new SwapRequest(
                     saved.getId(), CHORE_ID, INITIATOR, RECEIVER,
-                    SwapRequestStatus.PENDING, SwapType.TEMPORARY, 7, BASE_TIME.plusDays(30)));
+                    SwapRequestStatus.PENDING, SwapType.TEMPORARY, 7, BASE_TIME.plusSeconds(30L * 24 * 3600), null));
 
             assertThat(updated.status()).isEqualTo(SwapRequestStatus.PENDING);
             assertThat(updated.swapType()).isEqualTo(SwapType.TEMPORARY);
@@ -261,12 +267,12 @@ class SwapRequestPersistenceTest {
         @DisplayName("findByChoreId returns the newest request first")
         void findByChoreIdOrdersDesc() {
             repository.save(entity(SwapRequestStatus.PENDING, SwapType.PERMANENT, null));
-            repository.save(entityAt(SwapRequestStatus.REJECTED, SwapType.PERMANENT, null, BASE_TIME.plusDays(1)));
+            repository.save(entityAt(SwapRequestStatus.REJECTED, SwapType.PERMANENT, null, BASE_TIME.plusSeconds(24 * 3600)));
 
             List<SwapRequest> requests = adapter.findByChoreId(CHORE_ID);
 
             assertThat(requests).extracting(SwapRequest::createdAt)
-                    .containsExactly(BASE_TIME.plusDays(1), BASE_TIME);
+                    .containsExactly(BASE_TIME.plusSeconds(24 * 3600), BASE_TIME);
         }
     }
 
@@ -278,13 +284,15 @@ class SwapRequestPersistenceTest {
         return entityAt(choreId, status, type, cycle, BASE_TIME);
     }
 
-    private SwapRequestEntity entityAt(SwapRequestStatus status, SwapType type, Integer cycle, LocalDateTime createdAt) {
+    private SwapRequestEntity entityAt(SwapRequestStatus status, SwapType type, Integer cycle, Instant createdAt) {
         return entityAt(CHORE_ID, status, type, cycle, createdAt);
     }
 
     private SwapRequestEntity entityAt(UUID choreId, SwapRequestStatus status, SwapType type,
-                                       Integer cycle, LocalDateTime createdAt) {
+                                       Integer cycle, Instant createdAt) {
         SwapRequestEntity entity = new SwapRequestEntity();
+        // Ідентифікатор генерує застосунок: @GeneratedValue у сутності більше немає.
+        entity.setId(UUID.randomUUID());
         entity.setChoreId(choreId);
         entity.setInitiatorUserId(INITIATOR);
         entity.setReceiverUserId(RECEIVER);

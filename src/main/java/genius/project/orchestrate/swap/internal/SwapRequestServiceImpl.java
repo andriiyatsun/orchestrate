@@ -1,5 +1,7 @@
 package genius.project.orchestrate.swap.internal;
 
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
@@ -29,11 +31,18 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Реалізація життєвого циклу запиту на обмін чергою: створення, зміна умов, відповідь отримувача
+ * та видалення.
+ * <p>Зміни статусу виконуються в транзакції. Прийняття публікує {@link TurnSwapRequestedEvent},
+ * який слухач модуля {@code chore} обробляє синхронно в цій самій транзакції, тому збій зміни
+ * порядку ротації відкочує й статус запиту.
+ */
 @Service
 public class SwapRequestServiceImpl implements SwapRequestService {
 
@@ -115,15 +124,16 @@ public class SwapRequestServiceImpl implements SwapRequestService {
 
         Integer cycleNumber = resolveCycleNumber(choreId, swapType, request.cycleNumber());
 
+        // Ідентифікатор генерує застосунок; версія нового запиту — null (новий об'єкт).
         SwapRequest saved = repository.save(new SwapRequest(
-                null,
+                UUID.randomUUID(),
                 choreId,
                 initiatorId,
                 receiverId,
                 SwapRequestStatus.PENDING,
                 swapType,
                 cycleNumber,
-                LocalDateTime.now()));
+                Instant.now(), null));
 
         log.info("Swap request created: requestId={}, choreId={}, initiatorId={}, receiverId={}, swapType={}",
                 saved.id(), choreId, initiatorId, receiverId, swapType);
@@ -152,7 +162,7 @@ public class SwapRequestServiceImpl implements SwapRequestService {
                 existing.status(),
                 request.swapType(),
                 cycleNumber,
-                existing.createdAt()));
+                existing.createdAt(), existing.version()));
 
         log.info("Swap request updated: requestId={}, choreId={}, by={}, swapType={}, cycleNumber={}",
                 requestId, choreId, currentUserId, request.swapType(), cycleNumber);
@@ -191,7 +201,7 @@ public class SwapRequestServiceImpl implements SwapRequestService {
                 targetStatus,
                 existing.swapType(),
                 existing.cycleNumber(),
-                existing.createdAt()));
+                existing.createdAt(), existing.version()));
 
         log.info("Swap request {}: requestId={}, choreId={}, by={}",
                 targetStatus, requestId, choreId, currentUserId);

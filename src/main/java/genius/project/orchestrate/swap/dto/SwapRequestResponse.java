@@ -4,7 +4,7 @@ import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Schema(description = "Запит на обмін чергою")
@@ -31,6 +31,6 @@ public record SwapRequestResponse(
                 example = "3", nullable = true)
         Integer cycleNumber,
 
-        @Schema(description = "Момент створення запиту", example = "2026-10-05T18:45:00")
-        LocalDateTime createdAt
+        @Schema(description = "Момент створення запиту в ISO-8601 UTC", example = "2026-10-05T18:45:00Z")
+        Instant createdAt
 ) {}

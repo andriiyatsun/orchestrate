@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -67,6 +68,21 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
                 "id = cast(? as uuid) and status = 'PENDING' and swap_type = 'PERMANENT' "
                         + "and cycle_number is null and initiator_user_id = ? and receiver_user_id = ?",
                 id, alice, bob)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("createdAt у відповіді — ISO-8601 з Z, а id генерує застосунок")
+    void create_ShouldReturnIsoInstantAndApplicationGeneratedId() throws Exception {
+        String body = call(post(URL, chore), aliceToken, """
+                {"receiverUserId":"%s","swapType":"PERMANENT"}
+                """.formatted(bob))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.createdAt", matchesPattern(".+Z$")))
+                .andReturn().getResponse().getContentAsString();
+
+        String id = JsonPath.read(body, "$.id");
+        // Рядок вставлено з тим самим id, який застосунок згенерував, і з version = 0.
+        assertThat(db.count("swap_requests", "id = cast(? as uuid) and version = 0", id)).isEqualTo(1);
     }
 
     @Test

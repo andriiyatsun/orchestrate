@@ -12,7 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,7 +39,7 @@ class SwapRequestControllerTest {
     private static final UUID REQUEST_ID   = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID INITIATOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID RECEIVER_ID  = UUID.fromString("22222222-2222-2222-2222-222222222222");
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 1, 1, 12, 0);
+    private static final Instant NOW = Instant.parse("2026-01-01T12:00:00Z");
 
     @Autowired
     private MockMvc mockMvc;

@@ -1,5 +1,7 @@
 package genius.project.orchestrate.swap.internal;
 
+import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository;
+
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
 import genius.project.orchestrate.chore.client.ChoreClient;
@@ -32,7 +34,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,7 +64,7 @@ class SwapRequestServiceImplTest {
     private static final UUID REQUEST_ID = UUID.randomUUID();
     private static final UUID INITIATOR  = UUID.randomUUID();
     private static final UUID RECEIVER   = UUID.randomUUID();
-    private static final LocalDateTime NOW = LocalDateTime.now();
+    private static final Instant NOW = Instant.now();
 
     @BeforeEach
     void stubResponseMapper() {
@@ -567,6 +569,6 @@ class SwapRequestServiceImplTest {
     }
 
     private SwapRequest swapRequest(SwapRequestStatus status, SwapType type, Integer cycle) {
-        return new SwapRequest(REQUEST_ID, CHORE_ID, INITIATOR, RECEIVER, status, type, cycle, NOW);
+        return new SwapRequest(REQUEST_ID, CHORE_ID, INITIATOR, RECEIVER, status, type, cycle, NOW, null);
     }
 }

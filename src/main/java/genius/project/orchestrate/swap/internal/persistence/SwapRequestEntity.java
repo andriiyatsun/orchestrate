@@ -6,22 +6,32 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * JPA-сутність запиту на обмін чергою (таблиця {@code swap_requests}).
+ * <p>{@code version} — лічильник оптимістичного блокування: {@code null} означає новий запит,
+ * а зміна статусу або умов обміну збільшує його на одиницю. Це не дає двом одночасним
+ * відповідям на один запит обом застосувати обмін.
+ * <p>Ідентифікатор генерує застосунок ({@code UUID.randomUUID()}) і передає його в доменному
+ * об'єкті: {@code @GeneratedValue} тут немає, тому вставка не залежить від генератора БД.
+ */
 @Entity
 @Table(name = "swap_requests")
 public class SwapRequestEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @Column(name = "chore_id", nullable = false, updatable = false)
     private UUID choreId;
@@ -44,13 +54,25 @@ public class SwapRequestEntity {
     private Integer cycleNumber;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     protected SwapRequestEntity() {
     }
 
     public UUID getId() {
         return id;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    /**
+     * Заповнюється мапером із доменного об'єкта під час створення або оновлення запиту.
+     * Далі версією керує Hibernate, тому в прикладному коді сетер не використовується.
+     */
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public UUID getChoreId() {
@@ -77,7 +99,7 @@ public class SwapRequestEntity {
         return cycleNumber;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
@@ -109,7 +131,7 @@ public class SwapRequestEntity {
         this.cycleNumber = cycleNumber;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 
@@ -118,15 +140,24 @@ public class SwapRequestEntity {
         if (this == other) {
             return true;
         }
-        if (other == null || getClass() != other.getClass()) {
+        if (!(other instanceof 
+SwapRequestEntity
+ that)) {
             return false;
         }
-        SwapRequestEntity that = (SwapRequestEntity) other;
-        return id != null && id.equals(that.id);
+        return 
+id
+ != null && 
+id
+.equals(that.
+getId
+());
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : System.identityHashCode(this);
+        return 
+SwapRequestEntity
+.class.hashCode();
     }
 }
