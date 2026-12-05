@@ -42,7 +42,7 @@
 | 9 | `rotation_order` | `chore` | впорядкований `baseOrder` ротації | `(chore_id, position)` |
 | 10 | `chore_completions` | `chore` | факти виконання та підтвердження | `id` UUID |
 | 11 | `swap_requests` | `swap` | запити на обмін чергою | `id` UUID |
-| 12 | `scheduled_swaps` | `swap` / `chore` | відкладений обмін для `TEMPORARY`, застосовується при `advance` | `id` UUID |
+| 12 | `scheduled_swaps` | `swap` / `chore` | відкладений обмін для `TEMPORARY`: замінює відповідального лише у своєму циклі, базовий порядок не змінює | `id` UUID |
 | 13 | `audit_log` | `audit` | журнал аудиту бізнес-операцій: один рядок = один виклик `@AuditAction` | `id` UUID |
 
 ## 3. Стовпці
@@ -55,6 +55,7 @@
 | `users` | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | момент реєстрації |
 | `users` | `password_hash` | `VARCHAR(255)` | NULL | Argon2id-хеш у форматі PHC (міграція `V2`); `NULL` — акаунт без пароля, увійти не може |
 | `users` | `enabled` | `BOOLEAN` | NOT NULL | `DEFAULT TRUE` (міграція `V2`); `FALSE` блокує вхід |
+| `users` | `deleted_at` | `TIMESTAMP WITH TIME ZONE` | NULL | позначка анонімізації (міграція `V12`); `NULL` — активний користувач, інакше вхід закритий, а `displayName`/`email` уже анонімізовані |
 | `households` | `id` | `UUID` | NOT NULL | первинний ключ |
 | `households` | `name` | `VARCHAR(120)` | NOT NULL | назва дому |
 | `households` | `owner_id` | `UUID` | NOT NULL | FK → `users.id`, `RESTRICT` |
@@ -64,7 +65,7 @@
 | `memberships` | `joined_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | коли учасник приєднався |
 | `membership_permissions` | `household_id` | `UUID` | NOT NULL | частина PK, входить у складений FK → `memberships` |
 | `membership_permissions` | `user_id` | `UUID` | NOT NULL | частина PK, входить у складений FK → `memberships` |
-| `membership_permissions` | `permission` | `VARCHAR(50)` | NOT NULL | частина PK; `MANAGE_CHORES`, `CONFIRM_COMPLETIONS`, `INVITE_MEMBERS`, `MANAGE_MEMBERS` |
+| `membership_permissions` | `permission` | `VARCHAR(50)` | NOT NULL | частина PK; `MANAGE_CHORES`, `CONFIRM_COMPLETIONS`, `ASSIGN_PARTICIPANTS`, `INVITE_MEMBERS`, `MANAGE_MEMBERS` |
 | `invitation_codes` | `code` | `VARCHAR(32)` | NOT NULL | первинний ключ |
 | `invitation_codes` | `household_id` | `UUID` | NOT NULL | `uq_invitation_codes_household` — один активний код на дім |
 | `invitation_codes` | `created_by_user_id` | `UUID` | NOT NULL | FK → `users.id`, `RESTRICT` |
@@ -111,7 +112,7 @@
 | `scheduled_swaps` | `chore_id` | `UUID` | NOT NULL | FK → `chores.id`, `CASCADE` |
 | `scheduled_swaps` | `from_user_id` | `UUID` | NOT NULL | FK → `users.id`, `RESTRICT` |
 | `scheduled_swaps` | `to_user_id` | `UUID` | NOT NULL | FK → `users.id`, `RESTRICT` |
-| `scheduled_swaps` | `cycle_number` | `INT` | NOT NULL | цикл, у якому обмін застосовується |
+| `scheduled_swaps` | `cycle_number` | `INT` | NOT NULL | цикл, у якому обмін замінює відповідального; після переходу на наступний цикл запис не діє й прибирається |
 | `scheduled_swaps` | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | момент створення |
 | `audit_log` | `id` | `UUID` | NOT NULL | первинний ключ |
 | `audit_log` | `occurred_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | момент початку виклику |
@@ -158,7 +159,7 @@
 |---|---|
 | `chk_chores_recurrence` | `recurrence_days BETWEEN 1 AND 365` |
 | `chk_users_role` | `role IN ('USER','ADMIN')`; до міграції `V7` називалося `ck_users_role` |
-| `chk_membership_permissions_permission` | `permission IN ('MANAGE_CHORES','CONFIRM_COMPLETIONS','INVITE_MEMBERS','MANAGE_MEMBERS')` (міграція `V7`) |
+| `chk_membership_permissions_permission` | `permission IN ('MANAGE_CHORES','CONFIRM_COMPLETIONS','ASSIGN_PARTICIPANTS','INVITE_MEMBERS','MANAGE_MEMBERS')` (`V7`, розширено у `V11`) |
 | `chk_rotation_schedules_index` | `current_index >= 0` |
 | `chk_rotation_schedules_cycle` | `current_cycle_number >= 0` |
 | `chk_rotation_order_position` | `position >= 0` (міграція `V7`) |
@@ -187,7 +188,7 @@
 | `idx_chore_completions_status_completed_at` | вибірка виконань за статусом і часом завершення (міграція `V7`) |
 | `idx_swap_requests_chore` | вибірка запитів обов'язку |
 | `idx_swap_requests_pending` | перевірка дублю `PENDING` за парою учасників |
-| `idx_scheduled_swaps_chore_cycle` | пошук і очищення відкладених обмінів за циклом |
+| `idx_scheduled_swaps_chore_cycle` | пошук відкладених обмінів поточного циклу та очищення старіших |
 | `idx_memberships_user` | доми користувача |
 | `idx_audit_log_occurred_at`, `idx_audit_log_user`, `idx_audit_log_action` | вибірка журналу аудиту за часом, користувачем, операцією |
 
@@ -207,4 +208,7 @@
 | BR-D10 | Колонка `version` (`@Version`, міграція `V7`) є в `rotation_schedules`, `swap_requests` і `chore_completions`: одночасне оновлення того самого рядка відхиляється, а застосунок повертає 409 `CONCURRENT_MODIFICATION`. Зміна порядку ротації теж збільшує `rotation_schedules.version`, бо колекція `rotation_order` належить цьому рядку. |
 | BR-D11 | Крос-модульні зовнішні ключі вимагають наявних рядків у цільових таблицях: `user`, `household` і `chore` мають бути заповнені в БД раніше за `swap_requests` і `scheduled_swaps`, інакше вставка відхиляється `FK`-перевіркою. |
 | BR-D12 | `audit_log` пишеться в **окремій транзакції** (`SpringDataAuditLogRepository.save` з `Propagation.REQUIRES_NEW`): відкат бізнес-транзакції через помилку валідації чи бізнес-правила не знищує запис. `user_id` без FK — запис історичний і переживає видалення користувача. Збій запису аудиту журналюється в `JpaAuditLogService` і не підміняє оригінальний виняток бізнес-методу. |
+| BR-D16 | Статистика виконань (`GET /api/v1/households/{householdId}/statistics`) рахується одним агрегатним запитом: `SELECT completed_by_user_id, chore_id, COUNT(*) FROM chore_completions WHERE chore_id IN (SELECT id FROM chores WHERE household_id = :householdId) AND completed_at >= :from AND completed_at < :to AND status IN ('CONFIRMED','NOT_REQUIRED') GROUP BY completed_by_user_id, chore_id`. Цей запит обслуговує наявний індекс `idx_chore_completions_status_completed_at` (міграція `V7`), тому нового індексу не додається. Назви обов'язків беруться окремим запитом до `chores` за домом, мешканці — з `memberships`. |
+| BR-D15 | `users.deleted_at` (міграція `V12`) — єдине місце, де зберігається факт видалення. Фізичного `DELETE FROM users` немає: на `users` посилаються `chore_completions`, `swap_requests` і `audit_log` з `ON DELETE RESTRICT`. Індекс `idx_users_deleted_at` прискорює вибірку активних користувачів. Хеш пароля очищується в тій самій транзакції; колонка вже NULL-дозволена з `V2`, тому обмеження не знімалось. |
+| BR-D14 | `V10__remove_former_members_from_rotations.sql` — разова очистка (узгоджений виняток із принципу «не виправляти дані автоматично»): прибирає з `chore_participants` і `rotation_order` користувачів без членства в домі, перенумеровує позиції `0..n-1`, зберігає відповідального (або передає чергу наступному), видаляє їхні `scheduled_swaps` і відхиляє їхні `PENDING`-запити, збільшуючи `version`. `cycle_number` не змінюється. Далі таке прибирання робиться у транзакції виходу учасника, без міграцій. |
 | BR-D13 | «Одне виконання на цикл» забезпечує частковий унікальний індекс `uq_chore_completions_chore_cycle` з умовою `WHERE status <> 'REJECTED'`. Відхилене виконання не блокує повторну відмітку в тому самому циклі. Рядки з `cycle_number IS NULL` не конфліктують між собою, бо `NULL` у PostgreSQL не дорівнює сам собі. |

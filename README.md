@@ -93,6 +93,14 @@ stateDiagram-v2
 
 Єдиний дозволений перехід — розгляд запису у стані `PENDING`. Усі три інші стани кінцеві.
 
+### Статистика виконань і дедлайн циклу
+
+- `GET /api/v1/households/{householdId}/statistics?from=…&to=…` — обов'язкові ISO-8601 `Instant`; `from` включно, `to` виключно, за `completedAt`. Якщо `from` не раніше `to` — 400 `INVALID_PERIOD`. Доступ лише мешканцю дому (`@householdAccess.isMember`).
+- Враховуються лише статуси `CONFIRMED` і `NOT_REQUIRED`. `PENDING` і `REJECTED` не рахуються.
+- У відповіді всі поточні мешканці дому, зокрема з `totalCount = 0` і порожнім `byChore`; колишні мешканці не показуються. `byChore` містить лише обов'язки з `count > 0`, із назвою обов'язку. Порядок стабільний: `members` за `userId`, `byChore` за `choreId`.
+- Дані беруться трьома запитами (агрегат виконань, обов'язки дому, мешканці), а не по запиту на мешканця.
+- `GET /api/v1/chores/{choreId}/assignment` додатково повертає `dueAt` = `cycleStartedAt + recurrenceDays` днів і `overdue` = `clock.instant().isAfter(dueAt)`. Час не змінює відповідального: прострочений цикл лише позначається. Якщо даних для дедлайну немає, `dueAt = null` і `overdue = false`.
+
 ### Як виникають статуси та що відбувається при переході
 
 | Момент | Статус запису | Ініціатор і API | Наслідки |
@@ -113,8 +121,9 @@ stateDiagram-v2
 | BR-C5 | Підтверджений запис (`CONFIRMED`) завершує цикл: відповідальним стає наступний учасник групи за ротацією. |
 | BR-C6 | Відхилений запис (`REJECTED`) цикл не завершує: відповідальним лишається той самий учасник. Він може відмітити виконання знову — це створює **новий** запис `ChoreCompletion` (`PENDING`), а відхилений лишається в історії. |
 | BR-C7 | Кінцевий статус не можна змінити повторним запитом: повторне підтвердження, повторне відхилення, а також «передумав» (`REJECTED → CONFIRMED` і навпаки) дають `422`. |
+| BR-C10 | Підтверджувати або відхиляти може лише учасник дому цього обов'язку (`CONFIRMER_NOT_HOUSEHOLD_MEMBER`, 409) з правом `CONFIRM_COMPLETIONS` (`CONFIRMER_LACKS_PERMISSION`, 409). Власник дому має всі права. Учасником групи виконання обов'язку бути не обов'язково. |
 | BR-C8 | На один цикл ротації — щонайбільше одне виконання, яке не відхилено. Запис зберігає `cycleNumber` циклу, у якому його створено; повторна відмітка в тому самому циклі дає 409 `COMPLETION_ALREADY_EXISTS_FOR_CYCLE`, а від одночасних повторів додатково захищає частковий унікальний індекс `uq_chore_completions_chore_cycle`. Після `REJECTED` відмітити можна знову. |
-| BR-C9 | Підтвердження просуває ротацію лише для виконання поточного циклу. Якщо `cycleNumber` виконання не збігається з поточним циклом (ротація вже пішла далі), статус змінюється, але `advance` не викликається. Виконання без `cycleNumber` (створені до міграції `V8`) поводяться як раніше. |
+| BR-C9 | Підтвердження просуває ротацію лише тоді, коли виконання належить поточному циклу **і** його виконавець досі є поточним відповідальним (обидва значення з одного читання розкладу). Інакше статус змінюється, але `advance` не викликається. Виконання без `cycleNumber` (створені до міграції `V8`) поводяться як раніше — ротація просувається. |
 
 Кінцеві статуси незмінні, тому статистика участі (агрегувальні запити над `ChoreCompletion`) не «пливе»
 заднім числом.
@@ -242,8 +251,8 @@ RotationServiceImpl(RotationRepository rotationRepository,
 
 | Стратегія | `SwapType` | Що робить | Результат |
 |---|---|---|---|
-| `PermanentSwapStrategy` | `PERMANENT` | Викликає `current.swapParticipants(from, to)`: міняє двох у `baseOrder`; якщо відповідальний серед них — `currentIndex` слідує за ним; цикл не змінюється | `ApplyNow` |
-| `TemporarySwapStrategy` | `TEMPORARY` | Не чіпає поточну ротацію; зберігає `ScheduledSwap` на вказаний `cycleNumber` (обмін застосується при `advance` у цей цикл) | `ScheduleForCycle` |
+| `PermanentSwapStrategy` | `PERMANENT` | Викликає `current.swapParticipants(from, to)`: міняє двох у `baseOrder`, `currentIndex` **не** змінюється, тому якщо відповідальний брав участь — відповідальність **негайно** переходить до іншого учасника в тому самому циклі; цикл не змінюється | `ApplyNow` |
+| `TemporarySwapStrategy` | `TEMPORARY` | `baseOrder` **не** чіпає; зберігає `ScheduledSwap` на вказаний `cycleNumber`. Запис діє лише у своєму циклі: відповідального обчислює `RotationSchedule.responsibleWith(...)`, тому після переходу на наступний цикл діє знову базовий порядок | `ScheduleForCycle` |
 
 ### Бізнес-правила стратегій
 
@@ -252,7 +261,11 @@ RotationServiceImpl(RotationRepository rotationRepository,
 | BR-R1 | Ініціатор і отримувач — різні люди (`SAME_USER_SWAP`); обидва мають бути в ротації (`USER_NOT_IN_ROTATION`). Для `PERMANENT` перевірка в `RotationSchedule.swapParticipants`; для `TEMPORARY` — у `TemporarySwapStrategy.validate`. |
 | BR-R2 | `TEMPORARY` вимагає `cycleNumber` (`MISSING_CYCLE_NUMBER`). Створення `SwapRequest` додатково перевіряє, що цикл у майбутньому і не далі ніж `MAX_CYCLE_LOOKAHEAD` (10) циклів (`CYCLE_IN_PAST`, `CYCLE_TOO_FAR`) у `SwapRequestServiceImpl.resolveCycleNumber`. Стратегія сама перевіряє лише `null` і «цикл не в минулому». |
 | BR-R3 | Після `PENDING → ACCEPTED` у модулі `swap` публікується `TurnSwapRequestedEvent`; слухач у модулі `chore` (`@EventListener`, синхронний) викликає `RotationService.swap(...)`, який делегує відповідній стратегії. Слухач працює в тій самій транзакції, що й зміна статусу, тому зміна порядку ротації є частиною прийняття обміну: якщо `swap` падає, запит лишається `PENDING`. Невідомий `SwapType` → `UNSUPPORTED_SWAP_TYPE`. |
-| BR-R4 | Відкладені обміни застосовуються в `RotationServiceImpl.advance`: перед збереженням нового циклу викликається `applyScheduledSwaps`, потім `deleteExpired` прибирає спожиті й застарілі `ScheduledSwap`. |
+| BR-R4 | Тимчасові обміни **не** переписують `baseOrder`: `RotationServiceImpl.getSchedule`, `getCurrentAssignment` і `currentResponsible` обчислюють відповідального через `RotationSchedule.responsibleWith(swapsOfCurrentCycle)`. `advance` лише збільшує цикл і зсуває індекс, а `deleteExpired(choreId, newCycleNumber)` прибирає записи **старіших** циклів; записи поточного циклу лишаються, доки цикл триває. |
+| BR-R5 | Тимчасовий обмін приймається лише для циклу, який ще не настав: інакше він нічого не змінить (`CYCLE_IN_PAST`, 400). Другий обмін того самого циклу, у якому бере участь хтось із пари, відхиляється (`SWAP_CONFLICTS_WITH_SCHEDULED_SWAP`, 409). |
+| BR-R6 | Постійний обмін не приймається, поки в поточному циклі є виконання `PENDING` і хтось із пари є відповідальним — за базовим порядком або з урахуванням тимчасового обміну (`SWAP_BLOCKED_BY_PENDING_COMPLETION`, 409). Виконання без `cycle_number` не враховується. |
+| BR-R7 | Дубль шукається в обидва боки пари: `A → B` і `B → A` для того самого обов'язку, того самого типу обміну і (для `TEMPORARY`) того самого циклу — це один запит (`SWAP_REQUEST_ALREADY_EXISTS`, 409). |
+| BR-R8 | Тимчасовий обмін, який нічого не змінить, відхиляється при створенні: відповідальний за базовим порядком у вказаному циклі мусить бути одним із пари (`SWAP_HAS_NO_EFFECT_IN_CYCLE`, 409). Перевірка виконується лише при створенні. |
 
 ### Потік для обміну через запит
 
@@ -280,7 +293,8 @@ SwapOutcome                  → ApplyNow → save schedule
 | `TemporarySwapStrategy` | `.../TemporarySwapStrategy.java` |
 | `RotationSchedule.swapParticipants` | `chore/internal/domain/RotationSchedule.java` |
 | Вибір стратегії | `RotationServiceImpl.swap` |
-| Застосування відкладених обмінів | `RotationServiceImpl.advance` / `applyScheduledSwaps` |
+| Відповідальний з урахуванням тимчасових обмінів | `RotationSchedule.responsibleWith`, `RotationServiceImpl.responsible` |
+| Базовий відповідальний за циклом | `RotationSchedule.baseResponsibleAtCycle` |
 | Тести стратегій | `chore/internal/service/strategy/*SwapStrategyTest` |
 
 ---
@@ -300,31 +314,44 @@ SwapOutcome                  → ApplyNow → save schedule
 | Метод | Шлях | Хто може | Що робить |
 |---|---|---|---|
 | POST | `/api/v1/users` | будь-хто | Реєстрація користувача (`displayName`, `email`, `password` 8–128 символів; пароль зберігається як Argon2id-хеш і не повертається) → 201 |
-| GET | `/api/v1/users`, `/api/v1/users/{userId}` | будь-хто | Список / один користувач |
+| GET | `/api/v1/users`, `/api/v1/users/{userId}` | будь-хто | Список (без видалених) / один користувач (анонімізовані дані видаленого) |
+| PUT | `/api/v1/users/{userId}` | сам користувач або `ADMIN` | Змінити профіль (`displayName`, `email`); після зміни email потрібен новий вхід |
+| POST | `/api/v1/users/{userId}/password` | лише сам користувач | Змінити пароль (`oldPassword`, `newPassword`) → 204 |
+| DELETE | `/api/v1/users/{userId}` | сам користувач або `ADMIN` | Видалити користувача (анонімізація) → 204 |
 | GET | `/api/v1/users/{userId}/households` | будь-хто | Усі доми користувача з ознакою `owner` і правами |
-| POST | `/api/v1/households` | зареєстрований користувач | Створити дім (`name`); творець стає власником → 201 |
+| POST | `/api/v1/households` | зареєстрований користувач | Створити дім (`name`); творець стає власником, у відповіді одразу `inviteCode` і `inviteCodeExpiresAt` → 201 |
+| PUT | `/api/v1/households/{householdId}` | власник | Перейменувати дім (`name`, ті самі обмеження, що й при створенні) |
 | GET | `/api/v1/households/{householdId}` | учасник | Дім з `ownerId` |
 | DELETE | `/api/v1/households/{householdId}` | власник | Видалити дім разом із членствами й кодом → 204 |
 | POST | `/api/v1/households/{householdId}/ownership-transfer` | власник | Передати власність (`newOwnerUserId`) |
 | GET | `/api/v1/households/{householdId}/members[/{userId}]` | учасник | Учасники / один учасник |
-| DELETE | `/api/v1/households/{householdId}/members/{userId}` | сам учасник або `MANAGE_MEMBERS` | Вийти з дому (свій `userId`) або видалити іншого учасника → 204 |
+| DELETE | `/api/v1/households/{householdId}/members/{userId}[?deleteHousehold=true]` | сам учасник або `MANAGE_MEMBERS` | Вийти з дому (свій `userId`) або видалити іншого учасника → 204; власник із прапорцем видаляє дім |
 | PUT | `/api/v1/households/{householdId}/members/{userId}/permissions` | `MANAGE_MEMBERS` | Замінити набір прав (`permissions`) |
 | POST | `/api/v1/households/{householdId}/invitation-code` | `INVITE_MEMBERS` | Згенерувати код; попередній код перестає діяти → 201 |
 | GET / DELETE | `/api/v1/households/{householdId}/invitation-code` | `INVITE_MEMBERS` | Переглянути активний код / відкликати його |
 | POST | `/api/v1/households/join` | зареєстрований користувач | Приєднатися за кодом (`code`) → 201 |
+| GET | `/api/v1/households/{householdId}/statistics?from=…&to=…` | учасник | Статистика виконань за період: `from` включно, `to` виключно |
 
 ### MembershipPermission
 
 | Право | Що дозволяє |
 |---|---|
-| `MANAGE_CHORES` | Керувати обов'язками дому (для модуля `chore`, поки не перевіряється) |
-| `CONFIRM_COMPLETIONS` | Підтверджувати виконання (для модуля `chore`, поки не перевіряється) |
+| `MANAGE_CHORES` | Керувати обов'язками дому: створювати, змінювати й видаляти |
+| `CONFIRM_COMPLETIONS` | Підтверджувати виконання (перевіряється в `ChoreCompletionServiceImpl`) |
+| `ASSIGN_PARTICIPANTS` | Додавати іншого мешканця до групи виконання обов'язку вручну |
 | `INVITE_MEMBERS` | Створювати, переглядати й відкликати код запрошення |
 | `MANAGE_MEMBERS` | Видаляти учасників і змінювати їхні права |
 
-Власник завжди має всі права: вони зберігаються в його `Membership` і змінити їх не можна. Новий учасник,
-який приєднався за кодом, отримує `CONFIRM_COMPLETIONS`. Модуль `chore` може перевіряти права через
-`HouseholdClient` (`household/client`: `isMember`, `hasPermission`).
+Власник завжди має всі п'ять прав: вони зберігаються в його `Membership` і змінити їх не можна. Новий
+учасник, який приєднався за кодом, отримує лише `CONFIRM_COMPLETIONS`. Модуль `chore` перевіряє права
+через `HouseholdClient` (`household/client`: `isMember`, `hasPermission`).
+
+**Відхилення від вимоги.** Вимога перелічує п'ять прав, але не каже, які з них має новий мешканець.
+Свідомо лишено один `CONFIRM_COMPLETIONS`: право підтверджувати виконання потрібне будь-якому мешканцю
+одразу, а адміністративні права (`MANAGE_CHORES`, `ASSIGN_PARTICIPANTS`, `INVITE_MEMBERS`,
+`MANAGE_MEMBERS`) видає власник або учасник із `MANAGE_MEMBERS`. Раніше ручне додавання до групи
+виконання дозволяв `MANAGE_CHORES`; міграція `V11` додала `ASSIGN_PARTICIPANTS` усім, хто мав
+`MANAGE_CHORES`, тому поведінка наявних учасників не змінилась.
 
 ### Бізнес-правила
 
@@ -333,7 +360,7 @@ SwapOutcome                  → ApplyNow → save schedule
 | BR-H1 | У дому рівно один власник — поле `ownerId`. Власник завжди є учасником. Задати `ownerId` у тілі запиту не можна: власником стає творець. |
 | BR-H2 | Створити дім або приєднатися до нього може лише зареєстрований `User` (`USER_NOT_FOUND`). |
 | BR-H3 | Передати власність може лише власник (`NOT_HOUSEHOLD_OWNER`, 403) і лише іншому учаснику цього дому (`OWNERSHIP_TRANSFER_TO_SELF`, 400; `MEMBERSHIP_NOT_FOUND`, 404). Новий власник отримує всі права, колишній лишається учасником зі своїми правами. |
-| BR-H4 | Власник не може вийти, поки в домі є інші учасники: спершу передача власності (`OWNER_MUST_TRANSFER_OWNERSHIP`, 409). |
+| BR-H4 | Власник не може просто вийти, поки в домі є інші учасники: або передача власності, або явне видалення дому параметром `?deleteHousehold=true` (`OWNER_MUST_TRANSFER_OWNERSHIP`, 409 без прапорця). Прапорець враховується лише для власника; для не-власника він ігнорується. |
 | BR-H5 | Дім без власника не існує: якщо власник — останній учасник і виходить, дім видаляється разом із членствами та кодом запрошення. Власник може й явно видалити дім. |
 | BR-H6 | Видаляти інших учасників може власник або учасник з `MANAGE_MEMBERS` (`MISSING_PERMISSION`, 403). Власника видалити не можна (`CANNOT_REMOVE_OWNER`, 409). |
 | BR-H7 | Змінювати права може власник або учасник з `MANAGE_MEMBERS`. Права власника незмінні (`OWNER_PERMISSIONS_IMMUTABLE`, 409); власні права змінювати не можна, щоб ніхто не розширив собі доступ (`SELF_PERMISSION_CHANGE_NOT_ALLOWED`, 409). |
@@ -341,6 +368,12 @@ SwapOutcome                  → ApplyNow → save schedule
 | BR-H9 | Приєднання за кодом: код має існувати (`INVITATION_CODE_NOT_FOUND`, 404) і не бути простроченим (`INVITATION_CODE_EXPIRED`, 409); користувач ще не має бути учасником (`ALREADY_HOUSEHOLD_MEMBER`, 409). |
 | BR-H10 | Дані дому та список учасників бачать лише учасники (`NOT_HOUSEHOLD_MEMBER`, 403). |
 | BR-U1 | Email користувача унікальний без урахування регістру та зберігається в нижньому регістрі (`EMAIL_ALREADY_TAKEN`, 409). |
+| BR-U2 | Профіль (`displayName`, `email`) змінює сам користувач або адміністратор; чужий профіль без `ADMIN` — 403. Email є суб'єктом JWT, тому після зміни старий токен більше не приймається (користувача за старим email не знайдено → 401), і клієнт має увійти заново. |
+| BR-U3 | Пароль змінює лише сам користувач (`POST /users/{userId}/password`). Старий пароль перевіряється тим самим `PasswordEncoder`; невірний — `INVALID_OLD_PASSWORD`, 409. Новий пароль має ті самі обмеження, що й при реєстрації (8–128 символів), і хешується тим самим Argon2id. Відкликання токенів не робиться: refresh-токенів у проєкті немає, тому виданий токен діє до кінця строку. |
+| BR-U4 | Видалення — анонімізація, не фізичне видалення: `displayName = "Видалений користувач"`, `email = deleted-<userId>@deleted.invalid`, хеш пароля очищується, `deleted_at` заповнюється. Історія виконань і обмінів лишається читабельною. Модуль `user` публікує `UserDeletionRequested`; модуль `household` синхронно прибирає користувача з домів: звичайний дім — вихід (з прибиранням у `chore` і `swap`), дім, де він єдиний учасник, — видаляється, дім, де він власник із іншими учасниками, — відмова `OWNER_MUST_TRANSFER_OWNERSHIP` (409) з повним відкатом. Видалений користувач не входить (`USER_NOT_FOUND` на вході) і не показується в `listUsers`, а повторне видалення дає 404. |
+| BR-H11 | У ротацію обов'язку може ввійти лише учасник його дому (`NOT_HOUSEHOLD_MEMBER`, 409) — це доменне правило сервісу, а не лише `@PreAuthorize`. Коли учасник виходить або його видаляють, модуль `household` публікує `MemberRemovedFromHousehold`, а слухачі в тій самій транзакції прибирають його з `chore_participants`, `rotation_order` і `scheduled_swaps` та переводять його `PENDING`-запити на обмін у `REJECTED`. Помилка в слухачі відкочує видалення членства. Видалення всього дому подію не публікує. |
+
+Вихід або видалення учасника — це одна транзакція: видалення членства і прибирання даних у модулях `chore` і `swap` через синхронні `@EventListener` на `MemberRemovedFromHousehold`. `HouseholdServiceImpl.createHousehold`, `transferOwnership`, `deleteHousehold` і `removeMember` позначені `@Transactional`, тому збій на другому кроці не лишає напівзбережених даних.
 
 Порядок перевірок у `HouseholdServiceImpl`: дім існує (404) → поточний користувач є учасником (403) →
 потрібне право чи роль власника (403) → бізнес-правило (400/409) → збереження.
@@ -453,18 +486,28 @@ npx newman run collection.json -e env.json   # термінал 2
 |---|---|---|:-:|
 | Недозволений перехід `ConfirmationStatus` | `InvalidConfirmationStatusException` | `INVALID_CONFIRMATION_STATUS` | 422 |
 | Недозволений перехід `SwapRequestStatus` | `InvalidSwapRequestStatusException` | `INVALID_SWAP_REQUEST_STATUS` | 422 |
-| Підтверджувач збігається з виконавцем | `BusinessRuleViolationException` | `SELF_CONFIRMATION_NOT_ALLOWED` | 409 |
+| Підтверджувач збігається з виконавцем | `SelfConfirmationNotAllowedException` | `SELF_CONFIRMATION_NOT_ALLOWED` | 409 |
 | Запис виконання не знайдено (або він належить іншому обов'язку) | `ResourceNotFoundException` | `COMPLETION_NOT_FOUND` | 404 |
-| У циклі вже є виконання, яке не відхилено | `BusinessRuleViolationException` | `COMPLETION_ALREADY_EXISTS_FOR_CYCLE` | 409 |
+| У циклі вже є виконання, яке не відхилено | `CompletionAlreadyExistsForCycleException` | `COMPLETION_ALREADY_EXISTS_FOR_CYCLE` | 409 |
+| Немає активних учасників — відмічати виконання нікому | `NoActiveAssignmentException` | `NO_ACTIVE_ASSIGNMENT` | 409 |
+| Відмічає не поточний відповідальний | `NotCurrentResponsibleException` | `NOT_CURRENT_RESPONSIBLE` | 409 |
+| Виконання вже підтверджене або відхилене | `CompletionNotDeletableException` | `COMPLETION_NOT_DELETABLE` | 409 |
+| Користувач уже в групі виконання | `AlreadyParticipantException` | `ALREADY_PARTICIPANT` | 409 |
+| Підтверджувач не є учасником дому обов'язку | `ConfirmerNotHouseholdMemberException` | `CONFIRMER_NOT_HOUSEHOLD_MEMBER` | 409 |
+| Підтверджувач не має права `CONFIRM_COMPLETIONS` | `ConfirmerLacksPermissionException` | `CONFIRMER_LACKS_PERMISSION` | 409 |
+| Користувач не є учасником дому обов'язку | `ParticipantNotInHouseholdException` | `NOT_HOUSEHOLD_MEMBER` | 409 |
 | Відповідає не отримувач запиту | `NotSwapRequestReceiverException` | `NOT_SWAP_REQUEST_RECEIVER` | 403 |
-| Запит на обмін не знайдено | `SwapRequestNotFoundException` | `SWAP_REQUEST_NOT_FOUND` | 404 |
+| Запит на обмін не знайдено | `ResourceNotFoundException` | `SWAP_REQUEST_NOT_FOUND` | 404 |
 | Дубль запиту `PENDING` | `DuplicateSwapRequestException` | `SWAP_REQUEST_ALREADY_EXISTS` | 409 |
 | Ініціатор = отримувач | `InvalidSwapRequestRecipientException` | `INVALID_SWAP_REQUEST_RECIPIENT` | 400 |
 | Хтось із сторін не є учасником обов'язку | `NotChoreParticipantException` | `NOT_CHORE_PARTICIPANT` | 400 |
 | Той самий користувач в обміні | `SameUserSwapException` | `SAME_USER_SWAP` | 400 |
 | Користувач не в ротації | `UserNotInRotationException` | `USER_NOT_IN_ROTATION` | 400 |
 | Немає / минулий / занадто далекий `cycleNumber` | `InvalidCycleNumberException` | `MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR` | 400 |
-| Непідтримуваний `SwapType` | `BusinessRuleViolationException` | `UNSUPPORTED_SWAP_TYPE` | 409 |
+| Непідтримуваний `SwapType` | `UnsupportedSwapTypeException` | `UNSUPPORTED_SWAP_TYPE` | 409 |
+| Тимчасовий обмін конфліктує з уже прийнятим обміном свого циклу | `SwapConflictsWithScheduledSwapException` | `SWAP_CONFLICTS_WITH_SCHEDULED_SWAP` | 409 |
+| Постійний обмін блокує непідтверджене виконання поточного циклу | `SwapBlockedByPendingCompletionException` | `SWAP_BLOCKED_BY_PENDING_COMPLETION` | 409 |
+| Тимчасовий обмін нічого не змінить у своєму циклі | `SwapHasNoEffectInCycleException` | `SWAP_HAS_NO_EFFECT_IN_CYCLE` | 409 |
 | Змінює або видаляє не ініціатор | `NotSwapRequestInitiatorException` | `NOT_SWAP_REQUEST_INITIATOR` | 403 |
 | Спроба змінити чи видалити незмінний запит | `SwapRequestNotEditableException` | `SWAP_REQUEST_NOT_EDITABLE` | 409 |
 | Невірні крещеншели на `/api/v1/auth/login` | `AuthenticationException` | `INVALID_CREDENTIALS` | 401 |
@@ -695,7 +738,7 @@ push-провайдер тощо), для неї слід додати `wiremock
 Потік: `POST /auth/login` → `JwtService.generateToken()` → клієнт зберігає токен →
 наступні запити з `Authorization: Bearer ...` → `JwtAuthenticationFilter` валідує і кладе
 `Authentication` у `SecurityContextHolder` → `SecurityContextCurrentUserProvider` повертає UUID →
-сервіси (`HouseholdServiceImpl`, `ChoreLifecycleServiceImpl`, `SwapRequestServiceImpl`, ...) виконують
+сервіси (`HouseholdServiceImpl`, `ChoreLifecycleServiceImpl`, `SwapRequestServiceImpl` — усі пакетно-приватні, ...) виконують
 дії від імені цього користувача.
 
 **Чому одна роль `ROLE_USER`.** Адміністративні права в Orchestrate діють на рівні дому
