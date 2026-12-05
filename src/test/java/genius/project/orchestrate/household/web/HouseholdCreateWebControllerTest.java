@@ -3,11 +3,15 @@ package genius.project.orchestrate.household.web;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
-import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -97,7 +101,8 @@ class HouseholdCreateWebControllerTest {
     @DisplayName("Успішне створення перенаправляє на дошку нового домогосподарства")
     void create_Valid_RedirectsToBoard() throws Exception {
         when(householdService.createHousehold("Квартира"))
-                .thenReturn(new Household(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now()));
+                .thenReturn(new HouseholdCreatedResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now(),
+                        "KOD12345", Instant.now().plusSeconds(604800)));
 
         mockMvc.perform(post("/households").with(csrf())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)

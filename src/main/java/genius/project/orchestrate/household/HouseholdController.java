@@ -1,9 +1,10 @@
 package genius.project.orchestrate.household;
 
 import genius.project.orchestrate.household.dto.HouseholdCreateRequest;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.HouseholdRenameRequest;
 import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.dto.OwnershipTransferRequest;
-import genius.project.orchestrate.household.internal.domain.Household;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,20 +39,38 @@ public class HouseholdController {
     }
 
     @Operation(summary = "Створити домогосподарство",
-            description = "Поточний користувач (заголовок X-User-Id) стає власником і отримує всі адміністративні права.")
+            description = "Поточний користувач стає власником з усіма адміністративними правами; "
+                    + "у відповіді одразу повертається згенерований код запрошення.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Домогосподарство створено",
                     content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = HouseholdResponse.class))),
+                            schema = @Schema(implementation = HouseholdCreatedResponse.class))),
             @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
             @ApiResponse(responseCode = "404", description = "Поточного користувача не існує (RESOURCE_NOT_FOUND)")
     })
     @PostMapping
-    public ResponseEntity<HouseholdResponse> createHousehold(@Valid @RequestBody HouseholdCreateRequest request,
-                                                               UriComponentsBuilder uriBuilder) {
-        Household household = householdService.createHousehold(request.name());
-        URI location = uriBuilder.path("/api/v1/households/{id}").buildAndExpand(household.id()).toUri();
-        return ResponseEntity.created(location).body(HouseholdResponse.from(household));
+    public ResponseEntity<HouseholdCreatedResponse> createHousehold(@Valid @RequestBody HouseholdCreateRequest request,
+                                                             UriComponentsBuilder uriBuilder) {
+        HouseholdCreatedResponse created = householdService.createHousehold(request.name());
+        URI location = uriBuilder.path("/api/v1/households/{id}")
+                .buildAndExpand(created.id()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @Operation(summary = "Перейменувати домогосподарство",
+            description = "Лише власник. Назва перевіряється так само, як під час створення.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Назву змінено"),
+            @ApiResponse(responseCode = "400", description = "Некоректна назва (VALIDATION_FAILED)"),
+            @ApiResponse(responseCode = "403", description = "Користувач не є власником (NOT_HOUSEHOLD_OWNER)"),
+            @ApiResponse(responseCode = "404", description = "Домогосподарство не знайдено (HOUSEHOLD_NOT_FOUND)")
+    })
+    @PutMapping("/{householdId}")
+    public HouseholdResponse renameHousehold(@Parameter(description = "Ідентифікатор домогосподарства",
+                    example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
+                                               @PathVariable UUID householdId,
+                                               @Valid @RequestBody HouseholdRenameRequest request) {
+        return householdService.renameHousehold(householdId, request.name());
     }
 
     @Operation(summary = "Отримати домогосподарство за ID", description = "Доступно лише учасникам домогосподарства.")
@@ -62,7 +82,7 @@ public class HouseholdController {
     @GetMapping("/{householdId}")
     public HouseholdResponse getHousehold(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                           @PathVariable UUID householdId) {
-        return HouseholdResponse.from(householdService.getHousehold(householdId));
+        return householdService.getHousehold(householdId);
     }
 
     @Operation(summary = "Видалити домогосподарство",
@@ -91,6 +111,6 @@ public class HouseholdController {
     public HouseholdResponse transferOwnership(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                @PathVariable UUID householdId,
                                                @Valid @RequestBody OwnershipTransferRequest request) {
-        return HouseholdResponse.from(householdService.transferOwnership(householdId, request.newOwnerUserId()));
+        return householdService.transferOwnership(householdId, request.newOwnerUserId());
     }
 }

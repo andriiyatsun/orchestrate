@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -41,9 +42,7 @@ public class HouseholdMemberController {
     @GetMapping
     public List<MembershipResponse> list(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                          @PathVariable UUID householdId) {
-        return householdService.listMembers(householdId).stream()
-                .map(MembershipResponse::from)
-                .toList();
+        return householdService.listMembers(householdId);
     }
 
     @Operation(summary = "Отримати учасника за ID користувача")
@@ -57,7 +56,7 @@ public class HouseholdMemberController {
                                   @PathVariable UUID householdId,
                                   @Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
                                   @PathVariable UUID userId) {
-        return MembershipResponse.from(householdService.getMember(householdId, userId));
+        return householdService.getMember(householdId, userId);
     }
 
     @Operation(summary = "Видалити учасника або залишити домогосподарство",
@@ -69,15 +68,17 @@ public class HouseholdMemberController {
             @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)"),
             @ApiResponse(responseCode = "404", description = "Домогосподарство або учасника не знайдено"),
             @ApiResponse(responseCode = "409", description = "Власника не можна видалити "
-                    + "(CANNOT_REMOVE_OWNER / OWNER_MUST_TRANSFER_OWNERSHIP)")
+                    + "(CANNOT_REMOVE_OWNER / OWNER_MUST_TRANSFER_OWNERSHIP); з deleteHousehold=true власник видаляє дім")
     })
     @PreAuthorize("#userId == authentication.principal.id or @householdAccess.hasPermission(authentication, #householdId, 'MANAGE_MEMBERS')")
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> remove(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                        @PathVariable UUID householdId,
                                        @Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
-                                       @PathVariable UUID userId) {
-        householdService.removeMember(householdId, userId);
+                                       @PathVariable UUID userId,
+                                       @Parameter(description = "Лише для власника: видалити дім разом із виходом")
+                                       @RequestParam(defaultValue = "false") boolean deleteHousehold) {
+        householdService.removeMember(householdId, userId, deleteHousehold);
         return ResponseEntity.noContent().build();
     }
 
@@ -98,7 +99,6 @@ public class HouseholdMemberController {
                                                 @Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
                                                 @PathVariable UUID userId,
                                                 @Valid @RequestBody PermissionsUpdateRequest request) {
-        return MembershipResponse.from(
-                householdService.updatePermissions(householdId, userId, request.permissions()));
+        return householdService.updatePermissions(householdId, userId, request.permissions());
     }
 }

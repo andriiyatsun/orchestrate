@@ -1,5 +1,6 @@
 package genius.project.orchestrate.household.web;
 
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.internal.domain.Household;
 import jakarta.validation.Valid;
@@ -37,9 +38,10 @@ class HouseholdCreateWebController {
         if (bindingResult.hasErrors()) {
             return CREATE_FORM_VIEW;
         }
-        Household household = householdService.createHousehold(form.name());
+        HouseholdCreatedResponse created = householdService.createHousehold(form.name());
         redirectAttributes.addFlashAttribute("successMessage",
-                "Домогосподарство «" + household.name() + "» створено.");
-        return "redirect:/households/" + household.id() + "/board";
+                "Домогосподарство «" + created.name() + "» створено. Код запрошення: "
+                        + created.inviteCode() + ".");
+        return "redirect:/households/" + created.id() + "/board";
     }
 }

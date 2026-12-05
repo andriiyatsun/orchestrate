@@ -19,6 +19,7 @@ public interface HouseholdPersistenceMapper {
 
     /** Дім: ідентифікатор, назва, власник і дата створення. */
     @Mapping(target = "withOwner", ignore = true)
+    @Mapping(target = "withName", ignore = true)
     Household toDomain(HouseholdEntity entity);
 
     /** Членство: складений ключ {@code (household_id, user_id)} розкладається на два поля. */

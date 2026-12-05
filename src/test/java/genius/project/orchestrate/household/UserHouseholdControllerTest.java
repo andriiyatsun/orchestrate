@@ -4,6 +4,11 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,10 +45,10 @@ class UserHouseholdControllerTest {
         UUID owned = UUID.randomUUID();
         UUID joined = UUID.randomUUID();
         when(householdService.listHouseholdsOfUser(USER_ID)).thenReturn(List.of(
-                new UserHousehold(new Household(owned, "Квартира", USER_ID, Instant.now()),
-                        new Membership(owned, USER_ID, MembershipPermission.all(), Instant.now())),
-                new UserHousehold(new Household(joined, "Дача", OTHER_ID, Instant.now()),
-                        new Membership(joined, USER_ID, MembershipPermission.defaultForNewMember(), Instant.now()))));
+                new UserHouseholdResponse(owned, "Квартира", true,
+                        MembershipPermission.all(), Instant.now()),
+                new UserHouseholdResponse(joined, "Дача", false, MembershipPermission.defaultForNewMember(),
+                        Instant.now())));
 
         mockMvc.perform(get("/api/v1/users/{userId}/households", USER_ID))
                 .andExpect(status().isOk())

@@ -3,6 +3,12 @@ package genius.project.orchestrate.household;
 import genius.project.orchestrate.household.exception.NotHouseholdOwnerException;
 import genius.project.orchestrate.household.exception.OwnershipTransferToSelfException;
 import genius.project.orchestrate.household.internal.domain.Household;
+import genius.project.orchestrate.household.internal.domain.InvitationCode;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +50,8 @@ class HouseholdControllerTest {
     @DisplayName("POST /api/v1/households повертає 201, Location і ownerId")
     void create_Returns201() throws Exception {
         when(householdService.createHousehold("Квартира"))
-                .thenReturn(new Household(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now()));
+                .thenReturn(new HouseholdCreatedResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now(),
+                        "KOD12345", Instant.now().plusSeconds(604800)));
 
         mockMvc.perform(post("/api/v1/households")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -54,7 +61,9 @@ class HouseholdControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", endsWith("/api/v1/households/" + HOUSEHOLD_ID)))
                 .andExpect(jsonPath("$.id").value(HOUSEHOLD_ID.toString()))
-                .andExpect(jsonPath("$.ownerId").value(OWNER_ID.toString()));
+                .andExpect(jsonPath("$.ownerId").value(OWNER_ID.toString()))
+                .andExpect(jsonPath("$.inviteCode").value("KOD12345"))
+                .andExpect(jsonPath("$.inviteCodeExpiresAt").isNotEmpty());
     }
 
     @Test
@@ -86,7 +95,7 @@ class HouseholdControllerTest {
     @DisplayName("GET /api/v1/households/{id} повертає дім")
     void get_Returns200() throws Exception {
         when(householdService.getHousehold(HOUSEHOLD_ID))
-                .thenReturn(new Household(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now()));
+                .thenReturn(new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now()));
 
         mockMvc.perform(get("/api/v1/households/{id}", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -116,7 +125,7 @@ class HouseholdControllerTest {
     @DisplayName("POST /ownership-transfer повертає дім з новим ownerId")
     void transfer_Returns200() throws Exception {
         when(householdService.transferOwnership(HOUSEHOLD_ID, MEMBER_ID))
-                .thenReturn(new Household(HOUSEHOLD_ID, "Квартира", MEMBER_ID, Instant.now()));
+                .thenReturn(new HouseholdResponse(HOUSEHOLD_ID, "Квартира", MEMBER_ID, Instant.now()));
 
         mockMvc.perform(post("/api/v1/households/{id}/ownership-transfer", HOUSEHOLD_ID)
                         .contentType(MediaType.APPLICATION_JSON)

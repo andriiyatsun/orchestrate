@@ -6,6 +6,11 @@ import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.household.dto.HouseholdResponse;
+import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -77,10 +82,10 @@ class HouseholdPermissionsControllerTest {
     void get_WithManageMembersInToken_Returns200WithoutDbLookup() throws Exception {
         Instant now = Instant.now();
         when(householdService.getHousehold(HOUSEHOLD_ID))
-                .thenReturn(new Household(HOUSEHOLD_ID, "Квартира", OWNER_ID, now));
+                .thenReturn(new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, now));
         when(householdService.listMembers(HOUSEHOLD_ID)).thenReturn(List.of(
-                new Membership(HOUSEHOLD_ID, OWNER_ID, MembershipPermission.all(), now),
-                new Membership(HOUSEHOLD_ID, RESIDENT_ID, Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now)));
+                new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, MembershipPermission.all(), now),
+                new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now)));
 
         mockMvc.perform(get(URL))
                 .andExpect(status().isOk())

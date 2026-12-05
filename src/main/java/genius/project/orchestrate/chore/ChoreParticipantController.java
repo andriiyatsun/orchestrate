@@ -58,7 +58,7 @@ public class ChoreParticipantController {
     }
 
     @Operation(summary = "Додати учасника до групи виконання (адміністратор)",
-            description = "Адміністратор додає іншого мешканця до групи виконання вручну. Потребує права MANAGE_CHORES.")
+            description = "Адміністратор додає іншого мешканця до групи виконання вручну. Потребує права ASSIGN_PARTICIPANTS.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Учасника додано",
                     content = @Content(mediaType = "application/json",
@@ -67,7 +67,7 @@ public class ChoreParticipantController {
             @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
     })
-    @PreAuthorize("@householdAccess.hasPermission(authentication, #householdId, 'MANAGE_CHORES')")
+    @PreAuthorize("@householdAccess.hasPermission(authentication, #householdId, 'ASSIGN_PARTICIPANTS')")
     @PutMapping("/{userId}")
     public ResponseEntity<ParticipantResponse> addParticipant(@PathVariable UUID householdId,
                                                               @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")

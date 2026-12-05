@@ -52,11 +52,11 @@ public class HouseholdInvitationController {
     public ResponseEntity<InvitationCodeResponse> createInvitationCode(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                                        @PathVariable UUID householdId,
                                                                        UriComponentsBuilder uriBuilder) {
-        InvitationCode code = householdService.createInvitationCode(householdId);
+        InvitationCodeResponse code = householdService.createInvitationCode(householdId);
         URI location = uriBuilder.path("/api/v1/households/{householdId}/invitation-code")
                 .buildAndExpand(householdId)
                 .toUri();
-        return ResponseEntity.created(location).body(InvitationCodeResponse.from(code));
+        return ResponseEntity.created(location).body(code);
     }
 
     @Operation(summary = "Отримати чинний код запрошення", description = "Потрібне право INVITE_MEMBERS.")
@@ -69,7 +69,7 @@ public class HouseholdInvitationController {
     @GetMapping("/{householdId}/invitation-code")
     public InvitationCodeResponse getInvitationCode(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                     @PathVariable UUID householdId) {
-        return InvitationCodeResponse.from(householdService.getInvitationCode(householdId));
+        return householdService.getInvitationCode(householdId);
     }
 
     @Operation(summary = "Відкликати код запрошення", description = "Потрібне право INVITE_MEMBERS.")
@@ -100,10 +100,10 @@ public class HouseholdInvitationController {
     @PostMapping("/join")
     public ResponseEntity<MembershipResponse> join(@Valid @RequestBody JoinHouseholdRequest request,
                                                    UriComponentsBuilder uriBuilder) {
-        Membership membership = householdService.joinByInvitationCode(request.code());
+        MembershipResponse membership = householdService.joinByInvitationCode(request.code());
         URI location = uriBuilder.path("/api/v1/households/{householdId}/members/{userId}")
                 .buildAndExpand(membership.householdId(), membership.userId())
                 .toUri();
-        return ResponseEntity.created(location).body(MembershipResponse.from(membership));
+        return ResponseEntity.created(location).body(membership);
     }
 }
