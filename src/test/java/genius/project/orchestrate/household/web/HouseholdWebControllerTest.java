@@ -1,5 +1,8 @@
 package genius.project.orchestrate.household.web;
 
+import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.user.UserSummary;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
@@ -36,10 +39,15 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -139,5 +147,73 @@ class HouseholdWebControllerTest {
     void list_Anonymous_RedirectsToLogin() throws Exception {
         mockMvc.perform(get("/households"))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Список містить створення дому і форму приєднання за кодом з токеном CSRF")
+    void list_ShowsCreateLinkAndJoinForm() throws Exception {
+        when(householdService.listHouseholdsOfUser(any())).thenReturn(List.of());
+
+        mockMvc.perform(get("/households"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/households/new\"")))
+                .andExpect(content().string(containsString("action=\"/households/join\"")))
+                .andExpect(content().string(containsString("name=\"code\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Приєднання за дійсним кодом перенаправляє на дошку дому")
+    void join_ValidCode_RedirectsToBoard() throws Exception {
+        when(householdService.joinByInvitationCode("K7M2QX9P")).thenReturn(new MembershipResponse(
+                HOUSEHOLD_ID, new UserSummary(USER_ID, "Анна"), MembershipPermission.defaultForNewMember(), Instant.now()));
+
+        mockMvc.perform(post("/households/join").with(csrf()).param("code", " K7M2QX9P "))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"))
+                .andExpect(flash().attribute("successMessage", "Ви приєдналися до домогосподарства."));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Порожній код повертає список з помилкою поля, сервіс не викликається")
+    void join_BlankCode_ShowsFieldError() throws Exception {
+        when(householdService.listHouseholdsOfUser(any())).thenReturn(List.of());
+
+        mockMvc.perform(post("/households/join").with(csrf()).param("code", "  "))
+                .andExpect(status().isOk())
+                .andExpect(view().name("households/list"))
+                .andExpect(content().string(containsString("Введіть код запрошення")));
+        verify(householdService, never()).joinByInvitationCode(any());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Неіснуючий або прострочений код показується українською біля поля")
+    void join_UnknownOrExpiredCode_ShowsFieldError() throws Exception {
+        when(householdService.listHouseholdsOfUser(any())).thenReturn(List.of());
+        when(householdService.joinByInvitationCode("NOPE"))
+                .thenThrow(new ResourceNotFoundException("INVITATION_CODE_NOT_FOUND", "missing"));
+        when(householdService.joinByInvitationCode("OLD"))
+                .thenThrow(new BusinessRuleViolationException("INVITATION_CODE_EXPIRED", "expired"));
+
+        mockMvc.perform(post("/households/join").with(csrf()).param("code", "NOPE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Код запрошення не знайдено. Перевірте написання.")))
+                .andExpect(content().string(containsString("value=\"NOPE\"")));
+        mockMvc.perform(post("/households/join").with(csrf()).param("code", "OLD"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Строк дії коду запрошення минув")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Приєднання без CSRF відхиляється")
+    void join_WithoutCsrf_IsForbidden() throws Exception {
+        mockMvc.perform(post("/households/join").param("code", "K7M2QX9P"))
+                .andExpect(status().isForbidden());
+        verify(householdService, never()).joinByInvitationCode(any());
     }
 }

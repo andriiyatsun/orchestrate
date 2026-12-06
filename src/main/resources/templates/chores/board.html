@@ -12,6 +12,24 @@
            class="btn btn-primary">Додати обов’язок</a>
     </div>
 
+    <section th:if="${canInvite}" class="panel">
+        <h2>Код запрошення</h2>
+        <div th:if="${invitationCode != null}">
+            <p>Чинний код: <strong class="code" th:text="${invitationCode.code}">K7M2QX9P</strong></p>
+            <p class="hint">Діє до <span th:text="${#temporals.format(invitationCode.expiresAt, 'dd.MM.yyyy HH:mm')}">12.10.2026 10:15</span>.
+                Передайте його мешканцю, щоб він приєднався на сторінці «Домогосподарства».</p>
+            <form method="post" th:action="@{/households/{h}/invitation-code/revoke(h=${householdId})}" class="inline-form">
+                <button type="submit" class="btn">Відкликати код</button>
+            </form>
+        </div>
+        <div th:if="${invitationCode == null}">
+            <p class="hint">Чинного коду немає.</p>
+            <form method="post" th:action="@{/households/{h}/invitation-code(h=${householdId})}" class="inline-form">
+                <button type="submit" class="btn btn-primary">Створити код запрошення</button>
+            </form>
+        </div>
+    </section>
+
     <p th:if="${#lists.isEmpty(chores)}" class="empty">У цьому домі ще немає обов’язків.</p>
 
     <div th:unless="${#lists.isEmpty(chores)}" class="table-wrap">

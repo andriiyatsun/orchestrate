@@ -10,6 +10,7 @@ import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -226,6 +228,50 @@ class ChoreBoardWebControllerTest {
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
                 .andExpect(content().string(not(containsString("<script>alert(1)</script>"))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник з правом INVITE_MEMBERS бачить чинний код запрошення і кнопку відкликання")
+    void board_WithInvitePermission_ShowsActiveCode() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.INVITE_MEMBERS))
+                .thenReturn(true);
+        when(householdService.getInvitationCode(HOUSEHOLD_ID)).thenReturn(new InvitationCodeResponse(
+                "K7M2QX9P", HOUSEHOLD_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
+                Instant.parse("2026-12-14T08:00:00Z")));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Код запрошення")))
+                .andExpect(content().string(containsString("K7M2QX9P")))
+                .andExpect(content().string(containsString(
+                        "action=\"/households/" + HOUSEHOLD_ID + "/invitation-code/revoke\"")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Без чинного коду учасник з правом INVITE_MEMBERS бачить кнопку створення")
+    void board_WithInvitePermission_NoCode_ShowsCreateButton() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.INVITE_MEMBERS))
+                .thenReturn(true);
+        when(householdService.getInvitationCode(HOUSEHOLD_ID))
+                .thenThrow(new ResourceNotFoundException("INVITATION_CODE_NOT_FOUND", "none"));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Створити код запрошення")))
+                .andExpect(content().string(containsString(
+                        "action=\"/households/" + HOUSEHOLD_ID + "/invitation-code\"")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Без права INVITE_MEMBERS блоку коду запрошення немає і код не читається")
+    void board_WithoutInvitePermission_HidesCode() throws Exception {
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Код запрошення"))));
+        verify(householdService, never()).getInvitationCode(HOUSEHOLD_ID);
     }
 
     private static ChoreResponse chore(UUID householdId) {

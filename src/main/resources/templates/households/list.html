@@ -4,7 +4,12 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
-    <h1>Домогосподарства</h1>
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+
+    <div class="board-header">
+        <h1>Домогосподарства</h1>
+        <a th:href="@{/households/new}" class="btn btn-primary">Створити домогосподарство</a>
+    </div>
 
     <p th:if="${#lists.isEmpty(households)}" class="empty">
         Ви ще не належите до жодного домогосподарства.
@@ -33,6 +38,19 @@
             </tbody>
         </table>
     </div>
+
+    <form th:action="@{/households/join}" th:object="${joinForm}" method="post" class="form">
+        <h2>Приєднатися за кодом</h2>
+        <div class="field">
+            <label for="code">Код запрошення</label>
+            <input type="text" id="code" th:field="*{code}" th:errorclass="is-invalid" maxlength="32"
+                   autocomplete="off"/>
+            <div class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Помилка коду</div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Приєднатися</button>
+        </div>
+    </form>
 </main>
 </body>
 </html>

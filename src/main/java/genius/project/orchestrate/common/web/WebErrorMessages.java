@@ -2,7 +2,7 @@ package genius.project.orchestrate.common.web;
 
 import java.util.Map;
 
-final class WebErrorMessages {
+public final class WebErrorMessages {
 
     static final String STATE_CHANGED = "Дію не виконано: стан даних змінився. Оновіть сторінку.";
     static final String INVALID_INPUT = "Дію не виконано: дані запиту некоректні. Перевірте введені значення.";
@@ -54,7 +54,7 @@ final class WebErrorMessages {
     private WebErrorMessages() {
     }
 
-    static String forCode(String code, String fallback) {
+    public static String forCode(String code, String fallback) {
         return code == null ? fallback : MESSAGES.getOrDefault(code, fallback);
     }
 }

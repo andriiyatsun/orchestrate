@@ -35,3 +35,7 @@
 
 .board-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .row-actions form { display: inline-block; margin: 0 .25rem .25rem 0; }
+
+h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+.panel { margin: 1rem 0; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--line); border-radius: .5rem; }
+.code { font-family: ui-monospace, monospace; font-size: 1.1rem; letter-spacing: .1em; }
