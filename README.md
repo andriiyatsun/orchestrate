@@ -728,9 +728,12 @@ push-провайдер тощо), для неї слід додати `wiremock
 | Що | Де |
 |---|---|
 | Логін | `POST /api/v1/auth/login` з тілом `{"username": "<email>", "password": "<password>"}` |
-| Відповідь | `{"accessToken": "<JWT>", "tokenType": "Bearer", "expiresIn": <секунди>}` |
+| Відповідь | `{"accessToken": "<JWT>", "tokenType": "Bearer", "expiresIn": <секунди>, "refreshToken": "<рядок>", "refreshExpiresIn": <секунди>}` |
+| Оновлення | `POST /api/v1/auth/refresh` з тілом `{"refreshToken": "..."}` → нова пара токенів; пред'явлений refresh-токен відкликається |
+| Вихід | `POST /api/v1/auth/logout` з тілом `{"refreshToken": "..."}` → 204; токен доступу діє до кінця свого строку |
 | Захист запитів | Заголовок `Authorization: Bearer <token>` |
 | Час життя токена | `security.jwt.expiration-minutes` (за замовчуванням 5 хв) |
+| Час життя refresh-токена | `security.jwt.refresh-expiration-days` (за замовчуванням 14 днів) |
 | Секрет підпису | `security.jwt.secret` (≥32 байти; обов'язковий через `ORCHESTRATE_JWT_SECRET` поза профілем `dev`, без нього застосунок не стартує) |
 | Фільтр | `identity/internal/JwtAuthenticationFilter` — `OncePerRequestFilter`, **не** `@Component`; інстанціюється в `SecurityFilterChain` через `new JwtAuthenticationFilter(...)` |
 | Провайдер користувача | `identity/internal/SecurityContextCurrentUserProvider` — читає UUID з токена в `SecurityContextHolder` |
@@ -738,6 +741,14 @@ push-провайдер тощо), для неї слід додати `wiremock
 | JWT-генерація | `identity/JwtService` — `Jwts.builder()`, HMAC-SHA, claim `roles` з `GrantedAuthority` |
 | JWT-валідація | `identity/JwtValidatorService` — `Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token)` |
 | Помилка логіну | `AuthenticationException` → `GlobalExceptionHandler.handleAuthentication` → 401 `INVALID_CREDENTIALS` |
+| Помилка оновлення | невідомий, прострочений чи відкликаний refresh-токен → 401 `INVALID_REFRESH_TOKEN` |
+
+Refresh-токени (`identity/internal/RefreshTokenService`) — випадкові 32 байти; у таблиці
+`refresh_tokens` (міграція `V14`) зберігається лише SHA-256. Кожне оновлення відкликає
+пред'явлений токен і видає новий. Якщо вже відкликаний токен пред'явлено знову, його скопіював
+хтось інший: відкликаються всі refresh-токени користувача. Оновлення не проходить для видаленого
+чи вимкненого користувача, а видалення користувача відкликає його токени. Новий токен доступу
+збирає права в домах наново, тож дім, створений чи доданий після входу, потрапляє в нього.
 
 Потік: `POST /auth/login` → `JwtService.generateToken()` → клієнт зберігає токен →
 наступні запити з `Authorization: Bearer ...` → `JwtAuthenticationFilter` валідує і кладе
@@ -1028,7 +1039,7 @@ IP-адреси у фіксованому вікні (`orchestrate.rate-limit.wi
 
 | Точка входу | Властивість | Ліміт за вікно |
 |---|---|---|
-| `POST /api/v1/auth/login`, `POST /login` | `orchestrate.rate-limit.login` | 10 |
+| `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /login` | `orchestrate.rate-limit.login` | 10 |
 | `POST /api/v1/users` | `orchestrate.rate-limit.registration` | 5 |
 | `POST /api/v1/households/join` | `orchestrate.rate-limit.join` | 10 |
 | `POST /api/v1/households/{id}/image-analyses` | `orchestrate.rate-limit.image-analysis` | 10 |

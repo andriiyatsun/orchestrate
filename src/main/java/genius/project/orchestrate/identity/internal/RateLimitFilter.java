@@ -42,6 +42,7 @@ class RateLimitFilter extends OncePerRequestFilter {
         PathPatternParser parser = PathPatternParser.defaultInstance;
         this.rules = List.of(
                 new Rule("login", HttpMethod.POST, parser.parse("/api/v1/auth/login"), properties.login()),
+                new Rule("login", HttpMethod.POST, parser.parse("/api/v1/auth/refresh"), properties.login()),
                 new Rule("login", HttpMethod.POST, parser.parse("/login"), properties.login()),
                 new Rule("registration", HttpMethod.POST, parser.parse("/api/v1/users"), properties.registration()),
                 new Rule("join", HttpMethod.POST, parser.parse("/api/v1/households/join"), properties.join()),

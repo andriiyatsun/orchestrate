@@ -1,6 +1,7 @@
 package genius.project.orchestrate.user.internal;
 
 import genius.project.orchestrate.user.UserDeletionRequested;
+import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
@@ -23,6 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -145,6 +147,15 @@ class UserServiceImpl implements UserService {
         }
         return repository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::id, User::displayName));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserPrincipal> findActivePrincipal(UUID userId) {
+        return repository.findCredentialsById(userId)
+                .filter(credentials -> !credentials.isDeleted() && credentials.enabled())
+                .map(credentials -> new UserPrincipal(credentials.id(), credentials.email(),
+                        credentials.displayName(), null, true, credentials.role()));
     }
 
     private User getUserOrThrow(UUID userId) {

@@ -12,4 +12,5 @@ DELETE FROM invitation_codes;
 DELETE FROM membership_permissions;
 DELETE FROM memberships;
 DELETE FROM households;
+DELETE FROM refresh_tokens;
 DELETE FROM users;

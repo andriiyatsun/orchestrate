@@ -1,5 +1,7 @@
 package genius.project.orchestrate.identity;
 
+import genius.project.orchestrate.common.exception.UnauthorizedException;
+import genius.project.orchestrate.identity.internal.RefreshTokenService;
 import genius.project.orchestrate.user.UserPrincipal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,10 +17,12 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -46,6 +50,9 @@ class AuthControllerTest {
     @MockitoBean
     private AuthenticationEntryPoint authenticationEntryPoint;
 
+    @MockitoBean
+    private RefreshTokenService refreshTokenService;
+
     @Test
     void login_withValidCredentials_returnsBearerToken() throws Exception {
         UserPrincipal principal = new UserPrincipal(
@@ -56,6 +63,8 @@ class AuthControllerTest {
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
         when(jwtService.generateToken(eq(principal), any())).thenReturn("signed.jwt.token");
         when(jwtService.getExpirationMillis()).thenReturn(900_000L);
+        when(refreshTokenService.issue(principal.getId())).thenReturn("opaque-refresh");
+        when(refreshTokenService.lifetime()).thenReturn(Duration.ofDays(14));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -65,7 +74,55 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("signed.jwt.token"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(900));
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.refreshToken").value("opaque-refresh"))
+                .andExpect(jsonPath("$.refreshExpiresIn").value(1_209_600));
+    }
+
+    @Test
+    void refresh_withValidToken_returnsNewTokens() throws Exception {
+        UserPrincipal principal = new UserPrincipal(
+                UUID.randomUUID(), "alice@example.com", "Alice", null, true);
+        when(refreshTokenService.rotate("old-refresh"))
+                .thenReturn(new RefreshTokenService.Rotation(principal, "new-refresh"));
+        when(refreshTokenService.lifetime()).thenReturn(Duration.ofDays(14));
+        when(jwtService.generateToken(eq(principal), any())).thenReturn("fresh.jwt.token");
+        when(jwtService.getExpirationMillis()).thenReturn(300_000L);
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"old-refresh"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("fresh.jwt.token"))
+                .andExpect(jsonPath("$.refreshToken").value("new-refresh"));
+    }
+
+    @Test
+    void refresh_withRejectedToken_returns401InvalidRefreshToken() throws Exception {
+        when(refreshTokenService.rotate("stale"))
+                .thenThrow(new UnauthorizedException(RefreshTokenService.INVALID_REFRESH_TOKEN, "invalid"));
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"stale"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+    }
+
+    @Test
+    void logout_revokesRefreshToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"to-revoke"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(refreshTokenService).revoke("to-revoke");
     }
 
     @Test

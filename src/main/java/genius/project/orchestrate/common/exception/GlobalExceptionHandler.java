@@ -179,6 +179,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ProblemDetail> handleUnauthorized(UnauthorizedException ex, HttpServletRequest request) {
+        log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
+        ProblemDetail body = baseProblem(HttpStatus.UNAUTHORIZED, "Authentication failed", ex.getMessage(), request);
+        body.setProperty("code", ex.getErrorCode());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
     private ProblemDetail baseProblem(HttpStatus status, String title, String detail, HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
