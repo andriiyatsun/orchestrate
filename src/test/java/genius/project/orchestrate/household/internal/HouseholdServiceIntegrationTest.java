@@ -1,6 +1,5 @@
 package genius.project.orchestrate.household.internal;
 
-import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.OwnerMustTransferOwnershipException;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
@@ -12,17 +11,19 @@ import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.TestcontainersConfiguration;
+import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -30,7 +31,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
 
 /**
  * Бізнес-сценарії {@code HouseholdService} на реальних JPA-репозиторіях і схемі PostgreSQL.
@@ -48,9 +48,6 @@ class HouseholdServiceIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
-
-    @MockitoBean
-    private CurrentUserProvider currentUserProvider;
 
     private UUID owner;
     private UUID member;
@@ -108,13 +105,20 @@ class HouseholdServiceIntegrationTest {
         householdService.removeMember(household.id(), owner, false);
         flushAndClear();
 
-        assertThatThrownBy(() -> householdService.getHousehold(household.id()))
-                .isInstanceOf(HouseholdNotFoundException.class);
+        assertThat(entityManager.createNativeQuery("select count(*) from households where id = ?1")
+                .setParameter(1, household.id()).getSingleResult()).isEqualTo(0L);
         assertThat(householdService.listHouseholdsOfUser(owner)).isEmpty();
     }
 
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
     private void actAs(UUID userId) {
-        when(currentUserProvider.getUserId()).thenReturn(userId);
+        UserPrincipal principal = new UserPrincipal(userId, userId + "@example.com", "User", null, true);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
     }
 
     private void flushAndClear() {

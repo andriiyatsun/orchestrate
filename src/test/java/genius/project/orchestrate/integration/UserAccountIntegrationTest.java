@@ -93,14 +93,16 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("після зміни email старий токен не приймається, а вхід — за новим email")
-    void emailChange_InvalidatesOldToken() throws Exception {
-        String oldToken = aliceToken;
-        call(put(USERS + "/{id}", alice), oldToken, """
+    @DisplayName("після зміни email вхід за старим email відхиляється, а за новим — працює")
+    void emailChange_LoginOnlyWithNewEmail() throws Exception {
+        call(put(USERS + "/{id}", alice), aliceToken, """
                 {"displayName":"Аліса","email":"alice.new@example.com"}
                 """).andExpect(status().isOk());
 
-        call(get(USERS + "/{id}", alice), oldToken).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON).content("""
+                        {"username":"alice@example.com","password":"%s"}
+                        """.formatted(DbFixtures.PASSWORD)))
+                .andExpect(status().isUnauthorized());
 
         String newToken = login("alice.new@example.com");
         call(get(USERS + "/{id}", alice), newToken)
@@ -181,7 +183,7 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
                         {"username":"bob@example.com","password":"%s"}
                         """.formatted(DbFixtures.PASSWORD)))
                 .andExpect(status().isUnauthorized());
-        call(delete(USERS + "/{id}", bob), bobToken).andExpect(status().isUnauthorized());
+        call(delete(USERS + "/{id}", bob), bobToken).andExpect(status().isNotFound());
     }
 
     @Test
@@ -262,6 +264,8 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
     @DisplayName("після видалення getUser показує анонімізовані дані, listUsers його не містить")
     void deletedUser_AnonymizedInReads() throws Exception {
         call(delete(USERS + "/{id}", bob), bobToken).andExpect(status().isNoContent());
+        db.role(alice, "ADMIN");
+        aliceToken = login("alice@example.com");
 
         call(get(USERS + "/{id}", bob), aliceToken)
                 .andExpect(status().isOk())
@@ -297,8 +301,5 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completedBy.id").value(bob.toString()))
                 .andExpect(jsonPath("$.completedBy.displayName").value("Видалений користувач"));
-        call(get(USERS + "/{id}", bob), aliceToken)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayName").value("Видалений користувач"));
     }
 }

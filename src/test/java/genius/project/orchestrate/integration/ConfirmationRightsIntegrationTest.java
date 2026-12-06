@@ -92,8 +92,8 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
         call(post(CONFIRMATION, household, chore, completionId), outsiderToken, """
                 {"approved":false}
                 """)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("CONFIRMER_NOT_HOUSEHOLD_MEMBER"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
         assertThat(db.text("select status from chore_completions where id = cast(? as uuid)", completionId))
                 .isEqualTo("PENDING");

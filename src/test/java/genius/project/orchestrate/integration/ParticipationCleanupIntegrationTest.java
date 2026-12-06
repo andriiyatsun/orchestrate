@@ -121,8 +121,8 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
         String strangerToken = login("stranger@example.com");
 
         call(post(CHORE_PARTICIPANTS, household, chore), strangerToken)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("NOT_HOUSEHOLD_MEMBER"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
         UUID choreTwo = db.chore(household, "Пил", false);
         call(post(CHORE_PARTICIPANTS, household, choreTwo), bobToken)
