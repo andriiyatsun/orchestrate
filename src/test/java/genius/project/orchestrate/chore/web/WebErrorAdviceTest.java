@@ -4,6 +4,8 @@ import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
+import genius.project.orchestrate.chore.exception.NotCurrentResponsibleException;
+import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ForbiddenException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
@@ -95,7 +97,7 @@ class WebErrorAdviceTest {
 
     @Test
     @WithUserPrincipal
-    @DisplayName("Помилка валідації у веб-сторінці дає 400 з текстом помилки")
+    @DisplayName("Помилка валідації у веб-сторінці дає 400 із загальним українським текстом без тексту винятку")
     void validationError_Returns400Page() throws Exception {
         when(createChore())
                 .thenThrow(new ValidationException("INVALID", "Некоректний інтервал"));
@@ -103,7 +105,34 @@ class WebErrorAdviceTest {
         mockMvc.perform(submitChore())
                 .andExpect(status().isBadRequest())
                 .andExpect(view().name("error/error"))
-                .andExpect(content().string(containsString("Некоректний інтервал")));
+                .andExpect(content().string(containsString("дані запиту некоректні")))
+                .andExpect(content().string(not(containsString("Некоректний інтервал"))));
+    }
+
+    @Test
+    @WithUserPrincipal
+    @DisplayName("Порушення бізнес-правила показує український текст за кодом без ідентифікаторів")
+    void businessRule_ShowsUkrainianTextByCode() throws Exception {
+        UUID userId = UUID.fromString("3fa85f64-5717-4562-b3fc-2c963f66afa6");
+        when(createChore()).thenThrow(new NotCurrentResponsibleException(userId));
+
+        mockMvc.perform(submitChore())
+                .andExpect(status().isConflict())
+                .andExpect(view().name("error/error"))
+                .andExpect(content().string(containsString("Ви вже не відповідальні за цей обов’язок")))
+                .andExpect(content().string(not(containsString(userId.toString()))));
+    }
+
+    @Test
+    @WithUserPrincipal
+    @DisplayName("Невідомий код бізнес-правила показує загальне прохання оновити сторінку")
+    void businessRule_UnknownCode_ShowsGenericText() throws Exception {
+        when(createChore()).thenThrow(new BusinessRuleViolationException("SOMETHING_NEW", "Internal detail"));
+
+        mockMvc.perform(submitChore())
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString("стан даних змінився. Оновіть сторінку.")))
+                .andExpect(content().string(not(containsString("Internal detail"))));
     }
 
     @Test

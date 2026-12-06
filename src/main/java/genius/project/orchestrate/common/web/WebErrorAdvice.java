@@ -50,17 +50,23 @@ public class WebErrorAdvice {
 
     @ExceptionHandler(ValidationException.class)
     ModelAndView handleValidation(ValidationException ex) {
-        return messageView(ex.getMessage(), HttpStatus.BAD_REQUEST);
+        log.warn("Validation failed on a web page: {}", ex.getErrorCode());
+        return messageView(WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT),
+                HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(BusinessRuleViolationException.class)
     ModelAndView handleBusinessRule(BusinessRuleViolationException ex) {
-        return messageView(ex.getMessage(), HttpStatus.CONFLICT);
+        log.warn("Business rule violated on a web page: {}", ex.getErrorCode());
+        return messageView(WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.STATE_CHANGED),
+                HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(InvalidStateTransitionException.class)
     ModelAndView handleInvalidState(InvalidStateTransitionException ex) {
-        return messageView(ex.getMessage(), HttpStatus.UNPROCESSABLE_CONTENT);
+        log.warn("Invalid state transition on a web page: {}", ex.getErrorCode());
+        return messageView(WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.STATE_CHANGED),
+                HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     /**
