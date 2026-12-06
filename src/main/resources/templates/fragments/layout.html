@@ -14,7 +14,7 @@
         <a th:href="@{/households}">Домогосподарства</a>
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Користувачі</a>
         <span sec:authorize="hasRole('ADMIN')" class="badge badge-ok">Адміністратор</span>
-        <span class="site-user" sec:authentication="name">користувач</span>
+        <a class="site-user" th:href="@{/profile}" sec:authentication="name">користувач</a>
         <form th:action="@{/logout}" method="post" class="inline-form">
             <button type="submit" class="btn">Вийти</button>
         </form>

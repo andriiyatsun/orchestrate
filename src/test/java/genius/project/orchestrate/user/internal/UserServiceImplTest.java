@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.internal;
 
+import genius.project.orchestrate.user.UserAccountSummary;
 import genius.project.orchestrate.user.dto.UserResponse;
 import genius.project.orchestrate.user.internal.repository.UserRepository;
 
@@ -148,6 +149,23 @@ class UserServiceImplTest {
             when(repository.findAll()).thenReturn(List.of(newer, older));
 
             assertThat(service.listUsers()).extracting(UserResponse::id).containsExactly(older.id(), newer.id());
+        }
+
+        @Test
+        @DisplayName("accountOf повертає ім'я та email активного користувача")
+        void accountOf_Active() {
+            when(repository.findById(USER_ID)).thenReturn(Optional.of(user(USER_ID, "a@b.c")));
+
+            assertThat(service.accountOf(USER_ID)).isEqualTo(new UserAccountSummary(USER_ID, "Анна", "a@b.c"));
+        }
+
+        @Test
+        @DisplayName("accountOf для видаленого — USER_NOT_FOUND")
+        void accountOf_Deleted() {
+            when(repository.findById(USER_ID)).thenReturn(Optional.of(
+                    new User(USER_ID, "Видалений користувач", "deleted-x@deleted.invalid", NOW, NOW)));
+
+            assertThatThrownBy(() -> service.accountOf(USER_ID)).isInstanceOf(UserNotFoundException.class);
         }
 
         @Test

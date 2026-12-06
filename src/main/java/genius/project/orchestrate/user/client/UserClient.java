@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.client;
 
+import genius.project.orchestrate.user.UserAccountSummary;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserRole;
 
@@ -18,4 +19,6 @@ public interface UserClient {
     Optional<UserPrincipal> findActivePrincipal(UUID userId);
 
     Optional<UserRole> roleOf(UUID userId);
+
+    UserAccountSummary accountOf(UUID userId);
 }

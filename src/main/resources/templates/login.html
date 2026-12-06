@@ -16,6 +16,10 @@
         Акаунт створено. Увійдіть зі своєю електронною поштою та паролем.
     </div>
 
+    <div th:if="${param.deleted}" class="alert alert-info" role="status">
+        Акаунт видалено.
+    </div>
+
     <form th:action="@{/login}" method="post" class="form">
         <div class="field">
             <label for="username">Електронна пошта</label>

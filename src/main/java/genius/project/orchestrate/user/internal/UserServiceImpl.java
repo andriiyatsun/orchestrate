@@ -1,6 +1,7 @@
 package genius.project.orchestrate.user.internal;
 
 import genius.project.orchestrate.audit.AuditAction;
+import genius.project.orchestrate.user.UserAccountSummary;
 import genius.project.orchestrate.user.UserDeletionRequested;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserRole;
@@ -159,6 +160,12 @@ class UserServiceImpl implements UserService {
                 .filter(credentials -> !credentials.isDeleted() && credentials.enabled())
                 .map(credentials -> new UserPrincipal(credentials.id(), credentials.email(),
                         credentials.displayName(), null, true, credentials.role()));
+    }
+
+    @Override
+    public UserAccountSummary accountOf(UUID userId) {
+        User user = getUserOrThrow(userId);
+        return new UserAccountSummary(user.id(), user.displayName(), user.email());
     }
 
     @Override

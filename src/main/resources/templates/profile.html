@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Профіль')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container narrow">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">Помилка</div>
+
+    <h1>Профіль</h1>
+    <p class="hint" th:text="${user.email}">anna@example.com</p>
+
+    <form th:action="@{/profile}" th:object="${profileForm}" method="post" class="form">
+        <h2>Особисті дані</h2>
+        <div class="field">
+            <label for="displayName">Ім’я</label>
+            <input type="text" id="displayName" th:field="*{displayName}" th:errorclass="is-invalid"
+                   maxlength="100" autocomplete="name"/>
+            <div class="field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}">Помилка</div>
+        </div>
+        <div class="field">
+            <label for="email">Електронна пошта</label>
+            <input type="email" id="email" th:field="*{email}" th:errorclass="is-invalid"
+                   maxlength="254" autocomplete="email"/>
+            <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Помилка</div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+        </div>
+    </form>
+
+    <form th:action="@{/profile/password}" th:object="${passwordForm}" method="post" class="form">
+        <h2>Зміна пароля</h2>
+        <div class="field">
+            <label for="oldPassword">Поточний пароль</label>
+            <input type="password" id="oldPassword" name="oldPassword"
+                   th:classappend="${#fields.hasErrors('oldPassword')} ? 'is-invalid'"
+                   maxlength="128" autocomplete="current-password"/>
+            <div class="field-error" th:if="${#fields.hasErrors('oldPassword')}" th:errors="*{oldPassword}">Помилка</div>
+        </div>
+        <div class="field">
+            <label for="newPassword">Новий пароль</label>
+            <input type="password" id="newPassword" name="newPassword"
+                   th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"
+                   maxlength="128" autocomplete="new-password"/>
+            <p class="hint">Від 12 до 128 символів.</p>
+            <div class="field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}">Помилка</div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Змінити пароль</button>
+        </div>
+    </form>
+
+    <form th:action="@{/profile/delete}" method="post" class="form danger-zone">
+        <h2>Видалення акаунта</h2>
+        <p>Ваші дані буде знеособлено, а вас вилучено з усіх домогосподарств. Відновити акаунт неможливо.</p>
+        <label class="permission">
+            <input type="checkbox" name="confirmed" value="true" required/>
+            <span>Я розумію наслідки</span>
+        </label>
+        <div class="actions">
+            <button type="submit" class="btn btn-danger">Видалити акаунт</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>
