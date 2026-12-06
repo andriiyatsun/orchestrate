@@ -3,6 +3,7 @@ package genius.project.orchestrate.chore.internal.repository;
 import genius.project.orchestrate.chore.internal.domain.ChoreCompletion;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +30,8 @@ public interface ChoreCompletionRepository {
     Optional<ChoreCompletion> findById(UUID completionId);
 
     List<ChoreCompletion> findByChoreId(UUID choreId);
+
+    List<ChoreCompletion> findPendingByChoreIds(Collection<UUID> choreIds);
 
     /** Чи існує для циклу виконання зі статусом, відмінним від {@code REJECTED}. */
     boolean existsActiveForCycle(UUID choreId, int cycleNumber);

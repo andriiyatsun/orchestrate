@@ -1,12 +1,22 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
+import genius.project.orchestrate.chore.internal.domain.ChoreCompletion;
 import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
 import genius.project.orchestrate.chore.internal.domain.ChoreWithParticipants;
+import genius.project.orchestrate.chore.internal.domain.RotationSchedule;
+import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
+import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import genius.project.orchestrate.chore.internal.repository.RotationRepository;
+import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,7 +30,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +50,18 @@ class ChoreLifecycleServiceImplTest {
 
     @Mock
     private CurrentUserProvider currentUserProvider;
+
+    @Mock
+    private RotationRepository rotationRepository;
+
+    @Mock
+    private ScheduledSwapRepository scheduledSwapRepository;
+
+    @Mock
+    private ChoreCompletionRepository completionRepository;
+
+    @Mock
+    private UserClient userClient;
 
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
@@ -111,6 +135,52 @@ class ChoreLifecycleServiceImplTest {
                     .singleElement().extracting(ChoreResponse::needsAttention).isEqualTo(false);
             assertThat(result).filteredOn(r -> r.id().equals(withoutGroup))
                     .singleElement().extracting(ChoreResponse::needsAttention).isEqualTo(true);
+        }
+
+        @Test
+        @DisplayName("returns responsible, participant count, membership and pending state from batch reads")
+        void returnsBoardState() {
+            UUID other = UUID.randomUUID();
+            when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
+                    new ChoreWithParticipants(chore(CHORE_ID, HOUSEHOLD_ID), List.of(
+                            new ChoreParticipant(CHORE_ID, USER_ID, Instant.now(), false),
+                            new ChoreParticipant(CHORE_ID, other, Instant.now(), false)))));
+            when(rotationRepository.findAllByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
+                    new RotationSchedule(CHORE_ID, List.of(USER_ID, other), 0, 4, Instant.now(), 1L)));
+            when(scheduledSwapRepository.findByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
+                    new ScheduledSwap(UUID.randomUUID(), CHORE_ID, USER_ID, other, 4, Instant.now()),
+                    new ScheduledSwap(UUID.randomUUID(), CHORE_ID, other, USER_ID, 5, Instant.now())));
+            when(completionRepository.findPendingByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
+                    new ChoreCompletion(UUID.randomUUID(), CHORE_ID, other, Instant.now(),
+                            ConfirmationStatus.PENDING, null, null, 4, 0L)));
+            when(userClient.displayNamesOf(Set.of(other))).thenReturn(Map.of(other, "Богдан"));
+
+            ChoreResponse result = service.listChores(HOUSEHOLD_ID).getFirst();
+
+            assertThat(result.currentResponsible()).isEqualTo(new UserSummary(other, "Богдан"));
+            assertThat(result.participantCount()).isEqualTo(2);
+            assertThat(result.joined()).isTrue();
+            assertThat(result.hasPendingCompletion()).isTrue();
+            assertThat(result.needsAttention()).isFalse();
+        }
+
+        @Test
+        @DisplayName("ignores pending completions of earlier cycles")
+        void ignoresPendingOfEarlierCycle() {
+            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
+                    withParticipants(CHORE_ID, HOUSEHOLD_ID, true)));
+            when(rotationRepository.findAllByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
+                    new RotationSchedule(CHORE_ID, List.of(USER_ID), 0, 3, Instant.now(), 1L)));
+            when(completionRepository.findPendingByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
+                    new ChoreCompletion(UUID.randomUUID(), CHORE_ID, USER_ID, Instant.now(),
+                            ConfirmationStatus.PENDING, null, null, 2, 0L)));
+
+            ChoreResponse result = service.listChores(HOUSEHOLD_ID).getFirst();
+
+            assertThat(result.hasPendingCompletion()).isFalse();
+            assertThat(result.currentResponsible().id()).isEqualTo(USER_ID);
+            assertThat(result.joined()).isFalse();
         }
     }
 

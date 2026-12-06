@@ -5,6 +5,7 @@ import genius.project.orchestrate.chore.internal.repository.ScheduledSwapReposit
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,6 +35,17 @@ class JpaScheduledSwapRepository implements ScheduledSwapRepository {
     @Transactional(readOnly = true)
     public List<ScheduledSwap> findByChoreIdAndCycleNumber(UUID choreId, int cycleNumber) {
         return repository.findByChoreIdAndCycleNumber(choreId, cycleNumber).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ScheduledSwap> findByChoreIds(Collection<UUID> choreIds) {
+        if (choreIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.findByChoreIdIn(choreIds).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

@@ -37,7 +37,7 @@ class ChoreWebTemplatesTest {
 
     private static ChoreResponse chore(String name, boolean needsAttention) {
         return new ChoreResponse(UUID.randomUUID(), HOUSEHOLD_ID, name, "Опис обов’язку", 7, true,
-                needsAttention, Instant.parse("2026-10-05T10:25:00Z"));
+                needsAttention, Instant.parse("2026-10-05T10:25:00Z"), null, 0, false, false);
     }
 
     // ---------- list.html ----------

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,6 +51,17 @@ class JpaChoreCompletionRepository implements ChoreCompletionRepository {
     @Transactional(readOnly = true)
     public List<ChoreCompletion> findByChoreId(UUID choreId) {
         return completionRepository.findByChoreId(choreId).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChoreCompletion> findPendingByChoreIds(Collection<UUID> choreIds) {
+        if (choreIds.isEmpty()) {
+            return List.of();
+        }
+        return completionRepository.findByChoreIdInAndStatus(choreIds, ConfirmationStatus.PENDING).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

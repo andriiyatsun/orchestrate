@@ -8,6 +8,7 @@ import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
+import genius.project.orchestrate.chore.internal.repository.RotationRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.client.HouseholdClient;
@@ -163,7 +164,9 @@ class ChoreServiceMethodSecurityTest {
         @Bean
         ChoreLifecycleServiceImpl choreLifecycleService(ChoreRepository choreRepository,
                                                         CurrentUserProvider currentUserProvider) {
-            return new ChoreLifecycleServiceImpl(choreRepository, Clock.systemUTC(), currentUserProvider);
+            return new ChoreLifecycleServiceImpl(choreRepository, mock(RotationRepository.class),
+                    mock(ScheduledSwapRepository.class), mock(ChoreCompletionRepository.class),
+                    mock(UserClient.class), Clock.systemUTC(), currentUserProvider);
         }
 
         @Bean

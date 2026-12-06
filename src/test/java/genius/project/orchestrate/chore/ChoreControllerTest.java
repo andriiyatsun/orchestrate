@@ -47,7 +47,8 @@ class ChoreControllerTest {
     private static final UUID CHORE_ID = UUID.randomUUID();
 
     private static ChoreResponse choreResponse(UUID id, UUID householdId) {
-        return new ChoreResponse(id, householdId, "Прибирання", "Помити підлогу", 7, true, true, Instant.now());
+        return new ChoreResponse(id, householdId, "Прибирання", "Помити підлогу", 7, true, true, Instant.now(),
+                null, 0, false, false);
     }
 
     @Test
@@ -126,7 +127,7 @@ class ChoreControllerTest {
     void updateChore_WithValidData_ReturnsUpdated() throws Exception {
         ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", "Вітальня", 14, false);
         ChoreResponse response = new ChoreResponse(CHORE_ID, HOUSEHOLD_ID, "Пилосос", "Вітальня",
-                14, false, false, Instant.now());
+                14, false, false, Instant.now(), null, 0, false, false);
         when(choreLifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Пилосос", "Вітальня", 14, false))
                 .thenReturn(response);
 

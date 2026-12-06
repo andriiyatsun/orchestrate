@@ -148,6 +148,7 @@ class ChoreBoardWebControllerTest {
     }
 
     private static ChoreResponse chore(UUID householdId) {
-        return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now());
+        return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now(),
+                null, 0, false, false);
     }
 }

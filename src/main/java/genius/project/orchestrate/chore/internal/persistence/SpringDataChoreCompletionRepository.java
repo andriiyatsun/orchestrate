@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public interface SpringDataChoreCompletionRepository
         extends JpaRepository<ChoreCompletionEntity, UUID> {
 
     List<ChoreCompletionEntity> findByChoreId(UUID choreId);
+
+    List<ChoreCompletionEntity> findByChoreIdInAndStatus(Collection<UUID> choreIds, ConfirmationStatus status);
 
     boolean existsByChoreIdAndCycleNumberAndStatusNot(
             UUID choreId, Integer cycleNumber, ConfirmationStatus status);

@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,6 +55,17 @@ class JpaRotationRepository implements RotationRepository {
     @Transactional(readOnly = true)
     public Optional<RotationSchedule> findByChoreId(UUID choreId) {
         return repository.findById(choreId).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RotationSchedule> findAllByChoreIds(Collection<UUID> choreIds) {
+        if (choreIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.findAllByChoreIdIn(choreIds).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     /**

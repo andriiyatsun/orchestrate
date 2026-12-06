@@ -2,6 +2,7 @@ package genius.project.orchestrate.chore.internal.repository;
 
 import genius.project.orchestrate.chore.internal.domain.ScheduledSwap;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +16,8 @@ public interface ScheduledSwapRepository {
     ScheduledSwap save(ScheduledSwap swap);
 
     List<ScheduledSwap> findByChoreIdAndCycleNumber(UUID choreId, int cycleNumber);
+
+    List<ScheduledSwap> findByChoreIds(Collection<UUID> choreIds);
 
     /** Видаляє записи обов'язку, де користувач є {@code from_user_id} або {@code to_user_id}. */
     void deleteInvolving(UUID choreId, UUID userId);

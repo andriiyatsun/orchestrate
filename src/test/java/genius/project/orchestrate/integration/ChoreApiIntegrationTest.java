@@ -100,6 +100,24 @@ class ChoreApiIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("GET /households/{id}/chores називає відповідального й рахує учасників одним списком")
+    void listChores_ShouldNameResponsibleAndCountParticipants() throws Exception {
+        UUID chore = db.chore(household, "Посуд", false);
+        call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), residentToken)
+                .andExpect(status().isCreated());
+        call(post("/api/v1/households/{h}/chores/{c}/participants", household, chore), ownerToken)
+                .andExpect(status().isCreated());
+
+        call(get("/api/v1/households/{h}/chores", household), ownerToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].participantCount").value(2))
+                .andExpect(jsonPath("$[0].joined").value(true))
+                .andExpect(jsonPath("$[0].hasPendingCompletion").value(false))
+                .andExpect(jsonPath("$[0].currentResponsible.id").value(resident.toString()))
+                .andExpect(jsonPath("$[0].currentResponsible.displayName").isNotEmpty());
+    }
+
+    @Test
     @DisplayName("GET /chores/{id}: існуючий → 200, невідомий → 404")
     void getChore_ShouldReadRow() throws Exception {
         UUID chore = db.chore(household, "Посуд", false);
