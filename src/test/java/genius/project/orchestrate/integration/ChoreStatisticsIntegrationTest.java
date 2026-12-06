@@ -112,7 +112,8 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
 
         assertThat(body).contains(bob.toString());
         assertThat(body).doesNotContain(carol.toString());
-        assertThat(body).contains("\"userId\":\"" + bob + "\",\"totalCount\":0,\"byChore\":[]");
+        assertThat(body).containsPattern(
+                "\"user\":\\{\"id\":\"" + bob + "\",\"displayName\":\"[^\"]*\"},\"totalCount\":0,\"byChore\":\\[]");
     }
 
     @Test

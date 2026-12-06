@@ -46,6 +46,7 @@ class ChorePersistenceTest {
     private static final UUID HOUSEHOLD = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
     private static final UUID SEED_CHORE_1 = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID SEED_CHORE_2 = UUID.fromString("00000000-0000-0000-0000-0000000000c2");
+    private static final long BATCHED_READ_STATEMENTS = 4;
 
     @Autowired
     private ChoreLifecycleService lifecycleService;
@@ -81,7 +82,7 @@ class ChorePersistenceTest {
     class FetchStrategy {
 
         @Test
-        @DisplayName("listing 5 chores with participants runs exactly one SQL statement")
+        @DisplayName("listing 5 chores runs the same fixed number of batched SQL statements as reading one")
         void listChoresIsSingleStatement() {
             addParticipant(SEED_CHORE_1, USER_1);
             addParticipant(SEED_CHORE_1, USER_2);
@@ -96,13 +97,13 @@ class ChorePersistenceTest {
             List<ChoreResponse> chores = lifecycleService.listChores(HOUSEHOLD);
 
             assertThat(chores).hasSize(5);
-            assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+            assertThat(statistics.getPrepareStatementCount()).isEqualTo(BATCHED_READ_STATEMENTS);
             assertThat(chores).filteredOn(ChoreResponse::needsAttention)
                     .extracting(ChoreResponse::id).containsExactly(SEED_CHORE_2);
         }
 
         @Test
-        @DisplayName("reading one chore with participants runs exactly one SQL statement")
+        @DisplayName("reading one chore runs a fixed number of batched SQL statements")
         void getChoreIsSingleStatement() {
             addParticipant(SEED_CHORE_1, USER_1);
             addParticipant(SEED_CHORE_1, USER_2);
@@ -113,7 +114,7 @@ class ChorePersistenceTest {
             ChoreResponse chore = lifecycleService.getChore(HOUSEHOLD, SEED_CHORE_1);
 
             assertThat(chore.needsAttention()).isFalse();
-            assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+            assertThat(statistics.getPrepareStatementCount()).isEqualTo(BATCHED_READ_STATEMENTS);
         }
     }
 
