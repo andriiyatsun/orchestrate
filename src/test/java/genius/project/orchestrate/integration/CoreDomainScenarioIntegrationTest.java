@@ -156,8 +156,8 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.needsAttention").value(true));
 
         call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NO_ACTIVE_ASSIGNMENT"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentResponsible").isEmpty());
 
         call(delete("/api/v1/households/{h}/members/{u}", householdId, aliceId), aliceToken)
                 .andExpect(status().isNoContent());

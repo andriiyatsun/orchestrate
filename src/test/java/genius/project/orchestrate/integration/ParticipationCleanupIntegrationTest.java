@@ -110,8 +110,8 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
         assertThat(db.count("chore_participants", "chore_id = ?", chore)).isZero();
         assertThat(db.count("rotation_order", "chore_id = ?", chore)).isZero();
         call(get("/api/v1/households/{h}/chores/{id}/assignment", household, chore), aliceToken)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NO_ACTIVE_ASSIGNMENT"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentResponsible").isEmpty());
     }
 
     @Test

@@ -506,6 +506,20 @@ class RotationServiceImplTest {
 
 
         @Test
+        @DisplayName("порожня група: призначення без відповідального і без дедлайну")
+        void emptyGroup() {
+            when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(
+                    new RotationSchedule(CHORE_ID, List.of(), 0, 3, FIXED_INSTANT, null)));
+
+            AssignmentResponse assignment = service.getCurrentAssignment(CHORE_ID).orElseThrow();
+
+            assertThat(assignment.currentResponsible()).isNull();
+            assertThat(assignment.cycleNumber()).isEqualTo(3);
+            assertThat(assignment.dueAt()).isNull();
+            assertThat(assignment.overdue()).isFalse();
+        }
+
+        @Test
         @DisplayName("без даних обов'язку дедлайну немає")
         void choreMissing() {
             when(rotationRepository.findByChoreId(CHORE_ID)).thenReturn(Optional.of(

@@ -100,7 +100,7 @@ stateDiagram-v2
 - Враховуються лише статуси `CONFIRMED` і `NOT_REQUIRED`. `PENDING` і `REJECTED` не рахуються.
 - У відповіді всі поточні мешканці дому, зокрема з `totalCount = 0` і порожнім `byChore`; колишні мешканці не показуються. `byChore` містить лише обов'язки з `count > 0`, із назвою обов'язку. Порядок стабільний: `members` за `userId`, `byChore` за `choreId`.
 - Дані беруться трьома запитами (агрегат виконань, обов'язки дому, мешканці), а не по запиту на мешканця.
-- `GET /api/v1/households/{householdId}/chores/{choreId}/assignment` додатково повертає `dueAt` = `cycleStartedAt + recurrenceDays` днів і `overdue` = `clock.instant().isAfter(dueAt)`. Час не змінює відповідального: прострочений цикл лише позначається. Якщо даних для дедлайну немає, `dueAt = null` і `overdue = false`.
+- `GET /api/v1/households/{householdId}/chores/{choreId}/assignment` додатково повертає `dueAt` = `cycleStartedAt + recurrenceDays` днів і `overdue` = `clock.instant().isAfter(dueAt)`. Час не змінює відповідального: прострочений цикл лише позначається. Якщо даних для дедлайну немає, `dueAt = null` і `overdue = false`. Для обов'язку з порожньою групою виконання відповідь теж `200`, але з `currentResponsible = null`: це стан, що потребує уваги, а не відсутній ресурс. Відмітка виконання в такому стані й далі дає `409 NO_ACTIVE_ASSIGNMENT`.
 
 ### Як виникають статуси та що відбувається при переході
 

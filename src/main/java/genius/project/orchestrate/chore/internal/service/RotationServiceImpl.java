@@ -82,7 +82,6 @@ class RotationServiceImpl implements RotationService {
     @Override
     public Optional<AssignmentResponse> getCurrentAssignment(UUID choreId) {
         return rotationRepository.findByChoreId(choreId)
-                .filter(schedule -> !schedule.isEmpty())
                 .map(this::toAssignment);
     }
 
@@ -244,6 +243,9 @@ class RotationServiceImpl implements RotationService {
      * відповідального — він лише показує, що цикл прострочений.
      */
     private AssignmentResponse toAssignment(RotationSchedule schedule) {
+        if (schedule.isEmpty()) {
+            return AssignmentResponse.from(schedule, null, null, false);
+        }
         Instant dueAt = dueAtOf(schedule);
         boolean overdue = dueAt != null && clock.instant().isAfter(dueAt);
         UUID responsibleId = responsible(schedule);

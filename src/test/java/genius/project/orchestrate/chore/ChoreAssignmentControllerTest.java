@@ -48,11 +48,28 @@ class ChoreAssignmentControllerTest {
     }
 
     @Test
-    @DisplayName("GET .../assignment повертає 404, якщо ротаційна група порожня")
-    void getCurrentAssignment_WhenEmpty_ReturnsNotFound() throws Exception {
+    @DisplayName("GET .../assignment для порожньої групи повертає 200 з currentResponsible = null")
+    void getCurrentAssignment_WhenEmpty_ReturnsUnassigned() throws Exception {
+        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID))
+                .thenReturn(Optional.of(new AssignmentResponse(CHORE_ID, null, 2, Instant.now(), null, false)));
+
+        mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/assignment", HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
+                .andExpect(jsonPath("$.currentResponsible").isEmpty())
+                .andExpect(jsonPath("$.dueAt").isEmpty())
+                .andExpect(jsonPath("$.overdue").value(false));
+    }
+
+    @Test
+    @DisplayName("GET .../assignment без розкладу ротації повертає 200 з currentResponsible = null")
+    void getCurrentAssignment_WithoutSchedule_ReturnsUnassigned() throws Exception {
         when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/assignment", HOUSEHOLD_ID, CHORE_ID))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
+                .andExpect(jsonPath("$.currentResponsible").isEmpty())
+                .andExpect(jsonPath("$.cycleNumber").value(0));
     }
 }
