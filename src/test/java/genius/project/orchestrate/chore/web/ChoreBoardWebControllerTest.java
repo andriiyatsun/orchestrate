@@ -307,6 +307,15 @@ class ChoreBoardWebControllerTest {
                 .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/confirmations\"")));
     }
 
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Назва обов'язку на дошці веде на його сторінку")
+    void board_ChoreNameLinksToDetail() throws Exception {
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(content().string(containsString(
+                        "href=\"/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID + "\"")));
+    }
+
     private static CompletionResponse completion(ConfirmationStatus status) {
         return new CompletionResponse(UUID.randomUUID(), CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
                 status, null, null);

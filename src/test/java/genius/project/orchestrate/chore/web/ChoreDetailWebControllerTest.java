@@ -1,0 +1,216 @@
+package genius.project.orchestrate.chore.web;
+
+import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.dto.AssignmentResponse;
+import genius.project.orchestrate.chore.dto.ChoreResponse;
+import genius.project.orchestrate.chore.dto.ParticipantResponse;
+import genius.project.orchestrate.common.web.WebErrorAdvice;
+import genius.project.orchestrate.common.web.WebViewConfiguration;
+import genius.project.orchestrate.household.HouseholdService;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.identity.JwtValidatorService;
+import genius.project.orchestrate.identity.WithUserPrincipal;
+import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.user.UserSummary;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@WebMvcTest(ChoreDetailWebController.class)
+@Import({SecurityWebMvcTestConfiguration.class, WebViewConfiguration.class, WebErrorAdvice.class})
+class ChoreDetailWebControllerTest {
+
+    private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID OTHER_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID NEWCOMER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
+    private static final UUID HOUSEHOLD_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
+    private static final UUID CHORE_ID = UUID.fromString("77777777-7777-7777-7777-777777777777");
+    private static final String DETAIL = "/households/{h}/chores/{c}";
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @MockitoBean
+    private ChoreLifecycleService choreLifecycleService;
+
+    @MockitoBean
+    private ChoreParticipantService choreParticipantService;
+
+    @MockitoBean
+    private HouseholdService householdService;
+
+    @MockitoBean
+    private JwtValidatorService jwtValidatorService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        when(choreLifecycleService.getChore(HOUSEHOLD_ID, CHORE_ID)).thenReturn(new ChoreResponse(
+                CHORE_ID, HOUSEHOLD_ID, "Винести сміття", "До 20:00", 3, true, false, Instant.now(),
+                new UserSummary(OTHER_ID, "Богдан"), 1, false, false));
+        when(choreParticipantService.listParticipants(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(
+                new ParticipantResponse(CHORE_ID, new UserSummary(OTHER_ID, "Богдан"), false, Instant.now())));
+        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(
+                new AssignmentResponse(CHORE_ID, new UserSummary(OTHER_ID, "Богдан"), 4, Instant.now(), null, false)));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Сторінка обов'язку показує опис, відповідального, групу і кнопку приєднання")
+    void show_RendersChoreAndGroup() throws Exception {
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(status().isOk())
+                .andExpect(view().name(ChoreDetailWebController.DETAIL_VIEW))
+                .andExpect(content().string(containsString("Винести сміття")))
+                .andExpect(content().string(containsString("До 20:00")))
+                .andExpect(content().string(containsString("Потребує підтвердження")))
+                .andExpect(content().string(containsString("Богдан")))
+                .andExpect(content().string(containsString("Приєднатися до групи")))
+                .andExpect(content().string(containsString("site-header")))
+                .andExpect(content().string(not(containsString("Додати мешканця"))))
+                .andExpect(content().string(not(containsString("Вилучити</button>"))));
+        verify(householdService, never()).listMembers(HOUSEHOLD_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Порожня група показує, що відповідального немає")
+    void show_EmptyGroup_SaysNoResponsible() throws Exception {
+        when(choreParticipantService.listParticipants(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of());
+        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Немає відповідального: група виконання порожня")))
+                .andExpect(content().string(containsString("У групі ще немає учасників.")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник групи бачить «Вийти з групи» замість приєднання")
+    void show_Joined_ShowsLeaveButton() throws Exception {
+        when(choreParticipantService.listParticipants(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(
+                new ParticipantResponse(CHORE_ID, new UserSummary(USER_ID, "Анна"), false, Instant.now())));
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString("Вийти з групи")))
+                .andExpect(content().string(not(containsString("Приєднатися до групи"))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("З правом ASSIGN_PARTICIPANTS можна додати мешканця, якого ще немає в групі")
+    void show_WithAssignPermission_ListsCandidates() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.ASSIGN_PARTICIPANTS))
+                .thenReturn(true);
+        when(householdService.listMembers(HOUSEHOLD_ID)).thenReturn(List.of(
+                member(OTHER_ID, "Богдан"), member(NEWCOMER_ID, "Віра")));
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString("Додати мешканця")))
+                .andExpect(content().string(containsString("value=\"" + NEWCOMER_ID + "\"")))
+                .andExpect(content().string(not(containsString("value=\"" + OTHER_ID + "\""))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("З правом MANAGE_CHORES можна вилучити іншого учасника")
+    void show_WithManageChores_ShowsRemoveButton() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(true);
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString("Вилучити</button>")))
+                .andExpect(content().string(containsString(
+                        "/chores/" + CHORE_ID + "/participants/" + OTHER_ID + "/remove")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Приєднання, додавання і вилучення повертають на сторінку обов'язку")
+    void groupActions_RedirectBackToChore() throws Exception {
+        when(choreParticipantService.addParticipant(HOUSEHOLD_ID, CHORE_ID, NEWCOMER_ID)).thenReturn(
+                new ParticipantResponse(CHORE_ID, new UserSummary(NEWCOMER_ID, "Віра"), true, Instant.now()));
+        String back = "/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID;
+
+        mockMvc.perform(post(DETAIL + "/participants/me", HOUSEHOLD_ID, CHORE_ID).with(csrf()))
+                .andExpect(redirectedUrl(back))
+                .andExpect(flash().attribute("successMessage", "Ви приєдналися до групи виконання."));
+        mockMvc.perform(post(DETAIL + "/participants", HOUSEHOLD_ID, CHORE_ID).with(csrf())
+                        .param("userId", NEWCOMER_ID.toString()))
+                .andExpect(redirectedUrl(back))
+                .andExpect(flash().attribute("successMessage", "До групи додано: Віра."));
+        mockMvc.perform(post(DETAIL + "/participants/{u}/remove", HOUSEHOLD_ID, CHORE_ID, USER_ID).with(csrf()))
+                .andExpect(redirectedUrl(back))
+                .andExpect(flash().attribute("successMessage", "Ви вийшли з групи виконання."));
+        mockMvc.perform(post(DETAIL + "/participants/{u}/remove", HOUSEHOLD_ID, CHORE_ID, OTHER_ID).with(csrf()))
+                .andExpect(flash().attribute("successMessage", "Учасника вилучено з групи виконання."));
+
+        verify(choreParticipantService).joinChore(HOUSEHOLD_ID, CHORE_ID);
+        verify(choreParticipantService).removeMember(HOUSEHOLD_ID, CHORE_ID, USER_ID);
+        verify(choreParticipantService).removeMember(HOUSEHOLD_ID, CHORE_ID, OTHER_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Додавання без права сервіс відхиляє з 403")
+    void add_WithoutPermission_Returns403() throws Exception {
+        doThrow(new AccessDeniedException("denied"))
+                .when(choreParticipantService).addParticipant(HOUSEHOLD_ID, CHORE_ID, NEWCOMER_ID);
+
+        mockMvc.perform(post(DETAIL + "/participants", HOUSEHOLD_ID, CHORE_ID).with(csrf())
+                        .param("userId", NEWCOMER_ID.toString()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Дії з групою без CSRF відхиляються")
+    void groupActions_WithoutCsrf_AreForbidden() throws Exception {
+        mockMvc.perform(post(DETAIL + "/participants/me", HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(status().isForbidden());
+        verify(choreParticipantService, never()).joinChore(HOUSEHOLD_ID, CHORE_ID);
+    }
+
+    private static MembershipResponse member(UUID id, String name) {
+        return new MembershipResponse(HOUSEHOLD_ID, new UserSummary(id, name), Set.of(), Instant.now());
+    }
+}

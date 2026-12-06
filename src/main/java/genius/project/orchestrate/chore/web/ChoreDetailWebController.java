@@ -1,0 +1,115 @@
+package genius.project.orchestrate.chore.web;
+
+import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.dto.AssignmentResponse;
+import genius.project.orchestrate.chore.dto.ParticipantResponse;
+import genius.project.orchestrate.household.HouseholdService;
+import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.user.UserPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Controller
+@RequestMapping("/households/{householdId}/chores/{choreId}")
+class ChoreDetailWebController {
+
+    static final String DETAIL_VIEW = "chores/detail";
+
+    private final ChoreLifecycleService choreLifecycleService;
+    private final ChoreParticipantService choreParticipantService;
+    private final HouseholdService householdService;
+
+    ChoreDetailWebController(ChoreLifecycleService choreLifecycleService,
+                             ChoreParticipantService choreParticipantService,
+                             HouseholdService householdService) {
+        this.choreLifecycleService = choreLifecycleService;
+        this.choreParticipantService = choreParticipantService;
+        this.householdService = householdService;
+    }
+
+    @GetMapping
+    String showChore(@PathVariable UUID householdId,
+                     @PathVariable UUID choreId,
+                     @AuthenticationPrincipal UserPrincipal principal,
+                     Model model) {
+        UUID userId = principal.getId();
+        List<ParticipantResponse> participants = choreParticipantService.listParticipants(householdId, choreId);
+        Set<UUID> participantIds = participants.stream()
+                .map(participant -> participant.user().id())
+                .collect(Collectors.toSet());
+        boolean canAssign = householdService.hasPermission(householdId, userId, MembershipPermission.ASSIGN_PARTICIPANTS);
+        boolean canManageChores = householdService.hasPermission(householdId, userId, MembershipPermission.MANAGE_CHORES);
+
+        model.addAttribute("householdId", householdId);
+        model.addAttribute("currentUserId", userId);
+        model.addAttribute("chore", choreLifecycleService.getChore(householdId, choreId));
+        model.addAttribute("assignment", choreParticipantService.getCurrentAssignment(householdId, choreId)
+                .orElseGet(() -> AssignmentResponse.unassigned(choreId)));
+        model.addAttribute("participants", participants);
+        model.addAttribute("joined", participantIds.contains(userId));
+        model.addAttribute("canAssign", canAssign);
+        model.addAttribute("canManageChores", canManageChores);
+        model.addAttribute("candidates", canAssign ? candidates(householdId, participantIds) : List.of());
+        return DETAIL_VIEW;
+    }
+
+    @PostMapping("/participants/me")
+    String join(@PathVariable UUID householdId, @PathVariable UUID choreId, RedirectAttributes redirectAttributes) {
+        choreParticipantService.joinChore(householdId, choreId);
+        redirectAttributes.addFlashAttribute("successMessage", "Ви приєдналися до групи виконання.");
+        return detailRedirect(householdId, choreId);
+    }
+
+    @PostMapping("/participants")
+    String addParticipant(@PathVariable UUID householdId,
+                          @PathVariable UUID choreId,
+                          @RequestParam UUID userId,
+                          RedirectAttributes redirectAttributes) {
+        ParticipantResponse participant = choreParticipantService.addParticipant(householdId, choreId, userId);
+        redirectAttributes.addFlashAttribute("successMessage",
+                "До групи додано: " + nameOf(participant) + ".");
+        return detailRedirect(householdId, choreId);
+    }
+
+    @PostMapping("/participants/{userId}/remove")
+    String removeParticipant(@PathVariable UUID householdId,
+                             @PathVariable UUID choreId,
+                             @PathVariable UUID userId,
+                             @AuthenticationPrincipal UserPrincipal principal,
+                             RedirectAttributes redirectAttributes) {
+        choreParticipantService.removeMember(householdId, choreId, userId);
+        redirectAttributes.addFlashAttribute("successMessage", principal.getId().equals(userId)
+                ? "Ви вийшли з групи виконання."
+                : "Учасника вилучено з групи виконання.");
+        return detailRedirect(householdId, choreId);
+    }
+
+    private List<MembershipResponse> candidates(UUID householdId, Set<UUID> participantIds) {
+        return householdService.listMembers(householdId).stream()
+                .filter(member -> !participantIds.contains(member.user().id()))
+                .toList();
+    }
+
+    private static String nameOf(ParticipantResponse participant) {
+        String name = participant.user().displayName();
+        return name == null ? "мешканця" : name;
+    }
+
+    static String detailRedirect(UUID householdId, UUID choreId) {
+        return "redirect:/households/" + householdId + "/chores/" + choreId;
+    }
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head(${chore.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+
+    <div class="board-header">
+        <h1 th:text="${chore.name}">Винести сміття</h1>
+        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    </div>
+
+    <section class="panel">
+        <p th:if="${chore.description}" th:text="${chore.description}">До 20:00</p>
+        <p>Інтервал: <strong th:text="|${chore.recurrenceDays} дн.|">7 дн.</strong>
+            <span th:if="${chore.requiresConfirmation}" class="badge">Потребує підтвердження</span></p>
+        <p th:if="${assignment.currentResponsible != null}">
+            Відповідальний у циклі <span th:text="${assignment.cycleNumber}">3</span>:
+            <strong th:text="${assignment.currentResponsible.displayName}">Анна</strong>
+            <span th:if="${assignment.overdue}" class="badge badge-warning">Прострочено</span>
+        </p>
+        <p th:if="${assignment.currentResponsible == null}" class="badge badge-warning">
+            Немає відповідального: група виконання порожня
+        </p>
+    </section>
+
+    <section class="panel">
+        <h2>Група виконання</h2>
+        <p th:if="${#lists.isEmpty(participants)}" class="empty">У групі ще немає учасників.</p>
+        <table th:unless="${#lists.isEmpty(participants)}" class="table">
+            <thead>
+            <tr>
+                <th>Учасник</th>
+                <th>Як додано</th>
+                <th>Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="participant : ${participants}"
+                th:with="self=${participant.user.id == currentUserId}">
+                <td>
+                    <span th:text="${participant.user.displayName}">Анна</span>
+                    <span th:if="${self}" class="badge">Ви</span>
+                </td>
+                <td th:text="${participant.addedByAdmin} ? 'Додав адміністратор' : 'Приєднався сам'">Приєднався сам</td>
+                <td class="row-actions">
+                    <form th:if="${self or canManageChores}" method="post"
+                          th:action="@{/households/{h}/chores/{c}/participants/{u}/remove(h=${householdId},c=${chore.id},u=${participant.user.id})}">
+                        <button type="submit" class="btn" th:text="${self} ? 'Вийти з групи' : 'Вилучити'">Вилучити</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <form th:unless="${joined}" method="post" class="inline-form"
+              th:action="@{/households/{h}/chores/{c}/participants/me(h=${householdId},c=${chore.id})}">
+            <button type="submit" class="btn btn-primary">Приєднатися до групи</button>
+        </form>
+
+        <form th:if="${canAssign and !#lists.isEmpty(candidates)}" method="post" class="form"
+              th:action="@{/households/{h}/chores/{c}/participants(h=${householdId},c=${chore.id})}">
+            <div class="field">
+                <label for="userId">Додати мешканця</label>
+                <select id="userId" name="userId">
+                    <option th:each="member : ${candidates}" th:value="${member.user.id}"
+                            th:text="${member.user.displayName}">Богдан</option>
+                </select>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn">Додати до групи</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>
