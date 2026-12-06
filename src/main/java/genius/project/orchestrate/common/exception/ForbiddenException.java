@@ -1,8 +1,5 @@
 package genius.project.orchestrate.common.exception;
 
-import org.springframework.modulith.NamedInterface;
-
-@NamedInterface
 public class ForbiddenException extends RuntimeException {
 
     private final String errorCode;
