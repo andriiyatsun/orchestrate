@@ -58,12 +58,12 @@ public class ImageAnalysisController {
             @PathVariable UUID householdId,
             @Schema(description = "Фото кімнати") @RequestParam("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) {
-            throw new ValidationException("EMPTY_FILE", "Файл порожній");
+            throw new ValidationException("EMPTY_FILE", "The uploaded file is empty");
         }
         byte[] content = file.getBytes();
         String contentType = detectImageType(content);
         if (contentType == null) {
-            throw new ValidationException("UNSUPPORTED_IMAGE_TYPE", "Підтримуються лише JPEG, PNG та WebP");
+            throw new ValidationException("UNSUPPORTED_IMAGE_TYPE", "Only JPEG, PNG and WebP images are supported");
         }
 
         ImageAnalysisResponse response = imageAnalysisService.analyzeRoomPhoto(

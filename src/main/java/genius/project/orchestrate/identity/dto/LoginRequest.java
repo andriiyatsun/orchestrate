@@ -6,15 +6,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.NonNull;
 
-@Schema(description = "Credentials submitted to obtain an access token")
+@Schema(description = "Облікові дані для отримання access-токена")
 public record LoginRequest(
 
-        @Schema(description = "User email", example = "anna.petrenko@example.com", maxLength = 254)
+        @Schema(description = "Email користувача", example = "anna.petrenko@example.com", maxLength = 254)
         @NotBlank(message = "username must not be blank")
         @Size(max = 254, message = "username must be at most 254 characters")
         String username,
 
-        @Schema(description = "User password", example = "correct-horse-battery",
+        @Schema(description = "Пароль користувача", example = "correct-horse-battery",
                 accessMode = Schema.AccessMode.WRITE_ONLY, maxLength = PasswordPolicy.MAX_LENGTH)
         @NotBlank(message = "password must not be blank")
         @Size(max = PasswordPolicy.MAX_LENGTH, message = "password must be at most 128 characters")

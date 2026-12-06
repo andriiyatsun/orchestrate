@@ -3,23 +3,23 @@ package genius.project.orchestrate.identity.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.jspecify.annotations.NonNull;
 
-@Schema(description = "Issued access and refresh tokens")
+@Schema(description = "Видані access- та refresh-токени")
 public record AuthResponse(
 
-        @Schema(description = "Signed JWT access token", example = "eyJhbGciOiJIUzM4NCJ9...")
+        @Schema(description = "Підписаний JWT access-токен", example = "eyJhbGciOiJIUzM4NCJ9...")
         String accessToken,
 
-        @Schema(description = "Token type per RFC 6750", example = "Bearer")
+        @Schema(description = "Тип токена за RFC 6750", example = "Bearer")
         String tokenType,
 
-        @Schema(description = "Access token lifetime in seconds", example = "300")
+        @Schema(description = "Термін дії access-токена в секундах", example = "300")
         long expiresIn,
 
-        @Schema(description = "Opaque refresh token for POST /api/v1/auth/refresh",
+        @Schema(description = "Непрозорий refresh-токен для POST /api/v1/auth/refresh",
                 example = "q3J0dG9rZW4tZXhhbXBsZS12YWx1ZS0zMi1ieXRlcw")
         String refreshToken,
 
-        @Schema(description = "Refresh token lifetime in seconds", example = "1209600")
+        @Schema(description = "Термін дії refresh-токена в секундах", example = "1209600")
         long refreshExpiresIn
 ) {
 
