@@ -29,6 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -71,9 +72,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ProblemDetail> handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
         List<Map<String, String>> errors = ex.getConstraintViolations().stream()
-                .map(v -> Map.of(
-                        "field", v.getPropertyPath().toString(),
-                        "message", v.getMessage()))
+                .map(v -> fieldError(
+                        v.getPropertyPath().toString(),
+                        v.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(),
+                        v.getMessage()))
                 .toList();
         ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Invalid request parameters",
                 "One or more request parameters are invalid.",
@@ -238,8 +240,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private Map<String, String> toFieldError(FieldError error) {
-        return Map.of(
-                "field", error.getField(),
-                "message", error.getDefaultMessage() == null ? "is invalid" : error.getDefaultMessage());
+        return fieldError(
+                error.getField(),
+                error.getCode() == null ? "Invalid" : error.getCode(),
+                error.getDefaultMessage() == null ? "is invalid" : error.getDefaultMessage());
+    }
+
+    private static Map<String, String> fieldError(String field, String code, String message) {
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put("field", field);
+        result.put("code", code);
+        result.put("message", message);
+        return result;
     }
 }

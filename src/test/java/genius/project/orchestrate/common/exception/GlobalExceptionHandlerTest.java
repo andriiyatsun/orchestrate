@@ -1,5 +1,7 @@
 package genius.project.orchestrate.common.exception;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -97,6 +99,17 @@ class GlobalExceptionHandlerTest {
                 .isEqualTo("REQUEST_REJECTED");
     }
 
+    @Test
+    @DisplayName("помилка поля містить назву порушеного обмеження")
+    void fieldErrorCarriesConstraintCode() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/validated")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\" \"}")), 400, "VALIDATION_FAILED")
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(jsonPath("$.errors[0].code").value("NotBlank"))
+                .andExpect(jsonPath("$.errors[0].message").value("name must not be blank"));
+    }
+
     private static ResultActions expectProblem(ResultActions actions, int status, String code) throws Exception {
         return actions
                 .andExpect(status().is(status))
@@ -108,6 +121,12 @@ class GlobalExceptionHandlerTest {
     }
 
     enum ProbeStatus { OPEN, CLOSED }
+
+    record ProbeRequest(
+            @NotBlank(message = "name must not be blank") String name,
+            ProbeStatus status,
+            UUID ownerId) {
+    }
 
     @RestController
     @RequestMapping("/probe")
@@ -131,6 +150,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/search")
         Map<String, String> search(@RequestParam String query) {
             return Map.of("query", query);
+        }
+
+        @PostMapping(value = "/validated", consumes = MediaType.APPLICATION_JSON_VALUE)
+        Map<String, String> validated(@Valid @RequestBody ProbeRequest request) {
+            return Map.of("name", request.name());
         }
 
         @PostMapping("/upload")

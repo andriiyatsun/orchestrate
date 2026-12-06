@@ -86,9 +86,13 @@ public class OpenApiConfiguration {
 
     private Schema<?> problemDetailSchema() {
         ArraySchema errors = new ArraySchema();
-        errors.setDescription("Помилки полів (лише для 400 VALIDATION_FAILED).");
+        errors.setDescription("Помилки полів (400 VALIDATION_FAILED, CONSTRAINT_VIOLATION, MALFORMED_REQUEST_BODY).");
         errors.setItems(new ObjectSchema()
                 .addProperty("field", new StringSchema().example("email"))
+                .addProperty("code", new StringSchema()
+                        .description("Назва порушеного обмеження (NotBlank, Size, Email, NotNull) "
+                                + "або INVALID_VALUE / UNKNOWN_FIELD для помилок розбору тіла.")
+                        .example("Email"))
                 .addProperty("message", new StringSchema()
                         .example("email must be a well-formed email address")));
 
