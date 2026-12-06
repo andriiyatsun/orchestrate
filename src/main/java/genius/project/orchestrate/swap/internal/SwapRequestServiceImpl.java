@@ -82,9 +82,7 @@ class SwapRequestServiceImpl implements SwapRequestService {
     @Transactional(readOnly = true)
     public List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId) {
         requireChoreInHousehold(householdId, choreId);
-        return repository.findByChoreId(choreId).stream()
-                .map(responseMapper::toResponse)
-                .toList();
+        return responseMapper.toResponses(repository.findByChoreId(choreId));
     }
 
     @Override
@@ -93,13 +91,9 @@ class SwapRequestServiceImpl implements SwapRequestService {
     public List<SwapRequestResponse> getSwapRequests(UUID householdId, UUID choreId, SwapRequestStatus status) {
         requireChoreInHousehold(householdId, choreId);
         if (status == null) {
-            return repository.findByChoreId(choreId).stream()
-                    .map(responseMapper::toResponse)
-                    .toList();
+            return responseMapper.toResponses(repository.findByChoreId(choreId));
         }
-        return repository.findByChoreIdAndStatus(choreId, status).stream()
-                .map(responseMapper::toResponse)
-                .toList();
+        return responseMapper.toResponses(repository.findByChoreIdAndStatus(choreId, status));
     }
 
     @Override

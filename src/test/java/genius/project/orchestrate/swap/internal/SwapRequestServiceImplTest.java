@@ -23,6 +23,7 @@ import genius.project.orchestrate.swap.exception.NotSwapRequestReceiverException
 import genius.project.orchestrate.swap.exception.SwapRequestNotEditableException;
 import genius.project.orchestrate.swap.internal.domain.SwapRequest;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -45,6 +46,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -77,18 +79,24 @@ class SwapRequestServiceImplTest {
     @BeforeEach
     void stubResponseMapper() {
         lenient().when(choreClient.householdIdOf(any())).thenReturn(Optional.of(HOUSEHOLD_ID));
-        lenient().when(responseMapper.toResponse(any(SwapRequest.class))).thenAnswer(invocation -> {
-            SwapRequest request = invocation.getArgument(0);
-            return new SwapRequestResponse(
-                    request.id(),
-                    request.choreId(),
-                    request.initiatorUserId(),
-                    request.receiverUserId(),
-                    request.status(),
-                    request.swapType(),
-                    request.cycleNumber(),
-                    request.createdAt());
+        lenient().when(responseMapper.toResponse(any(SwapRequest.class)))
+                .thenAnswer(invocation -> toResponse(invocation.getArgument(0)));
+        lenient().when(responseMapper.toResponses(anyList())).thenAnswer(invocation -> {
+            List<SwapRequest> requests = invocation.getArgument(0);
+            return requests.stream().map(SwapRequestServiceImplTest::toResponse).toList();
         });
+    }
+
+    private static SwapRequestResponse toResponse(SwapRequest request) {
+        return new SwapRequestResponse(
+                request.id(),
+                request.choreId(),
+                new UserSummary(request.initiatorUserId(), null),
+                new UserSummary(request.receiverUserId(), null),
+                request.status(),
+                request.swapType(),
+                request.cycleNumber(),
+                request.createdAt());
     }
 
     @Nested

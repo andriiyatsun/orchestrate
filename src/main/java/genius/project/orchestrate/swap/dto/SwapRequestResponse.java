@@ -2,6 +2,7 @@ package genius.project.orchestrate.swap.dto;
 
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.swap.SwapRequestStatus;
+import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -15,11 +16,11 @@ public record SwapRequestResponse(
         @Schema(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
         UUID choreId,
 
-        @Schema(description = "Хто ініціював обмін", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
-        UUID initiatorUserId,
+        @Schema(description = "Хто ініціював обмін")
+        UserSummary initiator,
 
-        @Schema(description = "Кому адресовано запит", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")
-        UUID receiverUserId,
+        @Schema(description = "Кому адресовано запит")
+        UserSummary receiver,
 
         @Schema(description = "Статус запиту", example = "PENDING")
         SwapRequestStatus status,

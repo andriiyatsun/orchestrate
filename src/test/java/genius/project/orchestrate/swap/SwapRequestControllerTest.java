@@ -5,6 +5,7 @@ import genius.project.orchestrate.swap.dto.SwapRequestResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.exception.*;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -66,8 +67,9 @@ class SwapRequestControllerTest {
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.id").value(REQUEST_ID.toString()))
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
-                .andExpect(jsonPath("$.initiatorUserId").value(INITIATOR_ID.toString()))
-                .andExpect(jsonPath("$.receiverUserId").value(RECEIVER_ID.toString()))
+                .andExpect(jsonPath("$.initiator.id").value(INITIATOR_ID.toString()))
+                .andExpect(jsonPath("$.initiator.displayName").value("Анна"))
+                .andExpect(jsonPath("$.receiver.id").value(RECEIVER_ID.toString()))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.swapType").value("PERMANENT"));
     }
@@ -454,6 +456,7 @@ class SwapRequestControllerTest {
 
     private SwapRequestResponse response(UUID id, SwapRequestStatus status, SwapType type, Integer cycle) {
         return new SwapRequestResponse(
-                id, CHORE_ID, INITIATOR_ID, RECEIVER_ID, status, type, cycle, NOW);
+                id, CHORE_ID, new UserSummary(INITIATOR_ID, "Анна"), new UserSummary(RECEIVER_ID, "Богдан"),
+                status, type, cycle, NOW);
     }
 }
