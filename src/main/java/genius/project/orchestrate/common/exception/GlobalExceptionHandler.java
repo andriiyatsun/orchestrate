@@ -6,6 +6,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
@@ -18,12 +19,16 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +42,8 @@ import java.util.Map;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private static final URI ABOUT_BLANK = URI.create("about:blank");
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
@@ -174,6 +181,54 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = Problems.create(HttpStatus.UNAUTHORIZED, "Authentication failed",
                 ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, @Nullable Object body, HttpHeaders headers,
+            HttpStatusCode statusCode, WebRequest request) {
+        ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
+        if (response != null && response.getBody() instanceof ProblemDetail problem
+                && (problem.getProperties() == null || !problem.getProperties().containsKey("code"))) {
+            completeProblem(problem, codeFor(ex, statusCode), request);
+        }
+        return response;
+    }
+
+    private static void completeProblem(ProblemDetail problem, String code, WebRequest request) {
+        if (problem.getTitle() != null && (problem.getType() == null || ABOUT_BLANK.equals(problem.getType()))) {
+            problem.setType(Problems.typeOf(problem.getTitle()));
+        }
+        if (problem.getInstance() == null) {
+            String uri = requestUri(request);
+            if (uri != null) {
+                problem.setInstance(URI.create(uri));
+            }
+        }
+        problem.setProperty("timestamp", Instant.now());
+        problem.setProperty("code", code);
+    }
+
+    static String codeFor(Exception ex, HttpStatusCode status) {
+        if (ex instanceof MissingServletRequestParameterException) {
+            return "MISSING_PARAMETER";
+        }
+        if (ex instanceof MissingPathVariableException) {
+            return "MISSING_PATH_VARIABLE";
+        }
+        if (ex instanceof TypeMismatchException) {
+            return "INVALID_PARAMETER_VALUE";
+        }
+        return switch (status.value()) {
+            case 400 -> "BAD_REQUEST";
+            case 404 -> "RESOURCE_NOT_FOUND";
+            case 405 -> "METHOD_NOT_ALLOWED";
+            case 406 -> "NOT_ACCEPTABLE";
+            case 413 -> "PAYLOAD_TOO_LARGE";
+            case 415 -> "UNSUPPORTED_MEDIA_TYPE";
+            case 503 -> "SERVICE_UNAVAILABLE";
+            default -> "REQUEST_REJECTED";
+        };
     }
 
     private static @Nullable String requestUri(WebRequest request) {

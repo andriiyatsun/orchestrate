@@ -1,0 +1,141 @@
+package genius.project.orchestrate.common.exception;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class GlobalExceptionHandlerTest {
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new ProbeController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
+    @Test
+    @DisplayName("невалідний UUID у шляху дає 400 INVALID_PARAMETER_VALUE")
+    void invalidUuidInPath() throws Exception {
+        expectProblem(mockMvc.perform(get("/probe/items/not-a-uuid")), 400, "INVALID_PARAMETER_VALUE")
+                .andExpect(jsonPath("$.instance").value("/probe/items/not-a-uuid"));
+    }
+
+    @Test
+    @DisplayName("невідоме значення enum у параметрі дає 400 INVALID_PARAMETER_VALUE")
+    void unknownEnumInQuery() throws Exception {
+        expectProblem(mockMvc.perform(get("/probe/items").param("status", "FOO")), 400, "INVALID_PARAMETER_VALUE");
+    }
+
+    @Test
+    @DisplayName("відсутній обов'язковий параметр дає 400 MISSING_PARAMETER")
+    void missingParameter() throws Exception {
+        expectProblem(mockMvc.perform(get("/probe/search")), 400, "MISSING_PARAMETER");
+    }
+
+    @Test
+    @DisplayName("неприпустимий метод дає 405 METHOD_NOT_ALLOWED")
+    void methodNotAllowed() throws Exception {
+        expectProblem(mockMvc.perform(patch("/probe/items")), 405, "METHOD_NOT_ALLOWED");
+    }
+
+    @Test
+    @DisplayName("непідтримуваний тип вмісту дає 415 UNSUPPORTED_MEDIA_TYPE")
+    void unsupportedMediaType() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/items")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("name")), 415, "UNSUPPORTED_MEDIA_TYPE");
+    }
+
+    @Test
+    @DisplayName("неприйнятний Accept дає 406 NOT_ACCEPTABLE")
+    void notAcceptable() throws Exception {
+        mockMvc.perform(get("/probe/items").accept(MediaType.IMAGE_PNG))
+                .andExpect(status().isNotAcceptable());
+    }
+
+    @Test
+    @DisplayName("перевищення розміру multipart-запиту дає 413 PAYLOAD_TOO_LARGE")
+    void payloadTooLarge() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/upload")), 413, "PAYLOAD_TOO_LARGE");
+    }
+
+    @Test
+    @DisplayName("коди для статусів без окремого винятку")
+    void codeForStatus() {
+        assertThat(GlobalExceptionHandler.codeFor(
+                        new IllegalStateException(), HttpStatus.SERVICE_UNAVAILABLE))
+                .isEqualTo("SERVICE_UNAVAILABLE");
+        assertThat(GlobalExceptionHandler.codeFor(
+                        new IllegalStateException(), HttpStatus.I_AM_A_TEAPOT))
+                .isEqualTo("REQUEST_REJECTED");
+    }
+
+    private static ResultActions expectProblem(ResultActions actions, int status, String code) throws Exception {
+        return actions
+                .andExpect(status().is(status))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(status))
+                .andExpect(jsonPath("$.code").value(code))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.type").value(startsWith(Problems.TYPE_BASE)));
+    }
+
+    enum ProbeStatus { OPEN, CLOSED }
+
+    @RestController
+    @RequestMapping("/probe")
+    static class ProbeController {
+
+        @GetMapping(value = "/items/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+        Map<String, String> item(@PathVariable UUID id) {
+            return Map.of("id", id.toString());
+        }
+
+        @GetMapping(value = "/items", produces = MediaType.APPLICATION_JSON_VALUE)
+        Map<String, String> items(@RequestParam(required = false) ProbeStatus status) {
+            return Map.of("status", String.valueOf(status));
+        }
+
+        @PostMapping(value = "/items", consumes = MediaType.APPLICATION_JSON_VALUE)
+        Map<String, String> create(@RequestBody Map<String, String> body) {
+            return body;
+        }
+
+        @GetMapping("/search")
+        Map<String, String> search(@RequestParam String query) {
+            return Map.of("query", query);
+        }
+
+        @PostMapping("/upload")
+        Map<String, String> upload() {
+            throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
+        }
+    }
+}
