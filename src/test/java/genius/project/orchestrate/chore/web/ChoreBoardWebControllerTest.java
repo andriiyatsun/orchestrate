@@ -12,7 +12,7 @@ import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+import genius.project.orchestrate.household.client.ActiveInvitationCode;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
@@ -33,6 +33,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -239,9 +240,8 @@ class ChoreBoardWebControllerTest {
     void board_WithInvitePermission_ShowsActiveCode() throws Exception {
         when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.INVITE_MEMBERS))
                 .thenReturn(true);
-        when(householdService.getInvitationCode(HOUSEHOLD_ID)).thenReturn(new InvitationCodeResponse(
-                "K7M2QX9P", HOUSEHOLD_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                Instant.parse("2026-12-14T08:00:00Z")));
+        when(householdService.activeInvitationCode(HOUSEHOLD_ID)).thenReturn(Optional.of(
+                new ActiveInvitationCode("K7M2QX9P", Instant.parse("2026-12-14T08:00:00Z"))));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -257,8 +257,7 @@ class ChoreBoardWebControllerTest {
     void board_WithInvitePermission_NoCode_ShowsCreateButton() throws Exception {
         when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.INVITE_MEMBERS))
                 .thenReturn(true);
-        when(householdService.getInvitationCode(HOUSEHOLD_ID))
-                .thenThrow(new ResourceNotFoundException("INVITATION_CODE_NOT_FOUND", "none"));
+        when(householdService.activeInvitationCode(HOUSEHOLD_ID)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -274,7 +273,7 @@ class ChoreBoardWebControllerTest {
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Код запрошення"))));
-        verify(householdService, never()).getInvitationCode(HOUSEHOLD_ID);
+        verify(householdService, never()).activeInvitationCode(HOUSEHOLD_ID);
     }
 
     @Test

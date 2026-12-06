@@ -1,5 +1,6 @@
 package genius.project.orchestrate.household.internal;
 
+import genius.project.orchestrate.household.client.ActiveInvitationCode;
 import genius.project.orchestrate.household.internal.repository.HouseholdRepository;
 import genius.project.orchestrate.household.internal.repository.InvitationCodeRepository;
 import genius.project.orchestrate.household.internal.repository.MembershipRepository;
@@ -50,6 +51,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -116,6 +118,14 @@ class HouseholdServiceImpl implements HouseholdService {
         return membershipRepository.findByHouseholdId(householdId).stream()
                 .map(Membership::userId)
                 .toList();
+    }
+
+    @Override
+    @RequirePermission(MembershipPermission.INVITE_MEMBERS)
+    public Optional<ActiveInvitationCode> activeInvitationCode(UUID householdId) {
+        return invitationCodeRepository.findByHouseholdId(householdId)
+                .filter(code -> !code.isExpiredAt(clock.instant()))
+                .map(code -> new ActiveInvitationCode(code.code(), code.expiresAt()));
     }
 
     @Override @AuditAction(action = "RENAME_HOUSEHOLD")

@@ -3,6 +3,7 @@ package genius.project.orchestrate.household.client;
 import genius.project.orchestrate.household.MembershipPermission;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface HouseholdClient {
@@ -16,4 +17,6 @@ public interface HouseholdClient {
      * у відповіді мають бути присутні всі мешканці, навіть із нульовою кількістю виконань.
      */
     List<UUID> memberIdsOf(UUID householdId);
+
+    Optional<ActiveInvitationCode> activeInvitationCode(UUID householdId);
 }

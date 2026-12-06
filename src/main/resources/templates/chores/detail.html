@@ -68,8 +68,8 @@
             <div class="field">
                 <label for="userId">Додати мешканця</label>
                 <select id="userId" name="userId">
-                    <option th:each="member : ${candidates}" th:value="${member.user.id}"
-                            th:text="${member.user.displayName}">Богдан</option>
+                    <option th:each="member : ${candidates}" th:value="${member.id}"
+                            th:text="${member.displayName}">Богдан</option>
                 </select>
             </div>
             <div class="actions">

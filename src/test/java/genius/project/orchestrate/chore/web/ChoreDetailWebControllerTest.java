@@ -14,11 +14,11 @@ import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
 import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -84,6 +84,9 @@ class ChoreDetailWebControllerTest {
     private HouseholdService householdService;
 
     @MockitoBean
+    private UserClient userClient;
+
+    @MockitoBean
     private JwtValidatorService jwtValidatorService;
 
     @MockitoBean
@@ -118,7 +121,7 @@ class ChoreDetailWebControllerTest {
                 .andExpect(content().string(containsString("site-header")))
                 .andExpect(content().string(not(containsString("Додати мешканця"))))
                 .andExpect(content().string(not(containsString("Вилучити</button>"))));
-        verify(householdService, never()).listMembers(HOUSEHOLD_ID);
+        verify(householdService, never()).memberIdsOf(HOUSEHOLD_ID);
     }
 
     @Test
@@ -152,8 +155,8 @@ class ChoreDetailWebControllerTest {
     void show_WithAssignPermission_ListsCandidates() throws Exception {
         when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.ASSIGN_PARTICIPANTS))
                 .thenReturn(true);
-        when(householdService.listMembers(HOUSEHOLD_ID)).thenReturn(List.of(
-                member(OTHER_ID, "Богдан"), member(NEWCOMER_ID, "Віра")));
+        when(householdService.memberIdsOf(HOUSEHOLD_ID)).thenReturn(List.of(OTHER_ID, NEWCOMER_ID));
+        when(userClient.displayNamesOf(List.of(NEWCOMER_ID))).thenReturn(Map.of(NEWCOMER_ID, "Віра"));
 
         mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(content().string(containsString("Додати мешканця")))
@@ -291,7 +294,4 @@ class ChoreDetailWebControllerTest {
                 null, null);
     }
 
-    private static MembershipResponse member(UUID id, String name) {
-        return new MembershipResponse(HOUSEHOLD_ID, new UserSummary(id, name), Set.of(), Instant.now());
-    }
 }

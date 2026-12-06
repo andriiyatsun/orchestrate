@@ -9,8 +9,9 @@ import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.user.UserPrincipal;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -38,17 +40,20 @@ class ChoreDetailWebController {
     private final ChoreCompletionService choreCompletionService;
     private final RotationService rotationService;
     private final HouseholdService householdService;
+    private final UserClient userClient;
 
     ChoreDetailWebController(ChoreLifecycleService choreLifecycleService,
                              ChoreParticipantService choreParticipantService,
                              ChoreCompletionService choreCompletionService,
                              RotationService rotationService,
-                             HouseholdService householdService) {
+                             HouseholdService householdService,
+                             UserClient userClient) {
         this.choreLifecycleService = choreLifecycleService;
         this.choreParticipantService = choreParticipantService;
         this.choreCompletionService = choreCompletionService;
         this.rotationService = rotationService;
         this.householdService = householdService;
+        this.userClient = userClient;
     }
 
     @GetMapping
@@ -122,9 +127,13 @@ class ChoreDetailWebController {
         return detailRedirect(householdId, choreId);
     }
 
-    private List<MembershipResponse> candidates(UUID householdId, Set<UUID> participantIds) {
-        return householdService.listMembers(householdId).stream()
-                .filter(member -> !participantIds.contains(member.user().id()))
+    private List<UserSummary> candidates(UUID householdId, Set<UUID> participantIds) {
+        List<UUID> memberIds = householdService.memberIdsOf(householdId).stream()
+                .filter(memberId -> !participantIds.contains(memberId))
+                .toList();
+        Map<UUID, String> names = userClient.displayNamesOf(memberIds);
+        return memberIds.stream()
+                .map(memberId -> new UserSummary(memberId, names.get(memberId)))
                 .toList();
     }
 

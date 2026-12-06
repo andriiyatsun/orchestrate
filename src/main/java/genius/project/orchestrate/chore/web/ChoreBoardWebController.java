@@ -5,9 +5,7 @@ import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
-import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.HouseholdService;
-import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.user.UserPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -58,7 +56,7 @@ class ChoreBoardWebController {
         boolean canInvite = householdService.hasPermission(householdId, userId, MembershipPermission.INVITE_MEMBERS);
         model.addAttribute("canInvite", canInvite);
         if (canInvite) {
-            model.addAttribute("invitationCode", activeInvitationCode(householdId));
+            model.addAttribute("invitationCode", householdService.activeInvitationCode(householdId).orElse(null));
         }
         return BOARD_VIEW;
     }
@@ -81,14 +79,6 @@ class ChoreBoardWebController {
                 ? "Виконання відмічено й очікує підтвердження."
                 : "Виконання відмічено.");
         return boardRedirect(householdId);
-    }
-
-    private InvitationCodeResponse activeInvitationCode(UUID householdId) {
-        try {
-            return householdService.getInvitationCode(householdId);
-        } catch (ResourceNotFoundException ex) {
-            return null;
-        }
     }
 
     private boolean canManageChores(UUID householdId, UUID userId) {

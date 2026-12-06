@@ -11,6 +11,7 @@ import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.MembershipPermission;
+import genius.project.orchestrate.household.client.ActiveInvitationCode;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
 import genius.project.orchestrate.household.exception.HouseholdLimitReachedException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
@@ -549,6 +550,21 @@ class HouseholdServiceImplTest {
             assertThat(service.getInvitationCode(HOUSEHOLD_ID))
                     .isEqualTo(new InvitationCodeResponse(active.code(), active.householdId(),
                             UserSummary.of(active.createdByUserId(), Map.of()), active.createdAt(), active.expiresAt()));
+        }
+
+        @Test
+        @DisplayName("activeInvitationCode повертає чинний код і порожнє значення для простроченого")
+        void activeCode_SkipsExpired() {
+            InvitationCode active = code("ACTIVE22", NOW.plus(Duration.ofDays(1)));
+            when(invitationCodeRepository.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(active));
+
+            assertThat(service.activeInvitationCode(HOUSEHOLD_ID))
+                    .contains(new ActiveInvitationCode("ACTIVE22", active.expiresAt()));
+
+            when(invitationCodeRepository.findByHouseholdId(HOUSEHOLD_ID))
+                    .thenReturn(Optional.of(code("OLD22222", NOW.minusSeconds(1))));
+
+            assertThat(service.activeInvitationCode(HOUSEHOLD_ID)).isEmpty();
         }
 
         @Test

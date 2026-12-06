@@ -1,7 +1,10 @@
 package genius.project.orchestrate.common.web;
 
+import org.springframework.modulith.NamedInterface;
+
 import java.util.Map;
 
+@NamedInterface
 public final class WebErrorMessages {
 
     static final String STATE_CHANGED = "Дію не виконано: стан даних змінився. Оновіть сторінку.";
