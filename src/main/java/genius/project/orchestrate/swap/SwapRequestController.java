@@ -45,25 +45,25 @@ public class SwapRequestController {
             description = "Усі запити по обов'язку; за потреби відфільтровані за статусом.")
     @ApiResponse(responseCode = "200", description = "Список запитів на обмін")
     @GetMapping
-    public ResponseEntity<List<SwapRequestResponse>> getSwapRequests(
+    public List<SwapRequestResponse> getSwapRequests(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
             @PathVariable UUID householdId,
             @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
             @PathVariable UUID choreId,
             @Parameter(description = "Фільтр за статусом (необов'язковий)", example = "PENDING")
             @RequestParam(required = false) SwapRequestStatus status) {
-        return ResponseEntity.ok(swapRequestService.getSwapRequests(householdId, choreId, status));
+        return swapRequestService.getSwapRequests(householdId, choreId, status);
     }
 
     @Operation(summary = "Отримати зведення запитів за статусами")
     @ApiResponse(responseCode = "200", description = "Кількість запитів за статусами")
     @GetMapping("/summary")
-    public ResponseEntity<SwapRequestSummaryResponse> getSummary(
+    public SwapRequestSummaryResponse getSummary(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
             @PathVariable UUID householdId,
             @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
             @PathVariable UUID choreId) {
-        return ResponseEntity.ok(swapRequestService.getSummary(householdId, choreId));
+        return swapRequestService.getSummary(householdId, choreId);
     }
 
     @Operation(summary = "Отримати запит на обмін за ID")
@@ -72,14 +72,14 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
     })
     @GetMapping("/{requestId}")
-    public ResponseEntity<SwapRequestResponse> getSwapRequest(
+    public SwapRequestResponse getSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
             @PathVariable UUID householdId,
             @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
             @PathVariable UUID choreId,
             @Parameter(description = "Ідентифікатор запиту на обмін", example = "e4b1d6a0-3c52-4f7e-8a19-6d2c9b0f5a73")
             @PathVariable UUID requestId) {
-        return ResponseEntity.ok(swapRequestService.getSwapRequest(householdId, choreId, requestId));
+        return swapRequestService.getSwapRequest(householdId, choreId, requestId);
     }
 
     @Operation(summary = "Створити запит на обмін чергою",
@@ -119,7 +119,7 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "409", description = "Запит уже не можна змінити (SWAP_REQUEST_NOT_EDITABLE)")
     })
     @PutMapping("/{requestId}")
-    public ResponseEntity<SwapRequestResponse> updateSwapRequest(
+    public SwapRequestResponse updateSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
             @PathVariable UUID householdId,
             @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -127,7 +127,7 @@ public class SwapRequestController {
             @Parameter(description = "Ідентифікатор запиту на обмін", example = "e4b1d6a0-3c52-4f7e-8a19-6d2c9b0f5a73")
             @PathVariable UUID requestId,
             @Valid @RequestBody SwapRequestUpdateRequest request) {
-        return ResponseEntity.ok(swapRequestService.updateSwapRequest(householdId, choreId, requestId, request));
+        return swapRequestService.updateSwapRequest(householdId, choreId, requestId, request);
     }
 
     @Operation(summary = "Прийняти або відхилити запит на обмін",
@@ -141,7 +141,7 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "409", description = "Запит уже розглянуто: недозволений перехід статусу (INVALID_SWAP_REQUEST_STATUS)")
     })
     @PatchMapping("/{requestId}")
-    public ResponseEntity<SwapRequestResponse> respondToSwapRequest(
+    public SwapRequestResponse respondToSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
             @PathVariable UUID householdId,
             @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -149,7 +149,7 @@ public class SwapRequestController {
             @Parameter(description = "Ідентифікатор запиту на обмін", example = "e4b1d6a0-3c52-4f7e-8a19-6d2c9b0f5a73")
             @PathVariable UUID requestId,
             @Valid @RequestBody SwapRequestStatusRequest request) {
-        return ResponseEntity.ok(swapRequestService.respondToSwapRequest(householdId, choreId, requestId, request));
+        return swapRequestService.respondToSwapRequest(householdId, choreId, requestId, request);
     }
 
     @Operation(summary = "Видалити запит на обмін",

@@ -7,5 +7,5 @@ import jakarta.validation.constraints.NotNull;
 @Schema(description = "Відповідь отримувача на запит на обмін")
 public record SwapRequestStatusRequest(
         @Schema(description = "Рішення: ACCEPTED або REJECTED (перехід із PENDING)", example = "ACCEPTED")
-        @NotNull SwapRequestStatus status
+        @NotNull(message = "status must not be null") SwapRequestStatus status
 ) {}
