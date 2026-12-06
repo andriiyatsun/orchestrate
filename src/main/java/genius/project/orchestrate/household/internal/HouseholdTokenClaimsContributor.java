@@ -13,8 +13,6 @@ import java.util.stream.Collectors;
 @Component
 class HouseholdTokenClaimsContributor implements TokenClaimsContributor {
 
-    private static final int MAX_HOUSEHOLDS_IN_TOKEN = 50;
-
     private final MembershipRepository membershipRepository;
 
     HouseholdTokenClaimsContributor(MembershipRepository membershipRepository) {
@@ -24,7 +22,6 @@ class HouseholdTokenClaimsContributor implements TokenClaimsContributor {
     @Override
     public Map<String, Object> claimsFor(UUID userId) {
         Map<String, List<String>> households = membershipRepository.findByUserId(userId).stream()
-                .limit(MAX_HOUSEHOLDS_IN_TOKEN)
                 .collect(Collectors.toMap(
                         membership -> membership.householdId().toString(),
                         membership -> membership.permissions().stream()

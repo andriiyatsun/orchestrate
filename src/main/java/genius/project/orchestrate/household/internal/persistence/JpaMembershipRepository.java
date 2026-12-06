@@ -77,6 +77,12 @@ class JpaMembershipRepository implements MembershipRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long countByUserId(UUID userId) {
+        return membershipRepository.countByUserId(userId);
+    }
+
+    @Override
     @Transactional
     public void delete(UUID householdId, UUID userId) {
         householdRepository.findById(householdId).ifPresent(household ->

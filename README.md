@@ -375,6 +375,7 @@ SwapOutcome                  → ApplyNow → save schedule
 | BR-U3 | Пароль змінює лише сам користувач (`POST /users/{userId}/password`). Старий пароль перевіряється тим самим `PasswordEncoder`; невірний — `INVALID_OLD_PASSWORD`, 409. Новий пароль має ті самі обмеження, що й при реєстрації (8–128 символів), і хешується тим самим Argon2id. Відкликання токенів не робиться: refresh-токенів у проєкті немає, тому виданий токен діє до кінця строку. |
 | BR-U4 | Видалення — анонімізація, не фізичне видалення: `displayName = "Видалений користувач"`, `email = deleted-<userId>@deleted.invalid`, хеш пароля очищується, `deleted_at` заповнюється. Історія виконань і обмінів лишається читабельною. Модуль `user` публікує `UserDeletionRequested`; модуль `household` синхронно прибирає користувача з домів: звичайний дім — вихід (з прибиранням у `chore` і `swap`), дім, де він єдиний учасник, — видаляється, дім, де він власник із іншими учасниками, — відмова `OWNER_MUST_TRANSFER_OWNERSHIP` (409) з повним відкатом. Видалений користувач не входить (`USER_NOT_FOUND` на вході) і не показується в `listUsers`, а повторне видалення дає 404. |
 | BR-H11 | У ротацію обов'язку може ввійти лише учасник його дому (`NOT_HOUSEHOLD_MEMBER`, 409) — це доменне правило сервісу, а не лише `@PreAuthorize`. Коли учасник виходить або його видаляють, модуль `household` публікує `MemberRemovedFromHousehold`, а слухачі в тій самій транзакції прибирають його з `chore_participants`, `rotation_order` і `scheduled_swaps` та переводять його `PENDING`-запити на обмін у `REJECTED`. Помилка в слухачі відкочує видалення членства. Видалення всього дому подію не публікує. |
+| BR-H12 | Користувач може належати щонайбільше до 50 домів (`HOUSEHOLD_LIMIT_REACHED`, 409): ліміт перевіряють створення дому й приєднання за кодом. Тому всі доми користувача вміщуються в claim `households` токена без обрізання. |
 
 Вихід або видалення учасника — це одна транзакція: видалення членства і прибирання даних у модулях `chore` і `swap` через синхронні `@EventListener` на `MemberRemovedFromHousehold`. `HouseholdServiceImpl.createHousehold`, `transferOwnership`, `deleteHousehold` і `removeMember` позначені `@Transactional`, тому збій на другому кроці не лишає напівзбережених даних.
 
@@ -945,7 +946,8 @@ HTTP-запит
 **Як це працює:**
 1. Під час логіну `AuthController` збирає claims від усіх бінів `TokenClaimsContributor`.
 2. `HouseholdTokenClaimsContributor` дістає з БД усі доми користувача і формує мапу вигляду:
-   `{"<householdId>": ["MANAGE_CHORES", "INVITE_MEMBERS"]}`. Кількість домів обмежена 50.
+   `{"<householdId>": ["MANAGE_CHORES", "INVITE_MEMBERS"]}`. До токена потрапляють усі доми; їх кількість
+   обмежує доменне правило BR-H12 (не більше 50 на користувача).
 3. `JwtService` підписує токен із цим claim.
 4. `JwtAuthenticationFilter` розпаковує токен і створює `TokenAuthentication`, який зберігає `UserPrincipal` і мапу прав.
 5. `HouseholdAccess` (SpEL-бін `@householdAccess`) перевіряє права:

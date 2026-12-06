@@ -18,6 +18,7 @@ import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.household.RequirePermission;
 import genius.project.orchestrate.household.RequirePermissionOrSelf;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
+import genius.project.orchestrate.household.exception.HouseholdLimitReachedException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.InvitationCodeExpiredException;
@@ -61,6 +62,7 @@ class HouseholdServiceImpl implements HouseholdService {
 
     static final Duration INVITATION_CODE_TTL = Duration.ofDays(7);
     static final int MAX_CODE_GENERATION_ATTEMPTS = 5;
+    static final int MAX_HOUSEHOLDS_PER_USER = 50;
 
     private final HouseholdRepository householdRepository;
     private final MembershipRepository membershipRepository;
@@ -97,6 +99,7 @@ class HouseholdServiceImpl implements HouseholdService {
     public HouseholdCreatedResponse createHousehold(String name) {
         UUID ownerId = currentUserProvider.getUserId();
         requireUserExists(ownerId);
+        requireBelowHouseholdLimit(ownerId);
 
         Instant now = clock.instant();
         Household household = householdRepository.save(
@@ -301,6 +304,7 @@ class HouseholdServiceImpl implements HouseholdService {
         if (membershipRepository.find(householdId, userId).isPresent()) {
             throw new AlreadyHouseholdMemberException(householdId, userId);
         }
+        requireBelowHouseholdLimit(userId);
         Membership membership = membershipRepository.save(new Membership(
                 householdId, userId, MembershipPermission.defaultForNewMember(), clock.instant()));
         log.info("User joined via invitation: householdId={}, userId={}", householdId, userId);
@@ -409,6 +413,12 @@ class HouseholdServiceImpl implements HouseholdService {
         changed.removeAll(actor.permissions());
         if (!changed.isEmpty()) {
             throw new PermissionEscalationException(household.id(), actor.userId(), changed);
+        }
+    }
+
+    private void requireBelowHouseholdLimit(UUID userId) {
+        if (membershipRepository.countByUserId(userId) >= MAX_HOUSEHOLDS_PER_USER) {
+            throw new HouseholdLimitReachedException(MAX_HOUSEHOLDS_PER_USER);
         }
     }
 

@@ -33,4 +33,7 @@ public interface SpringDataMembershipRepository extends JpaRepository<Membership
             order by m.joinedAt
             """)
     List<MembershipEntity> findAllByUserIdWithPermissions(@Param("userId") UUID userId);
+
+    @Query("select count(m) from MembershipEntity m where m.id.userId = :userId")
+    long countByUserId(@Param("userId") UUID userId);
 }

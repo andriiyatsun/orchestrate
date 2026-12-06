@@ -11,6 +11,7 @@ public interface MembershipRepository {
     Optional<Membership> find(UUID householdId, UUID userId);
     List<Membership> findByHouseholdId(UUID householdId);
     List<Membership> findByUserId(UUID userId);
+    long countByUserId(UUID userId);
     void delete(UUID householdId, UUID userId);
     void deleteByHouseholdId(UUID householdId);
 }

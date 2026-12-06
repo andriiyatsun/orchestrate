@@ -12,6 +12,7 @@ import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.exception.AlreadyHouseholdMemberException;
+import genius.project.orchestrate.household.exception.HouseholdLimitReachedException;
 import genius.project.orchestrate.household.exception.CannotRemoveOwnerException;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.household.exception.InvitationCodeExpiredException;
@@ -140,6 +141,20 @@ class HouseholdServiceImplTest {
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("USER_NOT_FOUND");
             verifyNoInteractions(householdRepository, membershipRepository);
+        }
+
+        @Test
+        @DisplayName("користувач уже в 50 домах — HOUSEHOLD_LIMIT_REACHED, дім не створюється")
+        void householdLimit_Rejected() {
+            when(currentUserProvider.getUserId()).thenReturn(OWNER);
+            when(userClient.existsById(OWNER)).thenReturn(true);
+            when(membershipRepository.countByUserId(OWNER)).thenReturn(50L);
+
+            assertThatThrownBy(() -> service.createHousehold("Дім"))
+                    .isInstanceOf(HouseholdLimitReachedException.class)
+                    .extracting("errorCode").isEqualTo("HOUSEHOLD_LIMIT_REACHED");
+            verifyNoInteractions(householdRepository);
+            verify(membershipRepository, never()).save(any());
         }
     }
 
@@ -635,6 +650,22 @@ class HouseholdServiceImplTest {
 
             assertThatThrownBy(() -> service.joinByInvitationCode("ABCD2345"))
                     .isInstanceOf(AlreadyHouseholdMemberException.class);
+            verify(membershipRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("користувач уже в 50 домах — HOUSEHOLD_LIMIT_REACHED, членство не створюється")
+        void householdLimit_Rejected() {
+            asCurrentUser(MEMBER);
+            when(userClient.existsById(MEMBER)).thenReturn(true);
+            when(invitationCodeRepository.findByCode("ABCD2345"))
+                    .thenReturn(Optional.of(code("ABCD2345", Instant.now().plus(Duration.ofDays(1)))));
+            givenHousehold();
+            when(membershipRepository.find(HOUSEHOLD_ID, MEMBER)).thenReturn(Optional.empty());
+            when(membershipRepository.countByUserId(MEMBER)).thenReturn(50L);
+
+            assertThatThrownBy(() -> service.joinByInvitationCode("ABCD2345"))
+                    .isInstanceOf(HouseholdLimitReachedException.class);
             verify(membershipRepository, never()).save(any());
         }
 
