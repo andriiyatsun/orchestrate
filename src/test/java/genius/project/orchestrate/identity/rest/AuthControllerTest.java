@@ -4,7 +4,7 @@ import genius.project.orchestrate.identity.JwtService;
 import genius.project.orchestrate.identity.JwtValidatorService;
 
 import genius.project.orchestrate.common.exception.UnauthorizedException;
-import genius.project.orchestrate.identity.internal.RefreshTokenService;
+import genius.project.orchestrate.identity.RefreshTokens;
 import genius.project.orchestrate.user.UserPrincipal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,7 +54,7 @@ class AuthControllerTest {
     private AuthenticationEntryPoint authenticationEntryPoint;
 
     @MockitoBean
-    private RefreshTokenService refreshTokenService;
+    private RefreshTokens refreshTokens;
 
     @Test
     void login_withValidCredentials_returnsBearerToken() throws Exception {
@@ -66,8 +66,8 @@ class AuthControllerTest {
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
         when(jwtService.generateToken(eq(principal), any())).thenReturn("signed.jwt.token");
         when(jwtService.getExpirationMillis()).thenReturn(900_000L);
-        when(refreshTokenService.issue(principal.getId())).thenReturn("opaque-refresh");
-        when(refreshTokenService.lifetime()).thenReturn(Duration.ofDays(14));
+        when(refreshTokens.issue(principal.getId())).thenReturn("opaque-refresh");
+        when(refreshTokens.lifetime()).thenReturn(Duration.ofDays(14));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,9 +86,9 @@ class AuthControllerTest {
     void refresh_withValidToken_returnsNewTokens() throws Exception {
         UserPrincipal principal = new UserPrincipal(
                 UUID.randomUUID(), "alice@example.com", "Alice", null, true);
-        when(refreshTokenService.rotate("old-refresh"))
-                .thenReturn(new RefreshTokenService.Rotation(principal, "new-refresh"));
-        when(refreshTokenService.lifetime()).thenReturn(Duration.ofDays(14));
+        when(refreshTokens.rotate("old-refresh"))
+                .thenReturn(new RefreshTokens.Rotation(principal, "new-refresh"));
+        when(refreshTokens.lifetime()).thenReturn(Duration.ofDays(14));
         when(jwtService.generateToken(eq(principal), any())).thenReturn("fresh.jwt.token");
         when(jwtService.getExpirationMillis()).thenReturn(300_000L);
 
@@ -104,8 +104,8 @@ class AuthControllerTest {
 
     @Test
     void refresh_withRejectedToken_returns401InvalidRefreshToken() throws Exception {
-        when(refreshTokenService.rotate("stale"))
-                .thenThrow(new UnauthorizedException(RefreshTokenService.INVALID_REFRESH_TOKEN, "invalid"));
+        when(refreshTokens.rotate("stale"))
+                .thenThrow(new UnauthorizedException(RefreshTokens.INVALID_REFRESH_TOKEN, "invalid"));
 
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,7 +125,7 @@ class AuthControllerTest {
                                 """))
                 .andExpect(status().isNoContent());
 
-        verify(refreshTokenService).revoke("to-revoke");
+        verify(refreshTokens).revoke("to-revoke");
     }
 
     @Test

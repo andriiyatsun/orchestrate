@@ -6,7 +6,7 @@ import genius.project.orchestrate.identity.TokenClaimsContributor;
 import genius.project.orchestrate.identity.dto.AuthResponse;
 import genius.project.orchestrate.identity.dto.LoginRequest;
 import genius.project.orchestrate.identity.dto.RefreshTokenRequest;
-import genius.project.orchestrate.identity.internal.RefreshTokenService;
+import genius.project.orchestrate.identity.RefreshTokens;
 import genius.project.orchestrate.user.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -38,16 +38,16 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final List<TokenClaimsContributor> claimsContributors;
-    private final RefreshTokenService refreshTokenService;
+    private final RefreshTokens refreshTokens;
 
     public AuthController(AuthenticationManager authenticationManager,
                           JwtService jwtService,
                           List<TokenClaimsContributor> claimsContributors,
-                          RefreshTokenService refreshTokenService) {
+                          RefreshTokens refreshTokens) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.claimsContributors = claimsContributors;
-        this.refreshTokenService = refreshTokenService;
+        this.refreshTokens = refreshTokens;
     }
 
     @Operation(summary = "Увійти й отримати access- та refresh-токени")
@@ -69,7 +69,7 @@ public class AuthController {
             throw new IllegalStateException("Principal must be UserPrincipal");
         }
 
-        return ResponseEntity.ok(tokensFor(principal, refreshTokenService.issue(principal.getId())));
+        return ResponseEntity.ok(tokensFor(principal, refreshTokens.issue(principal.getId())));
     }
 
     @Operation(summary = "Обміняти refresh-токен на нові access- та refresh-токени",
@@ -86,7 +86,7 @@ public class AuthController {
     })
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(request.refreshToken());
+        RefreshTokens.Rotation rotation = refreshTokens.rotate(request.refreshToken());
         return ResponseEntity.ok(tokensFor(rotation.principal(), rotation.refreshToken()));
     }
 
@@ -99,7 +99,7 @@ public class AuthController {
     })
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        refreshTokenService.revoke(request.refreshToken());
+        refreshTokens.revoke(request.refreshToken());
         return ResponseEntity.noContent().build();
     }
 
@@ -112,6 +112,6 @@ public class AuthController {
 
         String token = jwtService.generateToken(principal, extraClaims);
         long expiresInSeconds = jwtService.getExpirationMillis() / 1000;
-        return AuthResponse.of(token, expiresInSeconds, refreshToken, refreshTokenService.lifetime().toSeconds());
+        return AuthResponse.of(token, expiresInSeconds, refreshToken, refreshTokens.lifetime().toSeconds());
     }
 }

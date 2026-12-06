@@ -1,6 +1,7 @@
 package genius.project.orchestrate.identity.internal;
 
 import genius.project.orchestrate.common.exception.UnauthorizedException;
+import genius.project.orchestrate.identity.RefreshTokens;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
@@ -26,9 +27,7 @@ import java.util.UUID;
  * відкликаного токена означає, що його скопіювали: тоді відкликаються всі токени користувача.
  */
 @Service
-public class RefreshTokenService {
-
-    public static final String INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN";
+public class RefreshTokenService implements RefreshTokens {
 
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
     private static final int TOKEN_BYTES = 32;
@@ -49,10 +48,12 @@ public class RefreshTokenService {
         this.lifetime = Duration.ofDays(lifetimeDays);
     }
 
+    @Override
     public Duration lifetime() {
         return lifetime;
     }
 
+    @Override
     @Transactional
     public String issue(UUID userId) {
         Instant now = clock.instant();
@@ -64,6 +65,7 @@ public class RefreshTokenService {
         return token;
     }
 
+    @Override
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public Rotation rotate(String token) {
         Instant now = clock.instant();
@@ -83,6 +85,7 @@ public class RefreshTokenService {
         return new Rotation(principal, issue(principal.getId()));
     }
 
+    @Override
     @Transactional
     public void revoke(String token) {
         store.findForUpdate(hash(token))
@@ -105,8 +108,5 @@ public class RefreshTokenService {
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 is not available", ex);
         }
-    }
-
-    public record Rotation(UserPrincipal principal, String refreshToken) {
     }
 }
