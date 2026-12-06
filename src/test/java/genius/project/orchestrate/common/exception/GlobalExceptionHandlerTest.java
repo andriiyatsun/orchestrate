@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -18,11 +19,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -39,6 +44,8 @@ class GlobalExceptionHandlerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new ProbeController())
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonMapper.builder()
+                        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)))
                 .build();
     }
 
@@ -108,6 +115,47 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors[0].field").value("name"))
                 .andExpect(jsonPath("$.errors[0].code").value("NotBlank"))
                 .andExpect(jsonPath("$.errors[0].message").value("name must not be blank"));
+    }
+
+    @Test
+    @DisplayName("невідоме поле в тілі називається в errors як UNKNOWN_FIELD")
+    void unknownBodyField() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/validated")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"a\",\"extra\":1}")), 400, "MALFORMED_REQUEST_BODY")
+                .andExpect(jsonPath("$.errors[0].field").value("extra"))
+                .andExpect(jsonPath("$.errors[0].code").value("UNKNOWN_FIELD"));
+    }
+
+    @Test
+    @DisplayName("невідоме значення enum у тілі називається в errors як INVALID_VALUE")
+    void invalidEnumInBody() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/validated")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"a\",\"status\":\"FOO\"}")), 400, "MALFORMED_REQUEST_BODY")
+                .andExpect(jsonPath("$.errors[0].field").value("status"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_VALUE"));
+    }
+
+    @Test
+    @DisplayName("невалідний UUID у тілі називається в errors як INVALID_VALUE")
+    void invalidUuidInBody() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/validated")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"a\",\"ownerId\":\"nope\"}")), 400, "MALFORMED_REQUEST_BODY")
+                .andExpect(jsonPath("$.errors[0].field").value("ownerId"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_VALUE"))
+                .andExpect(jsonPath("$.detail").value(not(
+                        containsString("nope"))));
+    }
+
+    @Test
+    @DisplayName("порушений JSON дає загальну відповідь без errors")
+    void brokenJson() throws Exception {
+        expectProblem(mockMvc.perform(post("/probe/validated")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":")), 400, "MALFORMED_REQUEST_BODY")
+                .andExpect(jsonPath("$.errors").doesNotExist());
     }
 
     private static ResultActions expectProblem(ResultActions actions, int status, String code) throws Exception {

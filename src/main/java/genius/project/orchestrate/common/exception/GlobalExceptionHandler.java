@@ -26,6 +26,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 import java.net.URI;
 import java.time.Instant;
@@ -114,6 +117,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Malformed request body",
                 "Request body is malformed or contains fields that are not allowed for this resource.",
                 "MALFORMED_REQUEST_BODY", requestUri(request));
+        Map<String, String> fieldError = bodyFieldError(ex);
+        if (fieldError != null) {
+            body.setDetail("Request body contains an invalid or unknown field.");
+            body.setProperty("errors", List.of(fieldError));
+        }
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -244,6 +252,34 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 error.getField(),
                 error.getCode() == null ? "Invalid" : error.getCode(),
                 error.getDefaultMessage() == null ? "is invalid" : error.getDefaultMessage());
+    }
+
+    private static @Nullable Map<String, String> bodyFieldError(HttpMessageNotReadableException ex) {
+        if (!(ex.getCause() instanceof DatabindException cause)) {
+            return null;
+        }
+        String field = fieldPath(cause.getPath());
+        if (field.isEmpty()) {
+            return null;
+        }
+        return cause instanceof UnrecognizedPropertyException
+                ? fieldError(field, "UNKNOWN_FIELD", "is not allowed for this resource")
+                : fieldError(field, "INVALID_VALUE", "has an invalid value or type");
+    }
+
+    private static String fieldPath(List<JacksonException.Reference> path) {
+        StringBuilder result = new StringBuilder();
+        for (JacksonException.Reference reference : path) {
+            if (reference.getPropertyName() != null) {
+                if (!result.isEmpty()) {
+                    result.append('.');
+                }
+                result.append(reference.getPropertyName());
+            } else if (reference.getIndex() >= 0) {
+                result.append('[').append(reference.getIndex()).append(']');
+            }
+        }
+        return result.toString();
     }
 
     private static Map<String, String> fieldError(String field, String code, String message) {
