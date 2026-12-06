@@ -98,7 +98,7 @@ class OpenApiDocumentationTest {
     }
 
     @Test
-    @DisplayName("Кожна операція з токеном описує 401, а публічні (вхід, оновлення, вихід, реєстрація) — ні")
+    @DisplayName("Кожна операція з токеном описує 401, а публічні (вхід, оновлення, вихід, реєстрація) — лише власну причину 401")
     void apiDocs_Describe401ForEveryTokenProtectedOperation() throws Exception {
         String spec = apiDocs();
         Map<String, Map<String, Map<String, Object>>> paths = JsonPath.read(spec, "$.paths");
@@ -109,7 +109,10 @@ class OpenApiDocumentationTest {
             String key = method + " " + path;
             Map<String, Object> responses = JsonPath.read(operation, "$.responses");
             if (publicOperations.contains(key)) {
-                assertThat(responses).as(key).doesNotContainKey("401");
+                if (responses.containsKey("401")) {
+                    String description = JsonPath.read(operation, "$.responses['401'].description");
+                    assertThat(description).as(key).isNotEqualTo(OpenApiConfiguration.UNAUTHORIZED_DESCRIPTION);
+                }
             } else {
                 assertThat(responses).as(key).containsKey("401");
             }
