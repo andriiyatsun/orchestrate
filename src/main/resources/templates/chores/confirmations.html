@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Підтвердження виконань')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+
+    <div class="board-header">
+        <h1>Підтвердження виконань</h1>
+        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    </div>
+
+    <p th:unless="${canConfirm}" class="hint">У вас немає права підтверджувати виконання: список лише для перегляду.</p>
+
+    <p th:if="${#lists.isEmpty(rows)}" class="empty">Немає виконань, що очікують підтвердження.</p>
+
+    <div th:unless="${#lists.isEmpty(rows)}" class="table-wrap">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Обов’язок</th>
+                <th>Виконав</th>
+                <th>Коли</th>
+                <th>Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}">
+                <td th:text="${row.chore.name}">Винести сміття</td>
+                <td th:text="${row.completion.completedBy != null ? row.completion.completedBy.displayName : '—'}">Анна</td>
+                <td th:text="${#temporals.format(row.completion.completedAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 18:00</td>
+                <td class="row-actions">
+                    <th:block th:if="${row.canDecide}">
+                        <form method="post"
+                              th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
+                            <input type="hidden" name="approved" value="true"/>
+                            <button type="submit" class="btn btn-primary">Підтвердити</button>
+                        </form>
+                        <form method="post"
+                              th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
+                            <input type="hidden" name="approved" value="false"/>
+                            <button type="submit" class="btn">Відхилити</button>
+                        </form>
+                    </th:block>
+                    <span th:if="${!row.canDecide and canConfirm}" class="hint">Власне виконання підтверджує інший мешканець</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

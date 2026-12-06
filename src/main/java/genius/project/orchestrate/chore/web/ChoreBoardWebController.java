@@ -3,6 +3,8 @@ package genius.project.orchestrate.chore.web;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ConfirmationStatus;
+import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
@@ -74,8 +76,10 @@ class ChoreBoardWebController {
     String markCompleted(@PathVariable UUID householdId,
                          @PathVariable UUID choreId,
                          RedirectAttributes redirectAttributes) {
-        choreCompletionService.markCompleted(householdId, choreId);
-        redirectAttributes.addFlashAttribute("successMessage", "Виконання відмічено.");
+        CompletionResponse completion = choreCompletionService.markCompleted(householdId, choreId);
+        redirectAttributes.addFlashAttribute("successMessage", completion.status() == ConfirmationStatus.PENDING
+                ? "Виконання відмічено й очікує підтвердження."
+                : "Виконання відмічено.");
         return boardRedirect(householdId);
     }
 

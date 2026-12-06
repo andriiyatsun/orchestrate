@@ -3,7 +3,9 @@ package genius.project.orchestrate.chore.web;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
+import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
@@ -45,6 +47,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -272,6 +275,41 @@ class ChoreBoardWebControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Код запрошення"))));
         verify(householdService, never()).getInvitationCode(HOUSEHOLD_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Відмітка з підтвердженням повідомляє, що виконання очікує підтвердження")
+    void complete_Pending_SaysAwaitingConfirmation() throws Exception {
+        when(choreCompletionService.markCompleted(HOUSEHOLD_ID, CHORE_ID)).thenReturn(completion(ConfirmationStatus.PENDING));
+
+        mockMvc.perform(post("/households/{h}/chores/{c}/completions", HOUSEHOLD_ID, CHORE_ID).with(csrf()))
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"))
+                .andExpect(flash().attribute("successMessage", "Виконання відмічено й очікує підтвердження."));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Відмітка без підтвердження повідомляє просто про відмітку")
+    void complete_NotRequired_SaysMarked() throws Exception {
+        when(choreCompletionService.markCompleted(HOUSEHOLD_ID, CHORE_ID))
+                .thenReturn(completion(ConfirmationStatus.NOT_REQUIRED));
+
+        mockMvc.perform(post("/households/{h}/chores/{c}/completions", HOUSEHOLD_ID, CHORE_ID).with(csrf()))
+                .andExpect(flash().attribute("successMessage", "Виконання відмічено."));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Дошка веде на сторінку підтвердження виконань")
+    void board_LinksToConfirmations() throws Exception {
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/confirmations\"")));
+    }
+
+    private static CompletionResponse completion(ConfirmationStatus status) {
+        return new CompletionResponse(UUID.randomUUID(), CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
+                status, null, null);
     }
 
     private static ChoreResponse chore(UUID householdId) {
