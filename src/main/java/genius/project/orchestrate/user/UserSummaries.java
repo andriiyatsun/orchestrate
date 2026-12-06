@@ -4,5 +4,5 @@ import java.util.List;
 
 public interface UserSummaries {
 
-    List<UserSummary> listAll();
+    List<UserAccountSummary> listAll();
 }

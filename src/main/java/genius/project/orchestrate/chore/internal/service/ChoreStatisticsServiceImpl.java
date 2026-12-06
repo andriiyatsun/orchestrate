@@ -10,6 +10,8 @@ import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepos
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.client.HouseholdClient;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -35,13 +37,16 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
     private final ChoreCompletionRepository completionRepository;
     private final ChoreRepository choreRepository;
     private final HouseholdClient householdClient;
+    private final UserClient userClient;
 
     public ChoreStatisticsServiceImpl(ChoreCompletionRepository completionRepository,
                                       ChoreRepository choreRepository,
-                                      HouseholdClient householdClient) {
+                                      HouseholdClient householdClient,
+                                      UserClient userClient) {
         this.completionRepository = completionRepository;
         this.choreRepository = choreRepository;
         this.householdClient = householdClient;
+        this.userClient = userClient;
     }
 
     @Override
@@ -55,9 +60,11 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
                 .collect(Collectors.toMap(Chore::id, Chore::name));
         List<CompletionCount> counts = completionRepository.countByHouseholdAndPeriod(householdId, from, to);
 
-        List<MemberStatistics> members = householdClient.memberIdsOf(householdId).stream()
+        List<UUID> memberIds = householdClient.memberIdsOf(householdId);
+        Map<UUID, String> displayNames = userClient.displayNamesOf(memberIds);
+        List<MemberStatistics> members = memberIds.stream()
                 .sorted()
-                .map(userId -> toMemberStatistics(userId, counts, choreNames))
+                .map(userId -> toMemberStatistics(UserSummary.of(userId, displayNames), counts, choreNames))
                 .toList();
 
         log.info("Statistics computed: householdId={}, members={}, countedRows={}",
@@ -65,11 +72,11 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
         return new ChoreStatisticsDto(from, to, members);
     }
 
-    private MemberStatistics toMemberStatistics(UUID userId,
+    private MemberStatistics toMemberStatistics(UserSummary member,
                                                 List<CompletionCount> counts,
                                                 Map<UUID, String> choreNames) {
         List<ChoreCount> byChore = counts.stream()
-                .filter(count -> count.userId().equals(userId))
+                .filter(count -> count.userId().equals(member.id()))
                 .map(count -> new ChoreCount(
                         count.choreId(),
                         choreNames.getOrDefault(count.choreId(), ""),
@@ -77,7 +84,7 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
                 .sorted(Comparator.comparing(ChoreCount::choreId))
                 .toList();
         long total = byChore.stream().mapToLong(ChoreCount::count).sum();
-        return new MemberStatistics(userId, total, byChore);
+        return new MemberStatistics(member, total, byChore);
     }
 
 }

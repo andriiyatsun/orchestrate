@@ -5,6 +5,7 @@ import genius.project.orchestrate.household.internal.HouseholdAccess;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,7 @@ class ChoreParticipantControllerTest {
     private static final String USER_URL = BASE_URL + "/{userId}";
 
     private static ParticipantResponse participantResponse(UUID userId, boolean addedByAdmin) {
-        return new ParticipantResponse(CHORE_ID, userId, addedByAdmin, Instant.now());
+        return new ParticipantResponse(CHORE_ID, new UserSummary(userId, "Анна"), addedByAdmin, Instant.now());
     }
 
     @Test
@@ -70,7 +71,8 @@ class ChoreParticipantControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
-                .andExpect(jsonPath("$.userId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.user.id").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.user.displayName").value("Анна"))
                 .andExpect(jsonPath("$.addedByAdmin").value(false));
 
         verify(choreParticipantService).joinChore(HOUSEHOLD_ID, CHORE_ID);
@@ -85,7 +87,7 @@ class ChoreParticipantControllerTest {
 
         mockMvc.perform(put(USER_URL, HOUSEHOLD_ID, CHORE_ID, OTHER_USER_ID).with(csrf()))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(OTHER_USER_ID.toString()))
+                .andExpect(jsonPath("$.user.id").value(OTHER_USER_ID.toString()))
                 .andExpect(jsonPath("$.addedByAdmin").value(true));
 
         verify(choreParticipantService).addParticipant(HOUSEHOLD_ID, CHORE_ID, OTHER_USER_ID);
@@ -100,7 +102,7 @@ class ChoreParticipantControllerTest {
 
         mockMvc.perform(get(BASE_URL, HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].userId").value(OTHER_USER_ID.toString()));
+                .andExpect(jsonPath("$[0].user.id").value(OTHER_USER_ID.toString()));
     }
 
     @Test

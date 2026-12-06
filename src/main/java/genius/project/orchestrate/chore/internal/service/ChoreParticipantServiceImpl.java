@@ -22,6 +22,7 @@ import genius.project.orchestrate.household.RequirePermission;
 import genius.project.orchestrate.household.RequirePermissionOrSelf;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -54,6 +56,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     private final HouseholdClient householdClient;
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
+    private final UserClient userClient;
 
     ChoreParticipantServiceImpl(ChoreRepository choreRepository,
                                 ChoreParticipantRepository participantRepository,
@@ -62,7 +65,8 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
                                 RotationService rotationService,
                                 HouseholdClient householdClient,
                                 CurrentUserProvider currentUserProvider,
-                                Clock clock) {
+                                Clock clock,
+                                UserClient userClient) {
         this.choreRepository = choreRepository;
         this.participantRepository = participantRepository;
         this.completionRepository = completionRepository;
@@ -71,6 +75,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
         this.householdClient = householdClient;
         this.currentUserProvider = currentUserProvider;
         this.clock = clock;
+        this.userClient = userClient;
     }
 
     @Override @AuditAction(action = "JOIN_CHORE")
@@ -118,8 +123,12 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     @RequireMember
     public List<ParticipantResponse> listParticipants(UUID householdId, UUID choreId) {
         getChoreOrThrow(householdId, choreId);
-        return participantRepository.findByChoreId(choreId).stream()
-                .map(ParticipantResponse::from)
+        List<ChoreParticipant> participants = participantRepository.findByChoreId(choreId);
+        Map<UUID, String> displayNames = userClient.displayNamesOf(participants.stream()
+                .map(ChoreParticipant::userId)
+                .toList());
+        return participants.stream()
+                .map(participant -> ParticipantResponse.from(participant, displayNames))
                 .toList();
     }
 
@@ -192,7 +201,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
         ChoreParticipant participant = new ChoreParticipant(choreId, userId, clock.instant(), addedByAdmin);
         participantRepository.save(participant);
         rotationService.addParticipant(choreId, userId);
-        return ParticipantResponse.from(participant);
+        return ParticipantResponse.from(participant, userClient.displayNamesOf(List.of(userId)));
     }
 
     private void doRemove(UUID choreId, UUID userId) {

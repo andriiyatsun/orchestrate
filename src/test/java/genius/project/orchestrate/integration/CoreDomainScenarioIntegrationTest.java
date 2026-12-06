@@ -74,7 +74,7 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
 
         call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.currentResponsibleUserId").value(aliceId.toString()))
+                .andExpect(jsonPath("$.currentResponsible.id").value(aliceId.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(1));
 
         String completionJson = call(post("/api/v1/households/{h}/chores/{id}/completions", householdId, choreId), aliceToken)
@@ -88,7 +88,7 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.confirmedByUserId").value(bobId.toString()));
+                .andExpect(jsonPath("$.confirmedBy.id").value(bobId.toString()));
 
         assertThat(db.text("select status from chore_completions where id = ?", completionId))
                 .isEqualTo("CONFIRMED");
@@ -201,7 +201,7 @@ class CoreDomainScenarioIntegrationTest extends IntegrationTestBase {
 
         call(get("/api/v1/households/{h}/chores/{id}/assignment", householdId, choreId), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.currentResponsibleUserId").value(bobId.toString()))
+                .andExpect(jsonPath("$.currentResponsible.id").value(bobId.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(2));
     }
 }

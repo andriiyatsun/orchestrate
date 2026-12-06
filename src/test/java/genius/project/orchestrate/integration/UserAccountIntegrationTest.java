@@ -295,7 +295,8 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
 
         call(get("/api/v1/households/{h}/chores/{c}/completions/{id}", household, chore, completion), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.completedByUserId").value(bob.toString()));
+                .andExpect(jsonPath("$.completedBy.id").value(bob.toString()))
+                .andExpect(jsonPath("$.completedBy.displayName").value("Видалений користувач"));
         call(get(USERS + "/{id}", bob), aliceToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Видалений користувач"));

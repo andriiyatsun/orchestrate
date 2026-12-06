@@ -548,7 +548,7 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "const json = pm.response.json();",
-                  "pm.expect(json.currentResponsibleUserId).to.eql(pm.collectionVariables.get(\"aliceId\"));",
+                  "pm.expect(json.currentResponsible.id).to.eql(pm.collectionVariables.get(\"aliceId\"));",
                   "pm.collectionVariables.set(\"cycleBefore\", json.cycleNumber);"
                 ]
               }
@@ -681,7 +681,7 @@
                   "pm.test(\"Виконання підтверджено Bob\", function () {",
                   "    const json = pm.response.json();",
                   "    pm.expect(json.status).to.eql(\"CONFIRMED\");",
-                  "    pm.expect(json.confirmedByUserId).to.eql(pm.collectionVariables.get(\"bobId\"));",
+                  "    pm.expect(json.confirmedBy.id).to.eql(pm.collectionVariables.get(\"bobId\"));",
                   "});"
                 ]
               }
@@ -758,7 +758,7 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "const json = pm.response.json();",
-                  "pm.expect(json.currentResponsibleUserId).to.eql(pm.collectionVariables.get(\"bobId\"));",
+                  "pm.expect(json.currentResponsible.id).to.eql(pm.collectionVariables.get(\"bobId\"));",
                   "pm.expect(json.cycleNumber).to.eql(Number(pm.collectionVariables.get(\"cycleBefore\")) + 1);"
                 ]
               }

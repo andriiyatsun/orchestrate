@@ -11,6 +11,8 @@ import genius.project.orchestrate.chore.internal.repository.RotationRepository;
 import genius.project.orchestrate.chore.exception.UnsupportedSwapTypeException;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.household.RequireMember;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapOutcome;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
@@ -46,16 +48,19 @@ class RotationServiceImpl implements RotationService {
     private final ChoreRepository choreRepository;
     private final Clock clock;
     private final Map<SwapType, SwapStrategy> strategies;
+    private final UserClient userClient;
 
     RotationServiceImpl(RotationRepository rotationRepository,
                         ScheduledSwapRepository scheduledSwapRepository,
                         ChoreRepository choreRepository,
                         Clock clock,
-                        List<SwapStrategy> strategies) {
+                        List<SwapStrategy> strategies,
+                        UserClient userClient) {
         this.rotationRepository = rotationRepository;
         this.scheduledSwapRepository = scheduledSwapRepository;
         this.choreRepository = choreRepository;
         this.clock = clock;
+        this.userClient = userClient;
         this.strategies = strategies.stream()
                 .collect(Collectors.toMap(SwapStrategy::getSwapType, Function.identity()));
     }
@@ -167,7 +172,7 @@ class RotationServiceImpl implements RotationService {
         newOrder.remove(removedIndex);
 
         if (newOrder.isEmpty()) {
-            return RotationScheduleResponse.from(rotationRepository.save(new RotationSchedule(
+            return toResponse(rotationRepository.save(new RotationSchedule(
                     choreId, newOrder, 0, current.currentCycleNumber(), current.cycleStartedAt(), current.version())));
         }
 
@@ -202,7 +207,7 @@ class RotationServiceImpl implements RotationService {
                 .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
 
         if (current.isEmpty()) {
-            return RotationScheduleResponse.from(current);
+            return toResponse(current);
         }
 
         RotationSchedule saved = rotationRepository.save(current.advanced(clock.instant()));
@@ -230,7 +235,8 @@ class RotationServiceImpl implements RotationService {
 
     private RotationScheduleResponse toResponse(RotationSchedule schedule) {
         return RotationScheduleResponse.from(schedule,
-                schedule.isEmpty() ? null : responsible(schedule));
+                schedule.isEmpty() ? null : responsible(schedule),
+                userClient.displayNamesOf(schedule.baseOrder()));
     }
 
     /**
@@ -240,7 +246,9 @@ class RotationServiceImpl implements RotationService {
     private AssignmentResponse toAssignment(RotationSchedule schedule) {
         Instant dueAt = dueAtOf(schedule);
         boolean overdue = dueAt != null && clock.instant().isAfter(dueAt);
-        return AssignmentResponse.from(schedule, responsible(schedule), dueAt, overdue);
+        UUID responsibleId = responsible(schedule);
+        UserSummary responsible = UserSummary.of(responsibleId, userClient.displayNamesOf(List.of(responsibleId)));
+        return AssignmentResponse.from(schedule, responsible, dueAt, overdue);
     }
 
     /**

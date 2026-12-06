@@ -13,6 +13,7 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.household.internal.HouseholdAccess;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.client.UserClient;
 import genius.project.orchestrate.support.SecurityContexts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +35,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -174,7 +176,7 @@ class ChoreServiceMethodSecurityTest {
                                                             CurrentUserProvider currentUserProvider) {
             return new ChoreParticipantServiceImpl(choreRepository, participantRepository, completionRepository,
                     scheduledSwapRepository, rotationService, householdClient, currentUserProvider,
-                    Clock.systemUTC());
+                    Clock.systemUTC(), mock(UserClient.class));
         }
 
         @Bean
@@ -184,7 +186,7 @@ class ChoreServiceMethodSecurityTest {
                                                           HouseholdClient householdClient,
                                                           CurrentUserProvider currentUserProvider) {
             return new ChoreCompletionServiceImpl(choreRepository, completionRepository, rotationService,
-                    householdClient, Clock.systemUTC(), currentUserProvider);
+                    householdClient, Clock.systemUTC(), currentUserProvider, mock(UserClient.class));
         }
 
         @Bean

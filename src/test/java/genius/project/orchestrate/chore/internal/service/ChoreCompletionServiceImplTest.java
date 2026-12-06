@@ -15,6 +15,8 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,9 @@ class ChoreCompletionServiceImplTest {
 
     @Mock
     private HouseholdClient householdClient;
+
+    @Mock
+    private UserClient userClient;
 
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
@@ -211,7 +216,7 @@ class ChoreCompletionServiceImplTest {
             CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
-            assertThat(result.confirmedByUserId()).isEqualTo(USER_B);
+            assertThat(result.confirmedBy().id()).isEqualTo(USER_B);
             verify(rotationService).advance(CHORE_ID);
         }
 
@@ -484,7 +489,8 @@ class ChoreCompletionServiceImplTest {
     }
     /** Розклад із одним відповідальним і вказаним номером циклу. */
     private RotationScheduleResponse schedule(UUID responsible, int cycleNumber) {
-        return new RotationScheduleResponse(CHORE_ID, List.of(responsible), responsible, cycleNumber, Instant.now());
+        return new RotationScheduleResponse(CHORE_ID, List.of(new UserSummary(responsible, null)),
+                new UserSummary(responsible, null), cycleNumber, Instant.now());
     }
 
     /** Виконання з явним номером циклу. */

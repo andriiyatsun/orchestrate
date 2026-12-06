@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.dto;
 
+import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -10,7 +11,7 @@ import java.util.UUID;
  * Статистика виконань за період у розрізі мешканців і обов'язків.
  * <p>Період: {@code from} включно, {@code to} виключно, за часом виконання. Враховуються лише
  * підтверджені виконання та виконання, що не потребують підтвердження. У списку присутні всі поточні
- * мешканці дому, зокрема з нульовою кількістю. Порядок стабільний: мешканці за {@code userId},
+ * мешканці дому, зокрема з нульовою кількістю. Порядок стабільний: мешканці за ідентифікатором,
  * обов'язки за {@code choreId}.
  */
 @Schema(description = "Статистика виконань за період")
@@ -28,8 +29,8 @@ public record ChoreStatisticsDto(
     /** Статистика одного мешканця: загальна кількість і розбивка за обов'язками. */
     @Schema(description = "Статистика мешканця")
     public record MemberStatistics(
-            @Schema(description = "Ідентифікатор мешканця", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
-            UUID userId,
+            @Schema(description = "Мешканець")
+            UserSummary user,
 
             @Schema(description = "Усього врахованих виконань за період", example = "4")
             long totalCount,

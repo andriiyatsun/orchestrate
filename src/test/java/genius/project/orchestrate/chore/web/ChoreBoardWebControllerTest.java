@@ -14,6 +14,7 @@ import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
 import genius.project.orchestrate.user.client.UserClient;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -127,7 +128,7 @@ class ChoreBoardWebControllerTest {
     @DisplayName("Приєднання виконує сервіс і повертає на дошку")
     void join_Member_JoinsAndRedirects() throws Exception {
         when(choreParticipantService.joinChore(HOUSEHOLD_ID, CHORE_ID))
-                .thenReturn(new ParticipantResponse(CHORE_ID, USER_ID, false, Instant.now()));
+                .thenReturn(new ParticipantResponse(CHORE_ID, new UserSummary(USER_ID, null), false, Instant.now()));
 
         mockMvc.perform(post("/households/{h}/chores/{c}/join", HOUSEHOLD_ID, CHORE_ID).with(csrf()))
                 .andExpect(status().is3xxRedirection())

@@ -64,7 +64,7 @@ class ConfirmationRightsIntegrationTest extends IntegrationTestBase {
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.confirmedByUserId").value(alice.toString()));
+                .andExpect(jsonPath("$.confirmedBy.id").value(alice.toString()));
     }
 
     @Test

@@ -199,7 +199,7 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
         String body = call(get(ASSIGNMENT, household, chore), aliceToken)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return UUID.fromString(JsonPath.read(body, "$.currentResponsibleUserId"));
+        return UUID.fromString(JsonPath.read(body, "$.currentResponsible.id"));
     }
 
     private String createRequest(String token, UUID receiver, String swapType, Integer cycleNumber) throws Exception {

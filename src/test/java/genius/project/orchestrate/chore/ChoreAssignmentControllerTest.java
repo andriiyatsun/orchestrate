@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore;
 
 import genius.project.orchestrate.chore.dto.AssignmentResponse;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,13 +36,14 @@ class ChoreAssignmentControllerTest {
     @Test
     @DisplayName("GET .../assignment повертає поточне призначення, якщо воно активне")
     void getCurrentAssignment_WhenActive_ReturnsAssignment() throws Exception {
-        AssignmentResponse response = new AssignmentResponse(CHORE_ID, USER_ID, 3, Instant.now(), null, false);
+        AssignmentResponse response = new AssignmentResponse(CHORE_ID, new UserSummary(USER_ID, "Анна"), 3, Instant.now(), null, false);
         when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(response));
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/assignment", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
-                .andExpect(jsonPath("$.currentResponsibleUserId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.currentResponsible.id").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.currentResponsible.displayName").value("Анна"))
                 .andExpect(jsonPath("$.cycleNumber").value(3));
     }
 

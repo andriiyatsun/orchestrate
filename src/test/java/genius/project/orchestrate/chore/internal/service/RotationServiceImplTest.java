@@ -13,6 +13,8 @@ import genius.project.orchestrate.chore.internal.service.strategy.PermanentSwapS
 import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
 import genius.project.orchestrate.chore.internal.service.strategy.TemporarySwapStrategy;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -50,6 +52,9 @@ class RotationServiceImplTest {
     @Mock
     private ChoreRepository choreRepository;
 
+    @Mock
+    private UserClient userClient;
+
     private static final Instant FIXED_INSTANT = Instant.parse("2026-05-01T10:00:00Z");
 
     private RotationServiceImpl service;
@@ -66,7 +71,7 @@ class RotationServiceImplTest {
                 new PermanentSwapStrategy(),
                 new TemporarySwapStrategy(fixedClock));
         service = new RotationServiceImpl(rotationRepository, scheduledSwapRepository,
-                choreRepository, fixedClock, strategies);
+                choreRepository, fixedClock, strategies, userClient);
     }
 
     @Nested
@@ -82,8 +87,8 @@ class RotationServiceImplTest {
             Optional<RotationScheduleResponse> result = service.getSchedule(CHORE_ID);
 
             assertThat(result).isPresent();
-            assertThat(result.get().order()).containsExactly(USER_A, USER_B);
-            assertThat(result.get().currentResponsibleUserId()).isEqualTo(USER_A);
+            assertThat(result.get().order()).extracting(UserSummary::id).containsExactly(USER_A, USER_B);
+            assertThat(result.get().currentResponsibleId()).isEqualTo(USER_A);
         }
 
         @Test
@@ -117,8 +122,8 @@ class RotationServiceImplTest {
 
             RotationScheduleResponse response = service.getSchedule(CHORE_ID).orElseThrow();
 
-            assertThat(response.order()).containsExactly(USER_A, USER_B, USER_C);
-            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_C);
+            assertThat(response.order()).extracting(UserSummary::id).containsExactly(USER_A, USER_B, USER_C);
+            assertThat(response.currentResponsibleId()).isEqualTo(USER_C);
         }
     }
 
@@ -230,7 +235,7 @@ class RotationServiceImplTest {
             RotationScheduleResponse response = service.addParticipant(CHORE_ID, USER_A);
 
             assertThat(response.cycleNumber()).isEqualTo(5);
-            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_A);
+            assertThat(response.currentResponsibleId()).isEqualTo(USER_A);
         }
     }
 
@@ -298,7 +303,7 @@ class RotationServiceImplTest {
             // Після видалення відповідального (USER_B) цикл стає 3, базовий відповідальний — USER_C,
             // і тимчасовий обмін циклу 3 міняє його на USER_A.
             assertThat(response.cycleNumber()).isEqualTo(3);
-            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_A);
+            assertThat(response.currentResponsibleId()).isEqualTo(USER_A);
         }
 
         @Test
@@ -371,7 +376,7 @@ class RotationServiceImplTest {
             // Базовий порядок незмінний, відповідальний у циклі 2 — заміна тимчасового обміну.
             assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B, USER_C);
             assertThat(response.cycleNumber()).isEqualTo(2);
-            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_C);
+            assertThat(response.currentResponsibleId()).isEqualTo(USER_C);
         }
 
         @Test
@@ -391,7 +396,7 @@ class RotationServiceImplTest {
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
             assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B);
-            assertThat(response.currentResponsibleUserId()).isEqualTo(USER_B);
+            assertThat(response.currentResponsibleId()).isEqualTo(USER_B);
         }
 
         @Test

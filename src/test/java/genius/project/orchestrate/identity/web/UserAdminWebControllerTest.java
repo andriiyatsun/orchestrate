@@ -7,7 +7,7 @@ import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
 import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.UserSummaries;
-import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.UserAccountSummary;
 import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -64,8 +64,8 @@ class UserAdminWebControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         when(userSummaries.listAll()).thenReturn(List.of(
-                new UserSummary(ADMIN_ID, "Dev Admin", "dev.admin@orchestrate.test"),
-                new UserSummary(USER_ID, "Dev Resident", "dev.resident@orchestrate.test")));
+                new UserAccountSummary(ADMIN_ID, "Dev Admin", "dev.admin@orchestrate.test"),
+                new UserAccountSummary(USER_ID, "Dev Resident", "dev.resident@orchestrate.test")));
         when(userClient.roleOf(any())).thenReturn(Optional.of(UserRole.USER));
         when(userClient.roleOf(ADMIN_ID)).thenReturn(Optional.of(UserRole.ADMIN));
     }

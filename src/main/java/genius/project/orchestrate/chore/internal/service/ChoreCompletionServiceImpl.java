@@ -25,6 +25,7 @@ import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Реалізація позначення виконання обов'язку та рішень щодо підтвердження.
@@ -54,19 +60,22 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     private final HouseholdClient householdClient;
     private final Clock clock;
     private final CurrentUserProvider currentUserProvider;
+    private final UserClient userClient;
 
     ChoreCompletionServiceImpl(ChoreRepository ChoreRepository,
                                ChoreCompletionRepository completionStore,
                                RotationService rotationService,
                                HouseholdClient householdClient,
                                Clock clock,
-                               CurrentUserProvider currentUserProvider) {
+                               CurrentUserProvider currentUserProvider,
+                               UserClient userClient) {
         this.ChoreRepository = ChoreRepository;
         this.completionStore = completionStore;
         this.rotationService = rotationService;
         this.householdClient = householdClient;
         this.clock = clock;
         this.currentUserProvider = currentUserProvider;
+        this.userClient = userClient;
     }
 
     /**
@@ -84,10 +93,10 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         Chore chore = getChoreOrThrow(householdId, choreId);
 
         RotationScheduleResponse schedule = rotationService.getSchedule(choreId)
-                .filter(s -> s.currentResponsibleUserId() != null)
+                .filter(s -> s.currentResponsibleId() != null)
                 .orElseThrow(() -> new NoActiveAssignmentException(choreId));
 
-        if (!schedule.currentResponsibleUserId().equals(userId)) {
+        if (!schedule.currentResponsibleId().equals(userId)) {
             throw new NotCurrentResponsibleException(userId);
         }
 
@@ -109,16 +118,22 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         log.info("Completion marked: completionId={}, choreId={}, userId={}, status={}, cycleNumber={}",
                 completion.id(), choreId, userId, status, cycleNumber);
-        return CompletionResponse.from(completion);
+        return toResponse(completion);
     }
 
     @Override
     @RequireMember
     public List<CompletionResponse> listCompletions(UUID householdId, UUID choreId) {
         getChoreOrThrow(householdId, choreId);
-        return completionStore.findByChoreId(choreId).stream()
+        List<ChoreCompletion> completions = completionStore.findByChoreId(choreId).stream()
                 .sorted(Comparator.comparing(ChoreCompletion::completedAt))
-                .map(CompletionResponse::from)
+                .toList();
+        Map<UUID, String> displayNames = userClient.displayNamesOf(completions.stream()
+                .flatMap(completion -> Stream.of(completion.completedByUserId(), completion.confirmedByUserId()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
+        return completions.stream()
+                .map(completion -> CompletionResponse.from(completion, displayNames))
                 .toList();
     }
 
@@ -129,7 +144,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
                 .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
-        return CompletionResponse.from(completion);
+        return toResponse(completion);
     }
 
     /**
@@ -180,7 +195,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         log.info("Completion {}: completionId={}, choreId={}, by={}, cycleNumber={}",
                 targetStatus, completionId, choreId, confirmedByUserId, completion.cycleNumber());
-        return CompletionResponse.from(resolved);
+        return toResponse(resolved);
     }
 
     @Override @AuditAction(action = "DELETE_COMPLETION")
@@ -221,7 +236,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         }
         return rotationService.getSchedule(choreId)
                 .map(schedule -> schedule.cycleNumber() == completion.cycleNumber()
-                        && completion.completedByUserId().equals(schedule.currentResponsibleUserId()))
+                        && completion.completedByUserId().equals(schedule.currentResponsibleId()))
                 .orElse(true);
     }
 
@@ -243,5 +258,12 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         return ChoreRepository.findById(choreId)
                 .filter(chore -> chore.householdId().equals(householdId))
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
+    }
+
+    private CompletionResponse toResponse(ChoreCompletion completion) {
+        Set<UUID> userIds = Stream.of(completion.completedByUserId(), completion.confirmedByUserId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return CompletionResponse.from(completion, userClient.displayNamesOf(userIds));
     }
 }

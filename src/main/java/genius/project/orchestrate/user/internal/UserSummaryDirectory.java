@@ -2,7 +2,7 @@ package genius.project.orchestrate.user.internal;
 
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.UserSummaries;
-import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.UserAccountSummary;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -17,9 +17,9 @@ class UserSummaryDirectory implements UserSummaries {
     }
 
     @Override
-    public List<UserSummary> listAll() {
+    public List<UserAccountSummary> listAll() {
         return userService.listUsers().stream()
-                .map(user -> new UserSummary(user.id(), user.displayName(), user.email()))
+                .map(user -> new UserAccountSummary(user.id(), user.displayName(), user.email()))
                 .toList();
     }
 }

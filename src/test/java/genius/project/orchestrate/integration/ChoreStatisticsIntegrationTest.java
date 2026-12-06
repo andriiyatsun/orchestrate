@@ -63,7 +63,7 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
 
         call(statisticsRequest(), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.members[?(@.userId=='" + alice + "')].totalCount")
+                .andExpect(jsonPath("$.members[?(@.user.id=='" + alice + "')].totalCount")
                         .value(org.hamcrest.Matchers.contains(2)));
     }
 
@@ -75,7 +75,7 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
 
         call(statisticsRequest(), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.members[?(@.userId=='" + alice + "')].totalCount")
+                .andExpect(jsonPath("$.members[?(@.user.id=='" + alice + "')].totalCount")
                         .value(org.hamcrest.Matchers.contains(1)));
     }
 
@@ -89,7 +89,7 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
 
         call(statisticsRequest(), aliceToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.members[?(@.userId=='" + alice + "')].totalCount")
+                .andExpect(jsonPath("$.members[?(@.user.id=='" + alice + "')].totalCount")
                         .value(org.hamcrest.Matchers.contains(1)));
     }
 

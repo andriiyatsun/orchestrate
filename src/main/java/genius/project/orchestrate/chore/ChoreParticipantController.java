@@ -51,7 +51,7 @@ public class ChoreParticipantController {
         ParticipantResponse participant = choreParticipantService.joinChore(householdId, choreId);
         URI location = uriBuilder
                 .path("/api/v1/households/{householdId}/chores/{choreId}/participants/{userId}")
-                .buildAndExpand(householdId, choreId, participant.userId())
+                .buildAndExpand(householdId, choreId, participant.user().id())
                 .toUri();
         return ResponseEntity.created(location).body(participant);
     }
@@ -76,7 +76,7 @@ public class ChoreParticipantController {
         ParticipantResponse participant = choreParticipantService.addParticipant(householdId, choreId, userId);
         URI location = uriBuilder
                 .path("/api/v1/households/{householdId}/chores/{choreId}/participants/{userId}")
-                .buildAndExpand(householdId, choreId, participant.userId())
+                .buildAndExpand(householdId, choreId, participant.user().id())
                 .toUri();
         return ResponseEntity.created(location).body(participant);
     }

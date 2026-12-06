@@ -4,6 +4,7 @@ import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.ConfirmationDecisionRequest;
 import genius.project.orchestrate.chore.exception.InvalidConfirmationStatusException;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ class ChoreCompletionControllerTest {
     private static final UUID CONFIRMER_ID = UUID.randomUUID();
 
     private static CompletionResponse pendingResponse() {
-        return new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
+        return new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
                 ConfirmationStatus.PENDING, null, null);
     }
 
@@ -63,7 +64,7 @@ class ChoreCompletionControllerTest {
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.id").value(COMPLETION_ID.toString()))
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
-                .andExpect(jsonPath("$.completedByUserId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.completedBy.id").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.status").value("PENDING"));
 
         verify(choreCompletionService).markCompleted(HOUSEHOLD_ID, CHORE_ID);
@@ -72,8 +73,8 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("GET .../completions returns the list")
     void listCompletions_ReturnsList() throws Exception {
-        CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
-                ConfirmationStatus.CONFIRMED, CONFIRMER_ID, Instant.now());
+        CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
+                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now());
         when(choreCompletionService.listCompletions(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(confirmed));
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/completions", HOUSEHOLD_ID, CHORE_ID))
@@ -85,7 +86,7 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("GET .../completions/{completionId} returns the completion")
     void getCompletion_ReturnsSingleCompletion() throws Exception {
-        CompletionResponse response = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
+        CompletionResponse response = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
                 ConfirmationStatus.NOT_REQUIRED, null, null);
         when(choreCompletionService.getCompletion(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)).thenReturn(response);
 
@@ -99,8 +100,8 @@ class ChoreCompletionControllerTest {
     @DisplayName("POST .../confirmation with approved=true returns confirmed")
     void decideConfirmation_WhenApproved_ReturnsConfirmed() throws Exception {
         ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(true);
-        CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, USER_ID, Instant.now(),
-                ConfirmationStatus.CONFIRMED, CONFIRMER_ID, Instant.now());
+        CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
+                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now());
 
         when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true)).thenReturn(confirmed);
 
@@ -110,7 +111,7 @@ class ChoreCompletionControllerTest {
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.confirmedByUserId").value(CONFIRMER_ID.toString()));
+                .andExpect(jsonPath("$.confirmedBy.id").value(CONFIRMER_ID.toString()));
 
         verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true);
     }

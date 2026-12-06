@@ -76,9 +76,9 @@ class ChoreBoardWebController {
 
     private ChoreBoardRow toBoardRow(UUID householdId, ChoreResponse chore, UUID userId) {
         boolean joined = choreParticipantService.listParticipants(householdId, chore.id()).stream()
-                .anyMatch(participant -> participant.userId().equals(userId));
+                .anyMatch(participant -> participant.user().id().equals(userId));
         boolean responsible = choreParticipantService.getCurrentAssignment(householdId, chore.id())
-                .map(assignment -> userId.equals(assignment.currentResponsibleUserId()))
+                .map(assignment -> assignment.currentResponsible() != null && userId.equals(assignment.currentResponsible().id()))
                 .orElse(false);
         return new ChoreBoardRow(chore.id(), chore.name(), chore.needsAttention(), joined, responsible);
     }

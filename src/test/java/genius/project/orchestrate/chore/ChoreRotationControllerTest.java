@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore;
 
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,14 +39,16 @@ class ChoreRotationControllerTest {
     @DisplayName("GET rotation returns schedule")
     void getRotation() throws Exception {
         RotationScheduleResponse response = new RotationScheduleResponse(
-                CHORE_ID, List.of(USER_A, USER_B), USER_A, 3, Instant.now());
+                CHORE_ID, List.of(new UserSummary(USER_A, "Анна"), new UserSummary(USER_B, "Богдан")),
+                new UserSummary(USER_A, "Анна"), 3, Instant.now());
         when(rotationService.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(response));
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/rotation", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.cycleNumber").value(3))
-                .andExpect(jsonPath("$.currentResponsibleUserId").value(USER_A.toString()))
+                .andExpect(jsonPath("$.currentResponsible.id").value(USER_A.toString()))
+                .andExpect(jsonPath("$.order[1].displayName").value("Богдан"))
                 .andExpect(jsonPath("$.order.length()").value(2));
     }
 

@@ -13,6 +13,8 @@ import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.identity.CurrentUserProvider;
+import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,6 +47,7 @@ class ChoreParticipantServiceImplTest {
     @Mock private HouseholdClient householdClient;
     @Mock private ChoreCompletionRepository completionRepository;
     @Mock private ScheduledSwapRepository scheduledSwapRepository;
+    @Mock private UserClient userClient;
 
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
@@ -74,7 +77,7 @@ class ChoreParticipantServiceImplTest {
             ParticipantResponse result = service.joinChore(HOUSEHOLD_ID, CHORE_ID);
 
             verify(rotationService).addParticipant(CHORE_ID, USER_A);
-            assertThat(result.userId()).isEqualTo(USER_A);
+            assertThat(result.user().id()).isEqualTo(USER_A);
             assertThat(result.addedByAdmin()).isFalse();
         }
 
@@ -125,7 +128,7 @@ class ChoreParticipantServiceImplTest {
             ParticipantResponse result = service.addParticipant(HOUSEHOLD_ID, CHORE_ID, USER_A);
 
             verify(rotationService).addParticipant(CHORE_ID, USER_A);
-            assertThat(result.userId()).isEqualTo(USER_A);
+            assertThat(result.user().id()).isEqualTo(USER_A);
             assertThat(result.addedByAdmin()).isTrue();
         }
     }
@@ -203,7 +206,8 @@ class ChoreParticipantServiceImplTest {
         @DisplayName("returns cycle from rotation schedule")
         void returnsCycle() {
             RotationScheduleResponse response = new RotationScheduleResponse(
-                    CHORE_ID, List.of(USER_A, USER_B), USER_A, 7, Instant.now());
+                    CHORE_ID, List.of(new UserSummary(USER_A, null), new UserSummary(USER_B, null)),
+                    new UserSummary(USER_A, null), 7, Instant.now());
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(response));
 
@@ -228,7 +232,7 @@ class ChoreParticipantServiceImplTest {
         @Test
         @DisplayName("returns assignment when non-empty")
         void returnsAssignment() {
-            AssignmentResponse assignment = new AssignmentResponse(CHORE_ID, USER_A, 3, Instant.now(), null, false);
+            AssignmentResponse assignment = new AssignmentResponse(CHORE_ID, new UserSummary(USER_A, null), 3, Instant.now(), null, false);
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
             when(rotationService.getCurrentAssignment(CHORE_ID))
                     .thenReturn(Optional.of(assignment));
@@ -236,7 +240,7 @@ class ChoreParticipantServiceImplTest {
             Optional<AssignmentResponse> result = service.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID);
 
             assertThat(result).isPresent();
-            assertThat(result.get().currentResponsibleUserId()).isEqualTo(USER_A);
+            assertThat(result.get().currentResponsible().id()).isEqualTo(USER_A);
         }
 
         @Test
