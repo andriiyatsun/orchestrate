@@ -1,13 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Новий обов’язок — Orchestrate</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Новий обов’язок')}"></head>
 <body>
-<main class="container">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container narrow">
     <h1>Новий обов’язок</h1>
     <form th:action="@{/households/{id}/chores(id=${householdId})}" th:object="${form}" method="post" class="form">
 
@@ -38,7 +34,7 @@
 
         <div class="actions">
             <button type="submit" class="btn btn-primary">Створити</button>
-            <a th:href="@{/households/{id}/chores(id=${householdId})}" class="btn">Скасувати</a>
+            <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">Скасувати</a>
         </div>
     </form>
 </main>

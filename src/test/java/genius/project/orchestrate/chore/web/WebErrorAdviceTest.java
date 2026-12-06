@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.common.exception.ForbiddenException;
@@ -20,6 +21,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -27,9 +29,13 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -66,10 +72,10 @@ class WebErrorAdviceTest {
     @WithUserPrincipal
     @DisplayName("Неіснуючий дім у веб-сторінці дає 404 з HTML-шаблоном, а не JSON")
     void unknownHousehold_Returns404Page() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+        when(createChore())
                 .thenThrow(new HouseholdNotFoundException(HOUSEHOLD_ID));
 
-        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+        mockMvc.perform(submitChore())
                 .andExpect(status().isNotFound())
                 .andExpect(view().name("error/404"))
                 .andExpect(content().string(containsString("Сторінку не знайдено")));
@@ -79,10 +85,10 @@ class WebErrorAdviceTest {
     @WithUserPrincipal
     @DisplayName("Заборонена дія у веб-сторінці дає сторінку 403")
     void forbiddenAction_Returns403Page() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+        when(createChore())
                 .thenThrow(new ForbiddenException("MISSING_PERMISSION", "Немає права"));
 
-        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+        mockMvc.perform(submitChore())
                 .andExpect(status().isForbidden())
                 .andExpect(view().name("error/403"));
     }
@@ -91,10 +97,10 @@ class WebErrorAdviceTest {
     @WithUserPrincipal
     @DisplayName("Помилка валідації у веб-сторінці дає 400 з текстом помилки")
     void validationError_Returns400Page() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+        when(createChore())
                 .thenThrow(new ValidationException("INVALID", "Некоректний інтервал"));
 
-        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+        mockMvc.perform(submitChore())
                 .andExpect(status().isBadRequest())
                 .andExpect(view().name("error/error"))
                 .andExpect(content().string(containsString("Некоректний інтервал")));
@@ -104,10 +110,10 @@ class WebErrorAdviceTest {
     @WithUserPrincipal
     @DisplayName("Несподіваний збій у веб-сторінці дає сторінку 500 без деталей")
     void unexpectedError_Returns500Page() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+        when(createChore())
                 .thenThrow(new IllegalStateException("db is down"));
 
-        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+        mockMvc.perform(submitChore())
                 .andExpect(status().isInternalServerError())
                 .andExpect(view().name("error/5xx"))
                 .andExpect(content().string(not(containsString("db is down"))));
@@ -117,13 +123,24 @@ class WebErrorAdviceTest {
     @WithUserPrincipal
     @DisplayName("Одночасна зміна даних дає сторінку 409 із проханням оновити сторінку")
     void concurrentModification_Returns409Page() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID))
+        when(createChore())
                 .thenThrow(new ObjectOptimisticLockingFailureException("Chore", HOUSEHOLD_ID));
 
-        mockMvc.perform(get("/households/{id}/chores", HOUSEHOLD_ID))
+        mockMvc.perform(submitChore())
                 .andExpect(status().isConflict())
                 .andExpect(view().name("error/error"))
                 .andExpect(content().string(containsString(
                         "Дані вже змінено іншим запитом. Оновіть сторінку та повторіть дію.")));
+    }
+
+    private ChoreResponse createChore() {
+        return choreLifecycleService.createChore(any(), any(), any(), anyInt(), anyBoolean());
+    }
+
+    private static MockHttpServletRequestBuilder submitChore() {
+        return post("/households/{id}/chores", HOUSEHOLD_ID)
+                .with(csrf())
+                .param("name", "Посуд")
+                .param("recurrenceDays", "7");
     }
 }

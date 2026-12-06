@@ -23,7 +23,6 @@ import java.util.UUID;
 @RequestMapping("/households/{householdId}/chores")
 class ChoreWebController {
 
-    static final String LIST_VIEW = "chores/list";
     static final String CREATE_FORM_VIEW = "chores/create-form";
 
     private final ChoreLifecycleService choreLifecycleService;
@@ -38,10 +37,8 @@ class ChoreWebController {
     }
 
     @GetMapping
-    String listChores(@PathVariable UUID householdId, Model model) {
-        model.addAttribute("householdId", householdId);
-        model.addAttribute("chores", choreLifecycleService.listChores(householdId));
-        return LIST_VIEW;
+    String showBoard(@PathVariable UUID householdId) {
+        return redirectToBoard(householdId);
     }
 
     @GetMapping("/new")
@@ -68,10 +65,10 @@ class ChoreWebController {
 
         redirectAttributes.addFlashAttribute("successMessage",
                 "Обов’язок «" + form.name() + "» створено.");
-        return redirectToList(householdId);
+        return redirectToBoard(householdId);
     }
 
-    private static String redirectToList(UUID householdId) {
-        return "redirect:/households/" + householdId + "/chores";
+    private static String redirectToBoard(UUID householdId) {
+        return "redirect:/households/" + householdId + "/board";
     }
 }

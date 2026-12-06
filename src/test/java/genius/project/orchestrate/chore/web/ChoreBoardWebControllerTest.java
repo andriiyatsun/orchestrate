@@ -176,6 +176,58 @@ class ChoreBoardWebControllerTest {
                 .andExpect(content().string(not(containsString("Позначити виконаним"))));
     }
 
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Дошка показує опис, інтервал і виділяє обов'язок без учасників")
+    void board_ShowsDescriptionIntervalAndAttention() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
+                CHORE_ID, HOUSEHOLD_ID, "Посуд", "Після вечері", 3, false, true, Instant.now(),
+                null, 0, false, false)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Після вечері")))
+                .andExpect(content().string(containsString("Інтервал (дн.)")))
+                .andExpect(content().string(containsString("needs-attention")))
+                .andExpect(content().string(containsString("Потребує уваги")))
+                .andExpect(content().string(containsString("site-header")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Порожня дошка показує підказку замість таблиці")
+    void board_WithoutChores_ShowsEmptyState() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of());
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("ще немає обов’язків")))
+                .andExpect(content().string(not(containsString("<table"))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Flash-повідомлення після створення обов'язку показується на дошці")
+    void board_ShowsFlashMessage() throws Exception {
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID)
+                        .flashAttr("successMessage", "Обов’язок «Посуд» створено."))
+                .andExpect(content().string(containsString("alert-success")))
+                .andExpect(content().string(containsString("Обов’язок «Посуд» створено.")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Текст користувача на дошці екранується")
+    void board_EscapesUserProvidedText() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
+                CHORE_ID, HOUSEHOLD_ID, "<script>alert(1)</script>", null, 7, false, true, Instant.now(),
+                null, 0, false, false)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
+                .andExpect(content().string(not(containsString("<script>alert(1)</script>"))));
+    }
+
     private static ChoreResponse chore(UUID householdId) {
         return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now(),
                 null, 0, false, false);

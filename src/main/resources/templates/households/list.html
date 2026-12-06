@@ -27,7 +27,7 @@
                     <span th:unless="${household.owner}" class="badge">Мешканець</span>
                 </td>
                 <td>
-                    <a th:href="@{/households/{id}/chores(id=${household.householdId})}">Відкрити</a>
+                    <a th:href="@{/households/{id}/board(id=${household.householdId})}">Відкрити</a>
                 </td>
             </tr>
             </tbody>

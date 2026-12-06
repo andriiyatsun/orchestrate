@@ -74,7 +74,7 @@ class HouseholdWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("Список показує домогосподарства користувача з роллю і посиланням на обов'язки")
+    @DisplayName("Список показує домогосподарства користувача з роллю і посиланням на дошку обов'язків")
     void list_ShowsHouseholds() throws Exception {
         Instant now = Instant.now();
         when(householdService.listHouseholdsOfUser(USER_ID))
@@ -86,7 +86,7 @@ class HouseholdWebControllerTest {
                 .andExpect(view().name("households/list"))
                 .andExpect(content().string(containsString("Квартира")))
                 .andExpect(content().string(containsString("Власник")))
-                .andExpect(content().string(containsString("/households/" + HOUSEHOLD_ID + "/chores")));
+                .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/board\"")));
     }
 
     @Test

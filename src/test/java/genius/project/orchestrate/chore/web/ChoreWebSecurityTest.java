@@ -94,7 +94,7 @@ class ChoreWebSecurityTest {
                         .param("name", "Прибирання")
                         .param("recurrenceDays", "7"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores"));
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
     }
 
     @Test

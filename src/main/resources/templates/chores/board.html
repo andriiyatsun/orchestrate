@@ -19,6 +19,8 @@
             <thead>
             <tr>
                 <th>Назва</th>
+                <th>Опис</th>
+                <th>Інтервал (дн.)</th>
                 <th>Відповідальний</th>
                 <th>Учасники</th>
                 <th>Статус</th>
@@ -29,6 +31,8 @@
             <tr th:each="chore : ${chores}" th:classappend="${chore.needsAttention} ? 'needs-attention'"
                 th:with="responsible=${chore.currentResponsible != null and chore.currentResponsible.id == currentUserId}">
                 <td th:text="${chore.name}">Винести сміття</td>
+                <td th:text="${chore.description}">До 20:00</td>
+                <td th:text="${chore.recurrenceDays}">3</td>
                 <td>
                     <span th:if="${chore.currentResponsible == null}" class="hint">—</span>
                     <span th:if="${chore.currentResponsible != null}"

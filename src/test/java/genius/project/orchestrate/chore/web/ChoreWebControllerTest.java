@@ -1,7 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
-import genius.project.orchestrate.chore.dto.ChoreResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,8 +11,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -23,7 +20,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -45,33 +41,14 @@ class ChoreWebControllerTest {
     @MockitoBean
     private ChoreLifecycleService choreLifecycleService;
 
-    private static ChoreResponse chore(String name, boolean needsAttention) {
-        return new ChoreResponse(UUID.randomUUID(), HOUSEHOLD_ID, name, "Опис", 7, true,
-                needsAttention, Instant.parse("2026-10-05T10:25:00Z"), null, 0, false, false);
-    }
-
     @Test
-    @DisplayName("GET /households/{id}/chores віддає представлення списку з обов'язками дому")
-    void listChores_ReturnsListViewWithChores() throws Exception {
-        List<ChoreResponse> chores = List.of(chore("Прибирання", true), chore("Посуд", false));
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(chores);
-
+    @DisplayName("GET /households/{id}/chores перенаправляє на дошку дому, сервіс не викликається")
+    void chores_RedirectsToBoard() throws Exception {
         mockMvc.perform(get(BASE_URL, HOUSEHOLD_ID))
-                .andExpect(status().isOk())
-                .andExpect(view().name("chores/list"))
-                .andExpect(model().attribute("householdId", HOUSEHOLD_ID))
-                .andExpect(model().attribute("chores", chores));
-    }
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
 
-    @Test
-    @DisplayName("GET /households/{id}/chores для дому без обов'язків повертає порожній список, а не помилку")
-    void listChores_WithoutChores_ReturnsEmptyList() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of());
-
-        mockMvc.perform(get(BASE_URL, HOUSEHOLD_ID))
-                .andExpect(status().isOk())
-                .andExpect(view().name("chores/list"))
-                .andExpect(model().attribute("chores", List.of()));
+        verifyNoInteractions(choreLifecycleService);
     }
 
     @Test
@@ -95,35 +72,25 @@ class ChoreWebControllerTest {
 
     @Test
     @DisplayName("GET з некоректним UUID дому не доходить до сервісу")
-    void listChores_WithMalformedHouseholdId_DoesNotCallService() throws Exception {
+    void chores_WithMalformedHouseholdId_DoesNotCallService() throws Exception {
         mockMvc.perform(get(BASE_URL, "not-a-uuid"))
                 .andExpect(status().is4xxClientError());
 
         verifyNoInteractions(choreLifecycleService);
     }
 
-    @Test
-    @DisplayName("список запитується в сервісу рівно один раз")
-    void listChores_CallsServiceOnce() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of());
-
-        mockMvc.perform(get(BASE_URL, HOUSEHOLD_ID)).andExpect(status().isOk());
-
-        verify(choreLifecycleService).listChores(HOUSEHOLD_ID);
-    }
-
     // ---------- POST /households/{id}/chores ----------
 
     @Test
-    @DisplayName("POST з коректними даними створює обов'язок і перенаправляє на список (PRG)")
-    void createChore_WithValidForm_CreatesAndRedirectsToList() throws Exception {
+    @DisplayName("POST з коректними даними створює обов'язок і перенаправляє на дошку (PRG)")
+    void createChore_WithValidForm_CreatesAndRedirectsToBoard() throws Exception {
         mockMvc.perform(post(BASE_URL, HOUSEHOLD_ID)
                         .param("name", "Винести сміття")
                         .param("description", "До 20:00")
                         .param("recurrenceDays", "3")
                         .param("requiresConfirmation", "true"))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores"));
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
 
         verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Винести сміття", "До 20:00", 3, true);
     }
@@ -136,7 +103,7 @@ class ChoreWebControllerTest {
                         .param("recurrenceDays", "3"))
                 .andExpect(status().isFound())
                 .andExpect(flash().attribute("successMessage", "Обов’язок «Винести сміття» створено."))
-                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores"));
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
     }
 
     @Test
@@ -147,16 +114,6 @@ class ChoreWebControllerTest {
                         .param("recurrenceDays", "7"))
                 .andExpect(status().isOk())
                 .andExpect(flash().attributeCount(0));
-    }
-
-    @Test
-    @DisplayName("PRG: GET списку після редиректу бачить flash-повідомлення в моделі")
-    void listChores_AfterRedirect_ExposesFlashMessage() throws Exception {
-        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of());
-
-        mockMvc.perform(get(BASE_URL, HOUSEHOLD_ID).flashAttr("successMessage", "Обов’язок «Посуд» створено."))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("successMessage", "Обов’язок «Посуд» створено."));
     }
 
     @Test
