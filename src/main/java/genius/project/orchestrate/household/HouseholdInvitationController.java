@@ -3,8 +3,6 @@ package genius.project.orchestrate.household;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.JoinHouseholdRequest;
 import genius.project.orchestrate.household.dto.MembershipResponse;
-import genius.project.orchestrate.household.internal.domain.InvitationCode;
-import genius.project.orchestrate.household.internal.domain.Membership;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
