@@ -30,7 +30,9 @@ import org.springframework.web.servlet.ModelAndView;
 @ControllerAdvice(basePackages = {
         "genius.project.orchestrate.chore.web",
         "genius.project.orchestrate.household.web",
-        "genius.project.orchestrate.identity.web"
+        "genius.project.orchestrate.identity.web",
+        "genius.project.orchestrate.swap.web",
+        "genius.project.orchestrate.aianalysis.web"
 })
 public class WebErrorAdvice {
 

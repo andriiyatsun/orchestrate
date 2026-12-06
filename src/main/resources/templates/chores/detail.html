@@ -11,6 +11,8 @@
         <div class="actions">
             <a th:if="${canManageChores}" th:href="@{/households/{h}/chores/{c}/edit(h=${householdId},c=${chore.id})}"
                class="btn">Змінити</a>
+            <a th:if="${joined}" th:href="@{/households/{h}/chores/{c}/swaps(h=${householdId},c=${chore.id})}"
+               class="btn">Обмін чергою</a>
             <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
         </div>
     </div>

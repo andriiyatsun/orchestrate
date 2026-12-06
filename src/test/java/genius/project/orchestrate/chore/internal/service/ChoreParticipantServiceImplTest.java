@@ -5,6 +5,7 @@ import genius.project.orchestrate.chore.dto.AssignmentResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
+import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
@@ -250,6 +251,39 @@ class ChoreParticipantServiceImplTest {
             when(rotationService.getCurrentAssignment(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThat(service.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("ChoreClient: назва й учасники")
+    class ClientQueries {
+
+        @Test
+        @DisplayName("nameOf повертає назву обов'язку")
+        void nameOf() {
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+
+            assertThat(service.nameOf(CHORE_ID)).isEqualTo("Dishes");
+        }
+
+        @Test
+        @DisplayName("participantIdsOf повертає ідентифікатори учасників групи")
+        void participantIdsOf() {
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(participantStore.findByChoreId(CHORE_ID)).thenReturn(List.of(
+                    new ChoreParticipant(CHORE_ID, USER_A, Instant.now(), false),
+                    new ChoreParticipant(CHORE_ID, USER_B, Instant.now(), true)));
+
+            assertThat(service.participantIdsOf(CHORE_ID)).containsExactly(USER_A, USER_B);
+        }
+
+        @Test
+        @DisplayName("невідомий обов'язок: ResourceNotFoundException")
+        void unknownChore() {
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.participantIdsOf(CHORE_ID))
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
     }
 

@@ -160,6 +160,19 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     }
 
     @Override
+    public String nameOf(UUID choreId) {
+        return getChoreOrThrow(choreId).name();
+    }
+
+    @Override
+    public List<UUID> participantIdsOf(UUID choreId) {
+        getChoreOrThrow(choreId);
+        return participantRepository.findByChoreId(choreId).stream()
+                .map(ChoreParticipant::userId)
+                .toList();
+    }
+
+    @Override
     public Optional<UUID> householdIdOf(UUID choreId) {
         return choreRepository.findById(choreId).map(Chore::householdId);
     }

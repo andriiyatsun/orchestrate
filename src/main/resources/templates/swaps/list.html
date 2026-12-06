@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Обмін чергою')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+
+    <div class="board-header">
+        <h1 th:text="|Обмін чергою: ${choreName}|">Обмін чергою: Винести сміття</h1>
+        <a th:href="@{/households/{h}/chores/{c}(h=${householdId},c=${choreId})}" class="btn">До обов’язку</a>
+    </div>
+
+    <section class="panel">
+        <h2>Вхідні запити</h2>
+        <p th:if="${#lists.isEmpty(incoming)}" class="empty">Вхідних запитів немає.</p>
+        <table th:unless="${#lists.isEmpty(incoming)}" class="table">
+            <thead><tr><th>Від кого</th><th>Обмін</th><th>Статус</th><th>Дії</th></tr></thead>
+            <tbody>
+            <tr th:each="request : ${incoming}">
+                <td th:text="${request.initiator.displayName}">Богдан</td>
+                <td th:insert="~{swaps/fragments :: type(${request})}">Постійний</td>
+                <td th:insert="~{swaps/fragments :: status(${request})}">Очікує</td>
+                <td class="row-actions">
+                    <th:block th:if="${request.status.name() == 'PENDING'}">
+                        <form method="post"
+                              th:action="@{/households/{h}/chores/{c}/swaps/{id}/accept(h=${householdId},c=${choreId},id=${request.id})}">
+                            <button type="submit" class="btn btn-primary">Прийняти</button>
+                        </form>
+                        <form method="post"
+                              th:action="@{/households/{h}/chores/{c}/swaps/{id}/reject(h=${householdId},c=${choreId},id=${request.id})}">
+                            <button type="submit" class="btn">Відхилити</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>Мої запити</h2>
+        <p th:if="${#lists.isEmpty(outgoing)}" class="empty">Ви ще не надсилали запитів.</p>
+        <table th:unless="${#lists.isEmpty(outgoing)}" class="table">
+            <thead><tr><th>Кому</th><th>Обмін</th><th>Статус</th><th>Дії</th></tr></thead>
+            <tbody>
+            <tr th:each="request : ${outgoing}">
+                <td th:text="${request.receiver.displayName}">Віра</td>
+                <td th:insert="~{swaps/fragments :: type(${request})}">Тимчасовий</td>
+                <td th:insert="~{swaps/fragments :: status(${request})}">Очікує</td>
+                <td class="row-actions">
+                    <th:block th:if="${request.status.name() == 'PENDING'}">
+                        <a class="btn" th:href="@{/households/{h}/chores/{c}/swaps/{id}/edit(h=${householdId},c=${choreId},id=${request.id})}">Змінити</a>
+                        <form method="post"
+                              th:action="@{/households/{h}/chores/{c}/swaps/{id}/delete(h=${householdId},c=${choreId},id=${request.id})}">
+                            <button type="submit" class="btn">Видалити</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <form th:if="${!#lists.isEmpty(partners)}" th:action="@{/households/{h}/chores/{c}/swaps(h=${householdId},c=${choreId})}"
+          th:object="${form}" method="post" class="form">
+        <h2>Новий запит на обмін</h2>
+        <div th:replace="~{swaps/fragments :: globalErrors}"></div>
+        <div class="field">
+            <label for="receiverUserId">З ким обмінятися</label>
+            <select id="receiverUserId" th:field="*{receiverUserId}" th:errorclass="is-invalid">
+                <option th:each="partner : ${partners}" th:value="${partner.id}" th:text="${partner.displayName}">Віра</option>
+            </select>
+            <div class="field-error" th:if="${#fields.hasErrors('receiverUserId')}" th:errors="*{receiverUserId}">Помилка</div>
+        </div>
+        <div class="field">
+            <label for="swapType">Тип обміну</label>
+            <select id="swapType" th:field="*{swapType}">
+                <option value="TEMPORARY">Тимчасовий — лише на один цикл</option>
+                <option value="PERMANENT">Постійний — помінятися місцями в черзі</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="cycleNumber">Номер циклу <span class="hint">(для тимчасового обміну)</span></label>
+            <input type="number" id="cycleNumber" th:field="*{cycleNumber}" th:errorclass="is-invalid" min="1"/>
+            <p class="hint">Поточний цикл: <span th:text="${currentCycle}">3</span>. Можна обрати один із наступних 10.</p>
+            <div class="field-error" th:if="${#fields.hasErrors('cycleNumber')}" th:errors="*{cycleNumber}">Помилка</div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Надіслати запит</button>
+        </div>
+    </form>
+    <p th:if="${#lists.isEmpty(partners)}" class="hint">Обмінятися можна лише з іншим учасником групи виконання.</p>
+</main>
+</body>
+</html>

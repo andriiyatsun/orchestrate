@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.client;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -29,4 +30,8 @@ public interface ChoreClient {
 
     /** Дім, якому належить обов'язок; порожній {@code Optional}, якщо обов'язку немає. */
     Optional<UUID> householdIdOf(UUID choreId);
+
+    String nameOf(UUID choreId);
+
+    List<UUID> participantIdsOf(UUID choreId);
 }

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<span th:fragment="status(request)" th:switch="${request.status.name()}">
+    <span th:case="'PENDING'" class="badge badge-warning">Очікує відповіді</span>
+    <span th:case="'ACCEPTED'" class="badge badge-ok">Прийнято</span>
+    <span th:case="*" class="badge">Відхилено</span>
+</span>
+<span th:fragment="type(request)">
+    <span th:if="${request.swapType.name() == 'PERMANENT'}">Постійний</span>
+    <span th:unless="${request.swapType.name() == 'PERMANENT'}"
+          th:text="|Тимчасовий, цикл ${request.cycleNumber}|">Тимчасовий, цикл 5</span>
+</span>
+<div th:fragment="globalErrors" th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Помилка</p>
+</div>
+</body>
+</html>

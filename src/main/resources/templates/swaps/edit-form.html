@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Зміна запиту на обмін')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container narrow">
+    <h1>Зміна запиту на обмін</h1>
+    <p>Отримувач: <strong th:text="${request.receiver.displayName}">Віра</strong></p>
+
+    <form th:action="@{/households/{h}/chores/{c}/swaps/{id}/edit(h=${householdId},c=${choreId},id=${request.id})}"
+          th:object="${form}" method="post" class="form">
+        <div th:replace="~{swaps/fragments :: globalErrors}"></div>
+        <div class="field">
+            <label for="swapType">Тип обміну</label>
+            <select id="swapType" th:field="*{swapType}">
+                <option value="TEMPORARY">Тимчасовий — лише на один цикл</option>
+                <option value="PERMANENT">Постійний — помінятися місцями в черзі</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="cycleNumber">Номер циклу <span class="hint">(для тимчасового обміну)</span></label>
+            <input type="number" id="cycleNumber" th:field="*{cycleNumber}" th:errorclass="is-invalid" min="1"/>
+            <div class="field-error" th:if="${#fields.hasErrors('cycleNumber')}" th:errors="*{cycleNumber}">Помилка</div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+            <a th:href="@{/households/{h}/chores/{c}/swaps(h=${householdId},c=${choreId})}" class="btn">Скасувати</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
