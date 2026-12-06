@@ -12,6 +12,7 @@ import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.user.client.UserClient;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -101,7 +102,7 @@ class HouseholdCreateWebControllerTest {
     @DisplayName("Успішне створення перенаправляє на дошку нового домогосподарства")
     void create_Valid_RedirectsToBoard() throws Exception {
         when(householdService.createHousehold("Квартира"))
-                .thenReturn(new HouseholdCreatedResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, Instant.now(),
+                .thenReturn(new HouseholdCreatedResponse(HOUSEHOLD_ID, "Квартира", new UserSummary(OWNER_ID, null), Instant.now(),
                         "KOD12345", Instant.now().plusSeconds(604800)));
 
         mockMvc.perform(post("/households").with(csrf())

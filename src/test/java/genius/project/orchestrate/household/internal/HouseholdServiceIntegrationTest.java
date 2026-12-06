@@ -93,8 +93,8 @@ class HouseholdServiceIntegrationTest {
         flushAndClear();
 
         actAs(member);
-        assertThat(householdService.getHousehold(household.id()).ownerId()).isEqualTo(member);
-        assertThat(householdService.listMembers(household.id())).extracting(MembershipResponse::userId).containsExactly(member);
+        assertThat(householdService.getHousehold(household.id()).owner().id()).isEqualTo(member);
+        assertThat(householdService.listMembers(household.id())).extracting(response -> response.user().id()).containsExactly(member);
     }
 
     @Test

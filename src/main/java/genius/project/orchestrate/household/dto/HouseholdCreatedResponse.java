@@ -1,5 +1,6 @@
 package genius.project.orchestrate.household.dto;
 
+import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -17,8 +18,8 @@ public record HouseholdCreatedResponse(
         @Schema(description = "Назва домогосподарства", example = "Квартира на Хрещатику")
         String name,
 
-        @Schema(description = "Ідентифікатор власника", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
-        UUID ownerId,
+        @Schema(description = "Власник")
+        UserSummary owner,
 
         @Schema(description = "Момент створення", example = "2026-10-05T10:15:30Z")
         Instant createdAt,

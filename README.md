@@ -324,7 +324,7 @@ SwapOutcome                  → ApplyNow → save schedule
 | GET | `/api/v1/users/{userId}/households` | будь-хто | Усі доми користувача з ознакою `owner` і правами |
 | POST | `/api/v1/households` | зареєстрований користувач | Створити дім (`name`); творець стає власником, у відповіді одразу `inviteCode` і `inviteCodeExpiresAt` → 201 |
 | PUT | `/api/v1/households/{householdId}` | власник | Перейменувати дім (`name`, ті самі обмеження, що й при створенні) |
-| GET | `/api/v1/households/{householdId}` | учасник | Дім з `ownerId` |
+| GET | `/api/v1/households/{householdId}` | учасник | Дім з `owner` (`id`, `displayName`) |
 | DELETE | `/api/v1/households/{householdId}` | власник | Видалити дім разом із членствами й кодом → 204 |
 | POST | `/api/v1/households/{householdId}/ownership-transfer` | власник | Передати власність (`newOwnerUserId`) |
 | GET | `/api/v1/households/{householdId}/members[/{userId}]` | учасник | Учасники / один учасник |
@@ -360,7 +360,7 @@ SwapOutcome                  → ApplyNow → save schedule
 
 | № | Правило |
 |---|---|
-| BR-H1 | У дому рівно один власник — поле `ownerId`. Власник завжди є учасником. Задати `ownerId` у тілі запиту не можна: власником стає творець. |
+| BR-H1 | У дому рівно один власник — поле `owner`. Власник завжди є учасником. Задати власника в тілі запиту не можна: власником стає творець. |
 | BR-H2 | Створити дім або приєднатися до нього може лише зареєстрований `User` (`USER_NOT_FOUND`). |
 | BR-H3 | Передати власність може лише власник (`NOT_HOUSEHOLD_OWNER`, 403) і лише іншому учаснику цього дому (`OWNERSHIP_TRANSFER_TO_SELF`, 400; `MEMBERSHIP_NOT_FOUND`, 404). Новий власник отримує всі права, колишній лишається учасником зі своїми правами. |
 | BR-H4 | Власник не може просто вийти, поки в домі є інші учасники: або передача власності, або явне видалення дому параметром `?deleteHousehold=true` (`OWNER_MUST_TRANSFER_OWNERSHIP`, 409 без прапорця). Прапорець враховується лише для власника; для не-власника він ігнорується. |

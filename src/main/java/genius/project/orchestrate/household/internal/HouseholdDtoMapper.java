@@ -9,37 +9,43 @@ import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
+import genius.project.orchestrate.user.UserSummary;
 import org.mapstruct.Mapper;
+
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Перетворення доменних об'єктів домогосподарства у відповіді API.
- * <p>Тривіальні відповіді генерує MapStruct; складена відповідь (створення дому разом із кодом
- * запрошення, а також ознака власника в {@link UserHouseholdResponse}) збирається вручну.
+ * <p>Імена користувачів сервіс читає пакетно з модуля {@code user} і передає сюди готовою мапою.
  * <p>Мапер живе в {@code internal}, бо відповіді формує сервіс, а не контролери.
  */
 @Mapper(componentModel = "spring")
 interface HouseholdDtoMapper {
 
-    HouseholdResponse toResponse(Household household);
-
-    InvitationCodeResponse toResponse(InvitationCode invitationCode);
-
-    default MembershipResponse toResponse(Membership membership, String displayName) {
-        return MembershipResponse.from(membership, displayName);
+    default HouseholdResponse toResponse(Household household, Map<UUID, String> displayNames) {
+        return HouseholdResponse.from(household, displayNames);
     }
 
-    /** Відповідь на створення дому: сам дім і згенерований для нього код. */
-    default HouseholdCreatedResponse toCreatedResponse(Household household, InvitationCode invitationCode) {
+    default InvitationCodeResponse toResponse(InvitationCode invitationCode, Map<UUID, String> displayNames) {
+        return InvitationCodeResponse.from(invitationCode, displayNames);
+    }
+
+    default MembershipResponse toResponse(Membership membership, Map<UUID, String> displayNames) {
+        return MembershipResponse.from(membership, displayNames);
+    }
+
+    default HouseholdCreatedResponse toCreatedResponse(Household household, InvitationCode invitationCode,
+                                                       Map<UUID, String> displayNames) {
         return new HouseholdCreatedResponse(
                 household.id(),
                 household.name(),
-                household.ownerId(),
+                UserSummary.of(household.ownerId(), displayNames),
                 household.createdAt(),
                 invitationCode.code(),
                 invitationCode.expiresAt());
     }
 
-    /** Дім очима користувача: ознаку власника виводимо з домену, а не з полів відповіді. */
     default UserHouseholdResponse toResponse(UserHousehold userHousehold) {
         return UserHouseholdResponse.from(userHousehold);
     }

@@ -1,9 +1,11 @@
 package genius.project.orchestrate.household.dto;
 
 import genius.project.orchestrate.household.internal.domain.Household;
+import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Schema(description = "Домогосподарство")
@@ -14,14 +16,14 @@ public record HouseholdResponse(
         @Schema(description = "Назва домогосподарства", example = "Квартира на Хрещатику")
         String name,
 
-        @Schema(description = "Ідентифікатор власника — завжди рівно один користувач",
-                example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
-        UUID ownerId,
+        @Schema(description = "Власник — завжди рівно один користувач")
+        UserSummary owner,
 
         @Schema(description = "Момент створення", example = "2026-10-05T10:15:30Z")
         Instant createdAt
 ) {
-    public static HouseholdResponse from(Household household) {
-        return new HouseholdResponse(household.id(), household.name(), household.ownerId(), household.createdAt());
+    public static HouseholdResponse from(Household household, Map<UUID, String> displayNames) {
+        return new HouseholdResponse(household.id(), household.name(),
+                UserSummary.of(household.ownerId(), displayNames), household.createdAt());
     }
 }

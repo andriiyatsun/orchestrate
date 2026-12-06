@@ -495,7 +495,7 @@
                   "});",
                   "pm.test(\"Зведення містить обох учасників\", function () {",
                   "    const json = pm.response.json();",
-                  "    pm.expect(json.ownerId).to.eql(pm.collectionVariables.get(\"ownerId\"));",
+                  "    pm.expect(json.owner.id).to.eql(pm.collectionVariables.get(\"ownerId\"));",
                   "    pm.expect(json.members).to.have.lengthOf(2);",
                   "});"
                 ]

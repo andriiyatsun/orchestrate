@@ -31,6 +31,7 @@ import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.client.UserClient;
+import genius.project.orchestrate.user.UserSummary;
 import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -47,6 +48,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -121,7 +123,7 @@ class HouseholdServiceImplTest {
 
             HouseholdCreatedResponse created = service.createHousehold("  Квартира на Подолі ");
 
-            assertThat(created.ownerId()).isEqualTo(OWNER);
+            assertThat(created.owner().id()).isEqualTo(OWNER);
             assertThat(created.name()).isEqualTo("Квартира на Подолі");
             assertThat(created.inviteCode()).isEqualTo("KOD12345");
             ArgumentCaptor<Membership> captor = ArgumentCaptor.forClass(Membership.class);
@@ -171,7 +173,7 @@ class HouseholdServiceImplTest {
 
             assertThat(service.getHousehold(HOUSEHOLD_ID))
                     .isEqualTo(new HouseholdResponse(household.id(), household.name(),
-                            household.ownerId(), household.createdAt()));
+                            UserSummary.of(household.ownerId(), Map.of()), household.createdAt()));
         }
 
         @Test
@@ -229,7 +231,7 @@ class HouseholdServiceImplTest {
 
             HouseholdResponse updated = service.transferOwnership(HOUSEHOLD_ID, MEMBER);
 
-            assertThat(updated.ownerId()).isEqualTo(MEMBER);
+            assertThat(updated.owner().id()).isEqualTo(MEMBER);
             ArgumentCaptor<Membership> captor = ArgumentCaptor.forClass(Membership.class);
             verify(membershipRepository).save(captor.capture());
             assertThat(captor.getValue().userId()).isEqualTo(MEMBER);
@@ -402,7 +404,7 @@ class HouseholdServiceImplTest {
 
             MembershipResponse updated = service.updatePermissions(HOUSEHOLD_ID, OTHER_MEMBER, Set.of(MANAGE_CHORES, INVITE_MEMBERS));
 
-            assertThat(updated.userId()).isEqualTo(OTHER_MEMBER);
+            assertThat(updated.user().id()).isEqualTo(OTHER_MEMBER);
             assertThat(updated.permissions()).containsExactlyInAnyOrder(MANAGE_CHORES, INVITE_MEMBERS);
         }
 
@@ -503,7 +505,7 @@ class HouseholdServiceImplTest {
 
             assertThat(code.code()).isEqualTo("ABCD2345");
             assertThat(code.householdId()).isEqualTo(HOUSEHOLD_ID);
-            assertThat(code.createdByUserId()).isEqualTo(MEMBER);
+            assertThat(code.createdBy().id()).isEqualTo(MEMBER);
             assertThat(Duration.between(code.createdAt(), code.expiresAt())).isEqualTo(Duration.ofDays(7));
         }
 
@@ -546,7 +548,7 @@ class HouseholdServiceImplTest {
 
             assertThat(service.getInvitationCode(HOUSEHOLD_ID))
                     .isEqualTo(new InvitationCodeResponse(active.code(), active.householdId(),
-                            active.createdByUserId(), active.createdAt(), active.expiresAt()));
+                            UserSummary.of(active.createdByUserId(), Map.of()), active.createdAt(), active.expiresAt()));
         }
 
         @Test
@@ -608,7 +610,7 @@ class HouseholdServiceImplTest {
             MembershipResponse membership = service.joinByInvitationCode("  abcd2345 ");
 
             assertThat(membership.householdId()).isEqualTo(HOUSEHOLD_ID);
-            assertThat(membership.userId()).isEqualTo(MEMBER);
+            assertThat(membership.user().id()).isEqualTo(MEMBER);
             assertThat(membership.permissions()).isEqualTo(MembershipPermission.defaultForNewMember());
         }
 

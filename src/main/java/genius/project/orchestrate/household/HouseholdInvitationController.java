@@ -98,7 +98,7 @@ public class HouseholdInvitationController {
                                                    UriComponentsBuilder uriBuilder) {
         MembershipResponse membership = householdService.joinByInvitationCode(request.code());
         URI location = uriBuilder.path("/api/v1/households/{householdId}/members/{userId}")
-                .buildAndExpand(membership.householdId(), membership.userId())
+                .buildAndExpand(membership.householdId(), membership.user().id())
                 .toUri();
         return ResponseEntity.created(location).body(membership);
     }

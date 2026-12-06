@@ -41,7 +41,7 @@ class HouseholdApiIntegrationTest extends IntegrationTestBase {
                 {"name":"Квартира"}
                 """)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.ownerId").value(owner.toString()));
+                .andExpect(jsonPath("$.owner.id").value(owner.toString()));
 
         assertThat(db.count("households")).isEqualTo(1);
         assertThat(db.count("households", "owner_id = ? and name = ?", owner, "Квартира")).isEqualTo(1);
@@ -117,7 +117,7 @@ class HouseholdApiIntegrationTest extends IntegrationTestBase {
                 {"newOwnerUserId":"%s"}
                 """.formatted(resident))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ownerId").value(resident.toString()));
+                .andExpect(jsonPath("$.owner.id").value(resident.toString()));
 
         assertThat(db.count("households", "id = ? and owner_id = ?", household, resident)).isEqualTo(1);
         assertThat(db.count("membership_permissions", "user_id = ?", resident))

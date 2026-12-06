@@ -12,6 +12,7 @@ import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,9 +84,9 @@ class HouseholdPermissionsControllerTest {
     void get_ReturnsSummaryFromService() throws Exception {
         Instant now = Instant.now();
         when(householdService.getPermissionsSummary(HOUSEHOLD_ID)).thenReturn(HouseholdPermissionsResponse.from(
-                new HouseholdResponse(HOUSEHOLD_ID, "Квартира", OWNER_ID, now),
-                List.of(new MembershipResponse(HOUSEHOLD_ID, OWNER_ID, "Owner", MembershipPermission.all(), now),
-                        new MembershipResponse(HOUSEHOLD_ID, RESIDENT_ID, "Resident",
+                new HouseholdResponse(HOUSEHOLD_ID, "Квартира", new UserSummary(OWNER_ID, "Owner"), now),
+                List.of(new MembershipResponse(HOUSEHOLD_ID, new UserSummary(OWNER_ID, "Owner"), MembershipPermission.all(), now),
+                        new MembershipResponse(HOUSEHOLD_ID, new UserSummary(RESIDENT_ID, "Resident"),
                                 Set.of(MembershipPermission.CONFIRM_COMPLETIONS), now))));
 
         mockMvc.perform(get(URL))

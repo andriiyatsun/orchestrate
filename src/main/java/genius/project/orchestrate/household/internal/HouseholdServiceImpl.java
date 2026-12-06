@@ -108,7 +108,7 @@ class HouseholdServiceImpl implements HouseholdService {
         // Код запрошення створюється в тій самій транзакції: без нього дім не має сенсу.
         InvitationCode invitationCode = saveNewInvitationCode(household.id(), ownerId, now);
         log.info("Household created: householdId={}, ownerId={}", household.id(), ownerId);
-        return dtoMapper.toCreatedResponse(household, invitationCode);
+        return dtoMapper.toCreatedResponse(household, invitationCode, namesOf(household.ownerId()));
     }
 
     @Override
@@ -127,14 +127,14 @@ class HouseholdServiceImpl implements HouseholdService {
 
         Household renamed = householdRepository.save(household.withName(name.trim()));
         log.info("Household renamed: householdId={}, by={}", householdId, actorId);
-        return dtoMapper.toResponse(renamed);
+        return dtoMapper.toResponse(renamed, namesOf(renamed.ownerId()));
     }
 
     @Override
     @RequireMember
     public HouseholdResponse getHousehold(UUID householdId) {
         Household household = getHouseholdOrThrow(householdId);
-        return dtoMapper.toResponse(household);
+        return dtoMapper.toResponse(household, namesOf(household.ownerId()));
     }
 
     @Override @AuditAction(action = "DELETE_HOUSEHOLD")
@@ -164,7 +164,7 @@ class HouseholdServiceImpl implements HouseholdService {
         membershipRepository.save(newOwnerMembership.withPermissions(MembershipPermission.all()));
         log.info("Ownership transferred: householdId={}, from={}, to={}",
                 householdId, actorId, newOwnerUserId);
-        return dtoMapper.toResponse(updated);
+        return dtoMapper.toResponse(updated, namesOf(updated.ownerId()));
     }
 
     @Override
@@ -180,7 +180,7 @@ class HouseholdServiceImpl implements HouseholdService {
                 .toList();
         Map<UUID, String> names = userClient.displayNamesOf(members.stream().map(Membership::userId).toList());
         return members.stream()
-                .map(member -> dtoMapper.toResponse(member, names.get(member.userId())))
+                .map(member -> dtoMapper.toResponse(member, names))
                 .toList();
     }
 
@@ -197,7 +197,8 @@ class HouseholdServiceImpl implements HouseholdService {
     @RequirePermission(MembershipPermission.MANAGE_MEMBERS)
     public HouseholdPermissionsResponse getPermissionsSummary(UUID householdId) {
         Household household = getHouseholdOrThrow(householdId);
-        return HouseholdPermissionsResponse.from(dtoMapper.toResponse(household), membersOf(householdId));
+        return HouseholdPermissionsResponse.from(
+                dtoMapper.toResponse(household, namesOf(household.ownerId())), membersOf(householdId));
     }
 
     @Override @AuditAction(action = "REMOVE_MEMBER")
@@ -259,7 +260,7 @@ class HouseholdServiceImpl implements HouseholdService {
         InvitationCode code = saveNewInvitationCode(householdId, actorId, clock.instant());
         // The code value itself is never logged: it grants access to the household.
         log.info("Invitation code created: householdId={}, by={}", householdId, actorId);
-        return dtoMapper.toResponse(code);
+        return dtoMapper.toResponse(code, namesOf(code.createdByUserId()));
     }
 
     @Override
@@ -269,7 +270,7 @@ class HouseholdServiceImpl implements HouseholdService {
 
         return invitationCodeRepository.findByHouseholdId(householdId)
                 .filter(c -> !c.isExpiredAt(clock.instant()))
-                .map(dtoMapper::toResponse)
+                .map(code -> dtoMapper.toResponse(code, namesOf(code.createdByUserId())))
                 .orElseThrow(() -> new InvitationCodeNotFoundException(householdId));
     }
 
@@ -381,8 +382,11 @@ class HouseholdServiceImpl implements HouseholdService {
     }
 
     private MembershipResponse toResponse(Membership membership) {
-        String displayName = userClient.displayNamesOf(List.of(membership.userId())).get(membership.userId());
-        return dtoMapper.toResponse(membership, displayName);
+        return dtoMapper.toResponse(membership, namesOf(membership.userId()));
+    }
+
+    private Map<UUID, String> namesOf(UUID userId) {
+        return userClient.displayNamesOf(List.of(userId));
     }
 
     private Household getHouseholdOrThrow(UUID householdId) {

@@ -9,6 +9,7 @@ import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
 import genius.project.orchestrate.household.dto.InvitationCodeResponse;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
+import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ class HouseholdInvitationControllerTest {
     void create_Returns201() throws Exception {
         Instant now = Instant.now();
         when(householdService.createInvitationCode(HOUSEHOLD_ID))
-                .thenReturn(new InvitationCodeResponse("ABCD2345", HOUSEHOLD_ID, OWNER_ID, now, now.plus(Duration.ofDays(7))));
+                .thenReturn(new InvitationCodeResponse("ABCD2345", HOUSEHOLD_ID, new UserSummary(OWNER_ID, "Owner"), now, now.plus(Duration.ofDays(7))));
 
         mockMvc.perform(post("/api/v1/households/{id}/invitation-code", HOUSEHOLD_ID))
                 .andExpect(status().isCreated())
@@ -81,7 +82,7 @@ class HouseholdInvitationControllerTest {
     @DisplayName("POST /join з дійсним кодом повертає 201 і Location на членство")
     void join_Returns201() throws Exception {
         when(householdService.joinByInvitationCode("ABCD2345")).thenReturn(new MembershipResponse(
-                HOUSEHOLD_ID, MEMBER_ID, "Member", MembershipPermission.defaultForNewMember(), Instant.now()));
+                HOUSEHOLD_ID, new UserSummary(MEMBER_ID, "Member"), MembershipPermission.defaultForNewMember(), Instant.now()));
 
         mockMvc.perform(post("/api/v1/households/join")
                         .contentType(MediaType.APPLICATION_JSON)
