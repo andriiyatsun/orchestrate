@@ -97,6 +97,7 @@ class RateLimitFilterTest {
         assertBlockedAfter(2, "POST", "/api/v1/users");
         assertBlockedAfter(3, "POST", "/api/v1/households/join");
         assertBlockedAfter(3, "POST", "/api/v1/households/3fa85f64-5717-4562-b3fc-2c963f66afa6/image-analyses");
+        assertBlockedAfter(3, "POST", "/households/3fa85f64-5717-4562-b3fc-2c963f66afa6/photos");
         assertBlockedAfter(5, "GET", "/actuator/health");
     }
 

@@ -49,6 +49,8 @@ class RateLimitFilter extends OncePerRequestFilter {
                 new Rule("join", HttpMethod.POST, parser.parse("/api/v1/households/join"), properties.join()),
                 new Rule("image-analysis", HttpMethod.POST,
                         parser.parse("/api/v1/households/{householdId}/image-analyses"), properties.imageAnalysis()),
+                new Rule("image-analysis", HttpMethod.POST,
+                        parser.parse("/households/{householdId}/photos"), properties.imageAnalysis()),
                 new Rule("actuator", null, parser.parse("/actuator/**"), properties.actuator()));
         this.windowMillis = properties.window().toMillis();
         this.maxTrackedClients = properties.maxTrackedClients();

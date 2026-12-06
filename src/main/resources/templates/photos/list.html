@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Аналіз фото кімнати')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="board-header">
+        <h1>Аналіз фото кімнати</h1>
+        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">Помилка</div>
+
+    <form th:action="@{/households/{id}/photos(id=${householdId})}" method="post" enctype="multipart/form-data" class="form">
+        <div class="field">
+            <label for="file">Фото кімнати</label>
+            <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" required/>
+            <p class="hint">JPEG, PNG або WebP до 5 МБ. Модель опише кімнату й запропонує обов’язки.</p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Проаналізувати</button>
+        </div>
+    </form>
+
+    <section th:if="${result}" class="panel">
+        <h2>Результат</h2>
+        <div th:if="${result.fallback}" class="alert alert-info" role="status">
+            Модель зараз недоступна, збережено резервний результат. Спробуйте пізніше.
+        </div>
+        <p>
+            <span class="badge" th:text="${statusLabels[result.result.photoStatus]}">Придатне</span>
+            <span class="badge" th:text="${zoneLabels[result.result.dominantZone]}">Кухня</span>
+        </p>
+        <p th:text="${result.result.summary}">Кухня з невимитим посудом.</p>
+        <table th:unless="${#lists.isEmpty(result.result.suggestions)}" class="table">
+            <thead>
+            <tr>
+                <th>Пропозиція</th>
+                <th>Опис</th>
+                <th>Інтервал (дн.)</th>
+                <th>Хвилин</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="suggestion : ${result.result.suggestions}">
+                <td th:text="${suggestion.name}">Помити посуд</td>
+                <td th:text="${suggestion.description}">Помити посуд і протерти стіл</td>
+                <td th:text="${suggestion.recurrenceDays}">1</td>
+                <td th:text="${suggestion.estimatedMinutes}">15</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>Історія аналізів</h2>
+        <p th:if="${history.empty}" class="empty">Аналізів ще не було.</p>
+        <table th:unless="${history.empty}" class="table">
+            <thead>
+            <tr>
+                <th>Коли</th>
+                <th>Файл</th>
+                <th>Зона</th>
+                <th>Придатність</th>
+                <th>Опис</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="analysis : ${history.content}">
+                <td th:text="${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 10:00</td>
+                <td th:text="${analysis.fileName}">kitchen.jpg</td>
+                <td th:text="${zoneLabels[analysis.result.dominantZone]}">Кухня</td>
+                <td>
+                    <span th:text="${statusLabels[analysis.result.photoStatus]}">Придатне</span>
+                    <span th:if="${analysis.fallback}" class="badge">резервний</span>
+                </td>
+                <td th:text="${analysis.result.summary}">Кухня з посудом</td>
+            </tr>
+            </tbody>
+        </table>
+        <div th:if="${history.totalPages > 1}" class="actions">
+            <a th:if="${history.hasPrevious()}" class="btn"
+               th:href="@{/households/{id}/photos(id=${householdId},page=${history.number - 1})}">Новіші</a>
+            <span class="hint" th:text="|Сторінка ${history.number + 1} з ${history.totalPages}|">Сторінка 1 з 2</span>
+            <a th:if="${history.hasNext()}" class="btn"
+               th:href="@{/households/{id}/photos(id=${householdId},page=${history.number + 1})}">Старіші</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

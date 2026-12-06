@@ -52,7 +52,9 @@ public final class WebErrorMessages {
             Map.entry("CYCLE_TOO_FAR", "Тимчасовий обмін можна запланувати не далі ніж на 10 циклів уперед."),
             Map.entry("EMAIL_ALREADY_TAKEN", "Ця електронна пошта вже використовується."),
             Map.entry("INVALID_OLD_PASSWORD", "Поточний пароль введено неправильно."),
-            Map.entry("INVALID_PERIOD", "Початок періоду має бути раніше за кінець."));
+            Map.entry("INVALID_PERIOD", "Початок періоду має бути раніше за кінець."),
+            Map.entry("EMPTY_FILE", "Файл порожній. Оберіть фото кімнати."),
+            Map.entry("UNSUPPORTED_IMAGE_TYPE", "Підтримуються лише фото у форматах JPEG, PNG та WebP."));
 
     private WebErrorMessages() {
     }

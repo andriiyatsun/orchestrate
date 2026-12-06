@@ -19,6 +19,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
@@ -81,6 +82,11 @@ public class WebErrorAdvice {
         return messageView(
                 "Дані вже змінено іншим запитом. Оновіть сторінку та повторіть дію.",
                 HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ModelAndView handleTooLarge() {
+        return messageView("Файл завеликий: дозволено до 5 МБ.", HttpStatus.CONTENT_TOO_LARGE);
     }
 
     @ExceptionHandler(Exception.class)

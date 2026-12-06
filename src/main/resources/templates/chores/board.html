@@ -11,6 +11,7 @@
         <div class="actions">
             <a th:href="@{/households/{id}/members(id=${householdId})}" class="btn">Мешканці</a>
             <a th:href="@{/households/{id}/statistics(id=${householdId})}" class="btn">Статистика</a>
+            <a th:href="@{/households/{id}/photos(id=${householdId})}" class="btn">Аналіз фото</a>
             <a th:href="@{/households/{id}/confirmations(id=${householdId})}" class="btn">Підтвердження виконань</a>
             <a th:if="${canManageChores}" th:href="@{/households/{id}/chores/new(id=${householdId})}"
                class="btn btn-primary">Додати обов’язок</a>
