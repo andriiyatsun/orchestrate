@@ -113,6 +113,9 @@
                   "pm.test(\"Статус відповіді 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
+                  "pm.test(\"Відповідь містить refresh-токен\", function () {",
+                  "    pm.expect(pm.response.json().refreshToken).to.be.a(\"string\").and.not.empty;",
+                  "});",
                   "pm.collectionVariables.set(\"ownerToken\", pm.response.json().accessToken);"
                 ]
               }
@@ -438,13 +441,13 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"householdId\": \"{{householdId}}\",\n  \"name\": \"Винести сміття\",\n  \"description\": \"Винести пакети з кухні до баків у дворі до 20:00\",\n  \"recurrenceDays\": 3,\n  \"requiresConfirmation\": true\n}",
+              "raw": "{\n  \"name\": \"Винести сміття\",\n  \"description\": \"Винести пакети з кухні до баків у дворі до 20:00\",\n  \"recurrenceDays\": 3,\n  \"requiresConfirmation\": true\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
@@ -527,9 +530,9 @@
               { "key": "Authorization", "value": "Bearer {{ownerToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}"]
             }
           }
         },
@@ -557,9 +560,9 @@
               { "key": "Authorization", "value": "Bearer {{ownerToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/assignment",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/assignment",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "assignment"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "assignment"]
             }
           }
         }
@@ -592,9 +595,9 @@
               { "key": "Authorization", "value": "Bearer {{bobToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions"]
             }
           }
         },
@@ -622,9 +625,9 @@
               { "key": "Authorization", "value": "Bearer {{ownerToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions"]
             }
           }
         },
@@ -653,9 +656,9 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions/{{completionId}}/confirmation",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions/{{completionId}}/confirmation",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
             },
             "body": {
               "mode": "raw",
@@ -691,9 +694,9 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions/{{completionId}}/confirmation",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions/{{completionId}}/confirmation",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
             },
             "body": {
               "mode": "raw",
@@ -727,9 +730,9 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions/{{completionId}}/confirmation",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions/{{completionId}}/confirmation",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions", "{{completionId}}", "confirmation"]
             },
             "body": {
               "mode": "raw",
@@ -767,9 +770,9 @@
               { "key": "Authorization", "value": "Bearer {{bobToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/assignment",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/assignment",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "assignment"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "assignment"]
             }
           }
         },
@@ -799,9 +802,9 @@
               { "key": "Authorization", "value": "Bearer {{bobToken}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/chores/{{choreId}}/completions",
+              "raw": "{{baseUrl}}/api/v1/households/{{householdId}}/chores/{{choreId}}/completions",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "chores", "{{choreId}}", "completions"]
+              "path": ["api", "v1", "households", "{{householdId}}", "chores", "{{choreId}}", "completions"]
             }
           }
         },
