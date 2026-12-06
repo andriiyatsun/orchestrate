@@ -910,7 +910,7 @@ API захищене безсесійно (stateless): кожен запит д�
 
 ```
 HTTP-запит
-  └─ TraceIdFilter                      X-Trace-Id і MDC (також для відповідей 401/403)
+  └─ TraceIdFilter                      X-Trace-Id і MDC (також для відповідей 401/403); вхідний приймається лише як [A-Za-z0-9-]{1,64}, інакше генерується новий
   └─ springSecurityFilterChain (-100)
        ├─ CorsFilter                    preflight OPTIONS, заголовки CORS
        ├─ JwtAuthenticationFilter       Bearer-токен → SecurityContext

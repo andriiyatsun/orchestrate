@@ -11,12 +11,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Component
 public class TraceIdFilter extends OncePerRequestFilter {
 
     static final String TRACE_ID_HEADER = "X-Trace-Id";
     static final String MDC_KEY = "traceId";
+
+    private static final Pattern VALID_TRACE_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -34,7 +37,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
 
     private String resolveTraceId(HttpServletRequest request) {
         String incoming = request.getHeader(TRACE_ID_HEADER);
-        if (incoming != null && !incoming.isBlank()) {
+        if (incoming != null && VALID_TRACE_ID.matcher(incoming).matches()) {
             return incoming;
         }
         return UUID.randomUUID().toString();
