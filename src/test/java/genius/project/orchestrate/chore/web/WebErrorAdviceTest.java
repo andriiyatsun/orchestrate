@@ -7,9 +7,9 @@ import genius.project.orchestrate.common.exception.ForbiddenException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.exception.HouseholdNotFoundException;
 import genius.project.orchestrate.identity.JwtValidatorService;
-import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class WebErrorAdviceTest {
     private JwtValidatorService jwtValidatorService;
 
     @MockitoBean
-    private UserRoles userRoles;
+    private UserClient userClient;
 
     @MockitoBean
     private UserDetailsService userDetailsService;

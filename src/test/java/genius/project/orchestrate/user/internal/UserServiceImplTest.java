@@ -6,6 +6,7 @@ import genius.project.orchestrate.user.internal.repository.UserRepository;
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
 import genius.project.orchestrate.user.exception.UserNotFoundException;
 import genius.project.orchestrate.user.UserDeletionRequested;
+import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.exception.InvalidOldPasswordException;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.internal.domain.UserCredentials;
@@ -315,6 +316,28 @@ class UserServiceImplTest {
             when(repository.findAll()).thenReturn(List.of(newer, deleted, older));
 
             assertThat(service.listUsers()).extracting(UserResponse::id).containsExactly(older.id(), newer.id());
+        }
+    }
+
+    @Nested
+    @DisplayName("roleOf")
+    class RoleOf {
+
+        @Test
+        @DisplayName("повертає роль із облікових даних користувача")
+        void returnsStoredRole() {
+            when(repository.findCredentialsById(USER_ID)).thenReturn(Optional.of(
+                    new UserCredentials(USER_ID, "anna@example.com", "Анна", "$argon2id$x", true, UserRole.ADMIN)));
+
+            assertThat(service.roleOf(USER_ID)).contains(UserRole.ADMIN);
+        }
+
+        @Test
+        @DisplayName("невідомий користувач — порожній результат")
+        void unknownUser_Empty() {
+            when(repository.findCredentialsById(USER_ID)).thenReturn(Optional.empty());
+
+            assertThat(service.roleOf(USER_ID)).isEmpty();
         }
     }
 }

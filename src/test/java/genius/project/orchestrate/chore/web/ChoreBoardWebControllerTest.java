@@ -11,9 +11,9 @@ import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.identity.JwtValidatorService;
-import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -69,7 +69,7 @@ class ChoreBoardWebControllerTest {
     private HouseholdService householdService;
 
     @MockitoBean
-    private UserRoles userRoles;
+    private UserClient userClient;
 
     @MockitoBean
     private JwtValidatorService jwtValidatorService;

@@ -3,12 +3,12 @@ package genius.project.orchestrate.identity.web;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
 import genius.project.orchestrate.identity.JwtValidatorService;
-import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.identity.WithUserPrincipal;
 import genius.project.orchestrate.identity.internal.SecurityWebMvcTestConfiguration;
 import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.UserSummaries;
 import genius.project.orchestrate.user.UserSummary;
+import genius.project.orchestrate.user.client.UserClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class UserAdminWebControllerTest {
     private UserSummaries userSummaries;
 
     @MockitoBean
-    private UserRoles userRoles;
+    private UserClient userClient;
 
     @MockitoBean
     private JwtValidatorService jwtValidatorService;
@@ -66,8 +66,8 @@ class UserAdminWebControllerTest {
         when(userSummaries.listAll()).thenReturn(List.of(
                 new UserSummary(ADMIN_ID, "Dev Admin", "dev.admin@orchestrate.test"),
                 new UserSummary(USER_ID, "Dev Resident", "dev.resident@orchestrate.test")));
-        when(userRoles.roleOf(any())).thenReturn(Optional.of(UserRole.USER));
-        when(userRoles.roleOf(ADMIN_ID)).thenReturn(Optional.of(UserRole.ADMIN));
+        when(userClient.roleOf(any())).thenReturn(Optional.of(UserRole.USER));
+        when(userClient.roleOf(ADMIN_ID)).thenReturn(Optional.of(UserRole.ADMIN));
     }
 
     @Test
@@ -86,7 +86,7 @@ class UserAdminWebControllerTest {
     @WithUserPrincipal(id = "00000000-0000-0000-0000-0000000000d3")
     @DisplayName("Звичайний користувач отримує 403 на адмінський розділ")
     void list_User_Returns403Page() throws Exception {
-        when(userRoles.roleOf(USER_ID)).thenReturn(Optional.of(UserRole.USER));
+        when(userClient.roleOf(USER_ID)).thenReturn(Optional.of(UserRole.USER));
 
         mockMvc.perform(get("/admin/users"))
                 .andExpect(status().isForbidden())

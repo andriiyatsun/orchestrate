@@ -1,8 +1,8 @@
 package genius.project.orchestrate.identity.web;
 
-import genius.project.orchestrate.identity.UserRoles;
 import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.UserSummaries;
+import genius.project.orchestrate.user.client.UserClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,11 +19,11 @@ class UserAdminWebController {
     static final String LIST_VIEW = "admin/users";
 
     private final UserSummaries userSummaries;
-    private final UserRoles userRoles;
+    private final UserClient userClient;
 
-    UserAdminWebController(UserSummaries userSummaries, UserRoles userRoles) {
+    UserAdminWebController(UserSummaries userSummaries, UserClient userClient) {
         this.userSummaries = userSummaries;
-        this.userRoles = userRoles;
+        this.userClient = userClient;
     }
 
     @GetMapping
@@ -32,7 +32,7 @@ class UserAdminWebController {
                 .map(user -> new AdminUserRow(
                         user.displayName(),
                         user.email(),
-                        userRoles.roleOf(user.id()).orElse(UserRole.USER)))
+                        userClient.roleOf(user.id()).orElse(UserRole.USER)))
                 .toList();
         model.addAttribute("users", rows);
         return LIST_VIEW;

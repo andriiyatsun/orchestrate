@@ -3,6 +3,7 @@ package genius.project.orchestrate.user.internal;
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.user.UserDeletionRequested;
 import genius.project.orchestrate.user.UserPrincipal;
+import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
 import genius.project.orchestrate.user.exception.EmailAlreadyTakenException;
@@ -158,6 +159,12 @@ class UserServiceImpl implements UserService {
                 .filter(credentials -> !credentials.isDeleted() && credentials.enabled())
                 .map(credentials -> new UserPrincipal(credentials.id(), credentials.email(),
                         credentials.displayName(), null, true, credentials.role()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserRole> roleOf(UUID userId) {
+        return repository.findCredentialsById(userId).map(UserCredentials::role);
     }
 
     private User getUserOrThrow(UUID userId) {
