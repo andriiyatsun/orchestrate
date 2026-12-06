@@ -17,10 +17,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JwtServiceTest {
 
     private static final String SECRET = "test-secret-key-minimum-32-bytes-long-for-hs256";
+
+    private static final String ISSUER = "orchestrate";
     private static final long EXPIRATION_MINUTES = 5;
 
-    private final JwtService jwtService = new JwtService(SECRET, EXPIRATION_MINUTES);
-    private final JwtValidatorService jwtValidatorService = new JwtValidatorService(SECRET);
+    private final JwtService jwtService = new JwtService(SECRET, EXPIRATION_MINUTES, ISSUER);
+    private final JwtValidatorService jwtValidatorService = new JwtValidatorService(SECRET, ISSUER);
 
     @Test
     void generateToken_producesThreePartJwt() {
@@ -82,7 +84,7 @@ class JwtServiceTest {
 
     @Test
     void constructor_rejectsSecretShorterThan32Bytes() {
-        assertThatThrownBy(() -> new JwtService("short-secret", EXPIRATION_MINUTES))
+        assertThatThrownBy(() -> new JwtService("short-secret", EXPIRATION_MINUTES, ISSUER))
                 .isInstanceOf(io.jsonwebtoken.security.WeakKeyException.class);
     }
 

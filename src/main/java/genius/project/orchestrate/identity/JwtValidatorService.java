@@ -19,9 +19,12 @@ import java.util.UUID;
 public class JwtValidatorService {
 
     private final SecretKey signingKey;
+    private final String issuer;
 
-    public JwtValidatorService(@Value("${security.jwt.secret}") String secret) {
+    public JwtValidatorService(@Value("${security.jwt.secret}") String secret,
+                               @Value("${security.jwt.issuer}") String issuer) {
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.issuer = issuer;
     }
 
     public String extractUsername(String token) {
@@ -52,6 +55,7 @@ public class JwtValidatorService {
     public Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)
+                .requireIssuer(issuer)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

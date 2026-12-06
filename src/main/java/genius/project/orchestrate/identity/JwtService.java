@@ -25,12 +25,15 @@ public class JwtService {
 
     private final SecretKey signingKey;
     private final long expirationMillis;
+    private final String issuer;
 
     public JwtService(
             @Value("${security.jwt.secret}") String secret,
-            @Value("${security.jwt.expiration-minutes}") long expirationMinutes) {
+            @Value("${security.jwt.expiration-minutes}") long expirationMinutes,
+            @Value("${security.jwt.issuer}") String issuer) {
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMillis = expirationMinutes * 60L * 1000L;
+        this.issuer = issuer;
     }
 
     public String generateToken(UserDetails userDetails) {
@@ -44,6 +47,7 @@ public class JwtService {
                 .toList();
 
         JwtBuilder builder = Jwts.builder()
+                .issuer(issuer)
                 .subject(userDetails.getUsername())
                 .claim(ROLES_CLAIM, roles)
                 .issuedAt(Date.from(now))

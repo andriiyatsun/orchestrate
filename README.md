@@ -738,8 +738,8 @@ push-провайдер тощо), для неї слід додати `wiremock
 | Фільтр | `identity/internal/JwtAuthenticationFilter` — `OncePerRequestFilter`, **не** `@Component`; інстанціюється в `SecurityFilterChain` через `new JwtAuthenticationFilter(...)` |
 | Провайдер користувача | `identity/internal/SecurityContextCurrentUserProvider` — читає UUID з токена в `SecurityContextHolder` |
 | `AuthenticationManager` | `identity/internal/AuthenticationManagerConfig` — `ProviderManager` + `DaoAuthenticationProvider` |
-| JWT-генерація | `identity/JwtService` — `Jwts.builder()`, HMAC-SHA, claim `roles` з `GrantedAuthority` |
-| JWT-валідація | `identity/JwtValidatorService` — `Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token)` |
+| JWT-генерація | `identity/JwtService` — `Jwts.builder()`, HMAC-SHA, `iss` (`security.jwt.issuer`, за замовчуванням `orchestrate`), claims `uid`, `name`, `roles` |
+| JWT-валідація | `identity/JwtValidatorService` — `Jwts.parser().verifyWith(signingKey).requireIssuer(issuer).build().parseSignedClaims(token)`; токен без `iss` чи з чужим `iss` відхиляється (401 `INVALID_TOKEN`) |
 | Помилка логіну | `AuthenticationException` → `GlobalExceptionHandler.handleAuthentication` → 401 `INVALID_CREDENTIALS` |
 | Помилка оновлення | невідомий, прострочений чи відкликаний refresh-токен → 401 `INVALID_REFRESH_TOKEN` |
 

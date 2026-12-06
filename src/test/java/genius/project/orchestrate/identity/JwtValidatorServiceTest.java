@@ -21,10 +21,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JwtValidatorServiceTest {
 
     private static final String SECRET = "test-secret-key-minimum-32-bytes-long-for-hs256";
+
+    private static final String ISSUER = "orchestrate";
     private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
 
-    private final JwtService jwtService = new JwtService(SECRET, 15);
-    private final JwtValidatorService validator = new JwtValidatorService(SECRET);
+    private final JwtService jwtService = new JwtService(SECRET, 15, ISSUER);
+    private final JwtValidatorService validator = new JwtValidatorService(SECRET, ISSUER);
 
     @Test
     void principalFrom_restoresUserFromClaimsWithoutDatabase() {
@@ -38,6 +40,27 @@ class JwtValidatorServiceTest {
         assertThat(restored.getUsername()).isEqualTo("admin@example.com");
         assertThat(restored.getDisplayName()).isEqualTo("Admin");
         assertThat(restored.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void extractAllClaims_acceptsOwnIssuer() {
+        String token = jwtService.generateToken(userDetails("alice@example.com"));
+
+        assertThat(validator.extractAllClaims(token).getIssuer()).isEqualTo(ISSUER);
+    }
+
+    @Test
+    void extractAllClaims_rejectsForeignOrMissingIssuer() {
+        String foreign = new JwtService(SECRET, 15, "another-service").generateToken(userDetails("alice@example.com"));
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        String withoutIssuer = Jwts.builder()
+                .subject("alice@example.com")
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(key)
+                .compact();
+
+        assertThatThrownBy(() -> validator.extractAllClaims(foreign)).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> validator.extractAllClaims(withoutIssuer)).isInstanceOf(JwtException.class);
     }
 
     @Test
@@ -107,7 +130,7 @@ class JwtValidatorServiceTest {
 
     @Test
     void constructor_rejectsSecretShorterThan32Bytes() {
-        assertThatThrownBy(() -> new JwtValidatorService("short-secret"))
+        assertThatThrownBy(() -> new JwtValidatorService("short-secret", ISSUER))
                 .isInstanceOf(io.jsonwebtoken.security.WeakKeyException.class);
     }
 
