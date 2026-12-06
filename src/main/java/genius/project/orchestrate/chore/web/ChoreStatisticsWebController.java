@@ -1,0 +1,67 @@
+package genius.project.orchestrate.chore.web;
+
+import genius.project.orchestrate.chore.ChoreStatisticsService;
+import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
+import genius.project.orchestrate.common.exception.ValidationException;
+import genius.project.orchestrate.common.web.WebErrorMessages;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+@Controller
+@RequestMapping("/households/{householdId}/statistics")
+class ChoreStatisticsWebController {
+
+    static final String STATISTICS_VIEW = "chores/statistics";
+    static final ZoneId ZONE = ZoneId.of("Europe/Kyiv");
+
+    private final ChoreStatisticsService choreStatisticsService;
+    private final Clock clock;
+
+    ChoreStatisticsWebController(ChoreStatisticsService choreStatisticsService, Clock clock) {
+        this.choreStatisticsService = choreStatisticsService;
+        this.clock = clock;
+    }
+
+    @GetMapping
+    @PreAuthorize("@householdAccess.isMember(authentication, #householdId)")
+    public String showStatistics(@PathVariable UUID householdId,
+                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                          Model model) {
+        LocalDate today = LocalDate.now(clock.withZone(ZONE));
+        LocalDate periodFrom = from != null ? from : today.withDayOfMonth(1);
+        LocalDate periodTo = to != null ? to : today;
+        model.addAttribute("householdId", householdId);
+        model.addAttribute("from", periodFrom);
+        model.addAttribute("to", periodTo);
+        try {
+            ChoreStatisticsDto statistics = choreStatisticsService.statistics(householdId,
+                    periodFrom.atStartOfDay(ZONE).toInstant(),
+                    periodTo.plusDays(1).atStartOfDay(ZONE).toInstant());
+            model.addAttribute("members", statistics.members().stream()
+                    .sorted(Comparator.comparingLong(ChoreStatisticsDto.MemberStatistics::totalCount).reversed())
+                    .toList());
+            model.addAttribute("total", statistics.members().stream()
+                    .mapToLong(ChoreStatisticsDto.MemberStatistics::totalCount)
+                    .sum());
+        } catch (ValidationException ex) {
+            model.addAttribute("errorMessage", WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
+            model.addAttribute("members", List.of());
+            model.addAttribute("total", 0L);
+        }
+        return STATISTICS_VIEW;
+    }
+}

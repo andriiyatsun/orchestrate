@@ -7,8 +7,8 @@ import java.util.Map;
 @NamedInterface
 public final class WebErrorMessages {
 
-    static final String STATE_CHANGED = "Дію не виконано: стан даних змінився. Оновіть сторінку.";
-    static final String INVALID_INPUT = "Дію не виконано: дані запиту некоректні. Перевірте введені значення.";
+    public static final String STATE_CHANGED = "Дію не виконано: стан даних змінився. Оновіть сторінку.";
+    public static final String INVALID_INPUT = "Дію не виконано: дані запиту некоректні. Перевірте введені значення.";
 
     private static final Map<String, String> MESSAGES = Map.ofEntries(
             Map.entry("NOT_CURRENT_RESPONSIBLE", "Ви вже не відповідальні за цей обов’язок у поточному циклі."),

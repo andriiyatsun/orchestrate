@@ -54,3 +54,6 @@ h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
 .permissions { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
 .permission { display: inline-flex; gap: .3rem; align-items: center; font-size: .9rem; }
 .permission-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
+.period { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-end; }
+.period .field { min-width: 10rem; }
+.period .actions { margin: 0 0 1rem; }
