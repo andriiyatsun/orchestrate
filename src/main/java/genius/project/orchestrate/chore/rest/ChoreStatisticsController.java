@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.rest;
 
+import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.chore.ChoreStatisticsService;
 
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
@@ -9,7 +10,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,7 +42,7 @@ public class ChoreStatisticsController {
             @ApiResponse(responseCode = "400", description = "Некоректний період (INVALID_PERIOD) або параметр"),
             @ApiResponse(responseCode = "403", description = "Користувач не є мешканцем дому (ACCESS_DENIED)")
     })
-    @PreAuthorize("@householdAccess.isMember(authentication, #householdId)")
+    @RequireMember
     @GetMapping
     public ChoreStatisticsDto statistics(
             @Parameter(description = "Ідентифікатор домогосподарства",

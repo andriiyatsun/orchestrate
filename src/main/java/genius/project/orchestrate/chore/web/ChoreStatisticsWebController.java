@@ -1,11 +1,11 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.chore.ChoreStatisticsService;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.common.web.WebErrorMessages;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +36,7 @@ class ChoreStatisticsWebController {
     }
 
     @GetMapping
-    @PreAuthorize("@householdAccess.isMember(authentication, #householdId)")
+    @RequireMember
     public String showStatistics(@PathVariable UUID householdId,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
