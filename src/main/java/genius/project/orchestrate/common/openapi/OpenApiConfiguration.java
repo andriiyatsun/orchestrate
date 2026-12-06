@@ -1,5 +1,6 @@
 package genius.project.orchestrate.common.openapi;
 
+import genius.project.orchestrate.common.exception.Problems;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -94,7 +95,7 @@ public class OpenApiConfiguration {
         return new ObjectSchema()
                 .description("Опис помилки за RFC 9457 (Problem Details for HTTP APIs).")
                 .addProperty("type", new StringSchema()
-                        .example("https://orchestrate.example.com/problems/resource-not-found"))
+                        .example(Problems.typeOf("Resource not found").toString()))
                 .addProperty("title", new StringSchema().example("Resource not found"))
                 .addProperty("status", new IntegerSchema().example(404))
                 .addProperty("detail", new StringSchema()

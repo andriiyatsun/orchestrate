@@ -3,6 +3,7 @@ package genius.project.orchestrate.common.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,11 +20,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.net.URI;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -38,28 +38,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    private static final String PROBLEM_TYPE_BASE = "https://orchestrate.example.com/problems/";
-
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
-        ProblemDetail body = baseProblem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.NOT_FOUND, "Resource not found",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
     @ExceptionHandler(BusinessRuleViolationException.class)
     public ResponseEntity<ProblemDetail> handleBusinessRule(BusinessRuleViolationException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.CONFLICT, "Business rule violation", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.CONFLICT, "Business rule violation",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(InvalidStateTransitionException.class)
     public ResponseEntity<ProblemDetail> handleInvalidStateTransition(InvalidStateTransitionException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.UNPROCESSABLE_CONTENT, "Invalid state transition", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.UNPROCESSABLE_CONTENT, "Invalid state transition",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(body);
     }
 
@@ -70,9 +68,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         "field", v.getPropertyPath().toString(),
                         "message", v.getMessage()))
                 .toList();
-        ProblemDetail body = baseProblem(HttpStatus.BAD_REQUEST, "Invalid request parameters",
-                "One or more request parameters are invalid.", request);
-        body.setProperty("code", "CONSTRAINT_VIOLATION");
+        ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Invalid request parameters",
+                "One or more request parameters are invalid.",
+                "CONSTRAINT_VIOLATION", request.getRequestURI());
         body.setProperty("errors", errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -81,9 +79,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleUnknownSortProperty(PropertyReferenceException ex,
                                                                    HttpServletRequest request) {
         log.warn("Unknown sort property on {}: {}", request.getRequestURI(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.BAD_REQUEST, "Invalid request parameters",
-                "Unknown sort property: " + ex.getPropertyName(), request);
-        body.setProperty("code", "INVALID_SORT_PROPERTY");
+        ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Invalid request parameters",
+                "Unknown sort property: " + ex.getPropertyName(),
+                "INVALID_SORT_PROPERTY", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -94,12 +92,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(this::toFieldError)
                 .toList();
 
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Request body failed validation.");
-        body.setTitle("Validation failed");
-        body.setType(URI.create(PROBLEM_TYPE_BASE + "validation-failed"));
-        body.setProperty("timestamp", Instant.now());
-        body.setProperty("code", "VALIDATION_FAILED");
+        ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Validation failed",
+                "Request body failed validation.", "VALIDATION_FAILED", requestUri(request));
         body.setProperty("errors", errors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
@@ -108,12 +102,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Request body is malformed or contains fields that are not allowed for this resource.");
-        body.setTitle("Malformed request body");
-        body.setType(URI.create(PROBLEM_TYPE_BASE + "malformed-request-body"));
-        body.setProperty("timestamp", Instant.now());
-        body.setProperty("code", "MALFORMED_REQUEST_BODY");
+        ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Malformed request body",
+                "Request body is malformed or contains fields that are not allowed for this resource.",
+                "MALFORMED_REQUEST_BODY", requestUri(request));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -123,9 +114,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                              HttpServletRequest request) {
         log.warn("Data integrity violation on {}: {}",
                 request.getRequestURI(), ex.getMostSpecificCause().getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.CONFLICT, "Data integrity violation",
-                "The request violates a database constraint.", request);
-        body.setProperty("code", "DATA_INTEGRITY_VIOLATION");
+        ProblemDetail body = Problems.create(HttpStatus.CONFLICT, "Data integrity violation",
+                "The request violates a database constraint.",
+                "DATA_INTEGRITY_VIOLATION", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
@@ -138,66 +129,57 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException ex,
                                                               HttpServletRequest request) {
         log.warn("Concurrent modification on {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
-        ProblemDetail body = baseProblem(HttpStatus.CONFLICT, "Concurrent modification",
+        ProblemDetail body = Problems.create(HttpStatus.CONFLICT, "Concurrent modification",
                 "The data has already been changed by another request. Reload the resource and try again.",
-                request);
-        body.setProperty("code", "CONCURRENT_MODIFICATION");
+                "CONCURRENT_MODIFICATION", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
         log.warn("Authentication failed on {}: {}", request.getRequestURI(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.UNAUTHORIZED, "Authentication failed",
-                "Invalid username or password.", request);
-        body.setProperty("code", "INVALID_CREDENTIALS");
+        ProblemDetail body = Problems.create(HttpStatus.UNAUTHORIZED, "Authentication failed",
+                "Invalid username or password.", "INVALID_CREDENTIALS", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
-        ProblemDetail body = baseProblem(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error",
-                "An unexpected error occurred while processing the request.", request);
-        body.setProperty("code", "INTERNAL_ERROR");
+        ProblemDetail body = Problems.create(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error",
+                "An unexpected error occurred while processing the request.",
+                "INTERNAL_ERROR", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
 
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<ProblemDetail> handleValidation(ValidationException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.BAD_REQUEST, "Validation failed", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Validation failed",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ProblemDetail> handleForbidden(ForbiddenException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.FORBIDDEN, "Forbidden",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ProblemDetail> handleUnauthorized(UnauthorizedException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = baseProblem(HttpStatus.UNAUTHORIZED, "Authentication failed", ex.getMessage(), request);
-        body.setProperty("code", ex.getErrorCode());
+        ProblemDetail body = Problems.create(HttpStatus.UNAUTHORIZED, "Authentication failed",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
-    private ProblemDetail baseProblem(HttpStatus status, String title, String detail, HttpServletRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setTitle(title);
-        problem.setType(URI.create(PROBLEM_TYPE_BASE + slug(title)));
-        problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
-    }
-
-    private String slug(String title) {
-        return title.toLowerCase().replace(" ", "-");
+    private static @Nullable String requestUri(WebRequest request) {
+        return request instanceof ServletWebRequest servletRequest
+                ? servletRequest.getRequest().getRequestURI()
+                : null;
     }
 
     private Map<String, String> toFieldError(FieldError error) {

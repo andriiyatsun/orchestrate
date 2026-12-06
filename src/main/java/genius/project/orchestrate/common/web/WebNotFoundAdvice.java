@@ -1,5 +1,6 @@
 package genius.project.orchestrate.common.web;
 
+import genius.project.orchestrate.common.exception.Problems;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -10,9 +11,6 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.net.URI;
-import java.time.Instant;
 
 /**
  * Неіснуючу сторінку браузер має побачити як HTML-шаблон {@code error/404}, а API лишається
@@ -35,13 +33,9 @@ public class WebNotFoundAdvice {
     }
 
     private static ResponseEntity<ProblemDetail> apiNotFound(NoResourceFoundException ex, HttpServletRequest request) {
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND,
-                "No endpoint or resource matches the request.");
-        body.setTitle("Resource not found");
-        body.setType(URI.create("https://orchestrate.example.com/problems/resource-not-found"));
-        body.setInstance(URI.create(request.getRequestURI()));
-        body.setProperty("timestamp", Instant.now());
-        body.setProperty("code", "RESOURCE_NOT_FOUND");
+        ProblemDetail body = Problems.create(HttpStatus.NOT_FOUND, "Resource not found",
+                "No endpoint or resource matches the request.", "RESOURCE_NOT_FOUND",
+                request.getRequestURI());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 }
