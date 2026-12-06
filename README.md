@@ -1020,6 +1020,24 @@ HTTP-запит
 
 Preflight-запит із недозволеного джерела отримує 403.
 
+### Обмеження частоти запитів
+
+`identity/internal/RateLimitFilter` стоїть перед ланцюгами Spring Security і рахує запити з однієї
+IP-адреси у фіксованому вікні (`orchestrate.rate-limit.window`, за замовчуванням 1 хвилина).
+За довіреним проксі адресу клієнта визначає Tomcat із `X-Forwarded-For`.
+
+| Точка входу | Властивість | Ліміт за вікно |
+|---|---|---|
+| `POST /api/v1/auth/login`, `POST /login` | `orchestrate.rate-limit.login` | 10 |
+| `POST /api/v1/users` | `orchestrate.rate-limit.registration` | 5 |
+| `POST /api/v1/households/join` | `orchestrate.rate-limit.join` | 10 |
+| `POST /api/v1/households/{id}/image-analyses` | `orchestrate.rate-limit.image-analysis` | 10 |
+| `/actuator/**` | `orchestrate.rate-limit.actuator` | 30 |
+
+Понад ліміт — 429 `RATE_LIMITED` у форматі `application/problem+json` із заголовком `Retry-After`.
+Лічильники зберігаються в пам'яті інстансу. У тестах фільтр вимкнено
+(`orchestrate.rate-limit.enabled=false`), його поведінку перевіряє `RateLimitFilterTest`.
+
 ### Перевірка: 401 → вхід → 200 → 403
 
 **curl.** Скрипт сам реєструє двох користувачів, створює дім, додає мешканця і проходить чотири кроки:
