@@ -1,8 +1,7 @@
-package genius.project.orchestrate.common.exception;
+package genius.project.orchestrate.chore;
 
-import org.springframework.modulith.NamedInterface;
+import genius.project.orchestrate.common.exception.ValidationException;
 
-@NamedInterface
 public class InvalidCycleNumberException extends ValidationException {
 
     private InvalidCycleNumberException(String errorCode, String message) {
