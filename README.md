@@ -1093,6 +1093,16 @@ npx newman run security.collection.json -e env.json
 | `identity/internal/JwtAuthenticationFilterTest` | claims з токена потрапляють у `TokenAuthentication.permissionsIn()`, автентифікація інших типів не перезаписується |
 | `identity/SecurityFlowIntegrationTest` | повний контекст із БД, Argon2id і JWT: 401 → вхід → 200 → 403, невірний пароль, підроблений токен, перевірка 403 на `invitation-code` для мешканця без `INVITE_MEMBERS`, порядок фільтрів |
 | `identity/JwtServiceTest` | claim `households` з `extraClaims` потрапляє в токен |
+| `identity/JwtValidatorServiceTest` | токен з іншим `iss` або без нього відхиляється |
+| `*/internal/**/*ServiceMethodSecurityTest` | `@RequireMember` і `@RequirePermission` на сервісах обов'язків, обмінів, аналізу фото й домів: 403 для чужого дому, виклик доходить до реалізації для учасника з потрібним правом |
+| `identity/internal/RefreshTokenServiceTest`, `integration/RefreshTokenIntegrationTest` | видача й ротація refresh-токена, повторне використання відкликаного токена відкликає всі токени користувача, вихід, видалений користувач не оновлює токен |
+| `identity/internal/RateLimitFilterTest` | 429 `RATE_LIMITED` із `Retry-After` після ліміту, окремий лічильник для кожної адреси, скидання після вікна, спільний ліміт для веб- і REST-входу |
+| `identity/internal/SecurityEventAuditListenerTest` | записи аудиту для успішного й невдалого входу (без пароля) та відмов у доступі; анонімні відмови не записуються |
+| `identity/internal/DevToolsSecurityConfigurationTest` | Swagger UI і специфікація відкриті лише в `dev` і лише на читання |
+| `common/web/TraceIdFilterTest` | `X-Trace-Id` клієнта приймається лише як `[A-Za-z0-9-]{1,64}`, інакше генерується новий |
+| `common/logging/SensitiveDataMaskingThrowableConverterTest` | email і JWT маскуються в повідомленнях винятків і їхніх причин |
+| `common/exception/ProblemsTest` | спільна фабрика ProblemDetail: тип, `code`, `timestamp`, порядок полів для фільтрів безпеки |
+| `user/internal/security/DevAdminRoleAssignmentTest` | роль `ADMIN` для dev-адміністратора виставляється через репозиторій модуля user |
 
 Для `@WebMvcTest` конфігурацію безпеки підключає `SecurityWebMvcTestConfiguration`, а анотація
 `@WithUserPrincipal` кладе в контекст справжній `UserPrincipal`. За допомогою параметра `households`
