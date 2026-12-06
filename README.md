@@ -763,8 +763,10 @@ Refresh-токени (`identity/internal/RefreshTokenService`) — випадк�
 Права конкретного дому перевіряються через `HouseholdClient.hasPermission(householdId, userId, permission)`.
 
 **Паролі й логи.** Відкритий пароль не зберігається і не логується: `UserCreateRequest.toString()` маскує
-його, `UserCredentials` і `UserPrincipal` не друкують хеш, `SensitiveDataMaskingConverter` маскує JWT у
-логах (`***JWT***`).
+його, `UserCredentials` і `UserPrincipal` не друкують хеш, `SensitiveDataMaskingConverter` маскує JWT
+(`***JWT***`) і email (`***EMAIL***`) у тексті повідомлення, а `SensitiveDataMaskingThrowableConverter`
+(`%maskedEx` у шаблоні `logback-spring.xml`) — у повідомленнях винятків і їхніх причин у стеку.
+Коди запрошення не потрапляють у текст винятків `INVITATION_CODE_NOT_FOUND` і `INVITATION_CODE_EXPIRED`.
 
 ### Тестові користувачі (профіль `dev`)
 

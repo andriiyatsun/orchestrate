@@ -23,10 +23,15 @@ public class SensitiveDataMaskingConverter extends ClassicConverter {
         if (message == null) {
             return "";
         }
+        return mask(message);
+    }
+
+    static String mask(String text) {
+        String masked = text;
         for (MaskingRule rule : RULES) {
-            message = rule.apply(message);
+            masked = rule.apply(masked);
         }
-        return message;
+        return masked;
     }
 
     private record MaskingRule(Pattern pattern, String replacement) {

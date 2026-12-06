@@ -3,11 +3,13 @@
 
     <conversionRule conversionWord="maskedMsg"
                     class="genius.project.orchestrate.common.logging.SensitiveDataMaskingConverter"/>
+    <conversionRule conversionWord="maskedEx"
+                    class="genius.project.orchestrate.common.logging.SensitiveDataMaskingThrowableConverter"/>
 
     <property name="LOG_PATH" value="logs"/>
     <property name="LOG_FILE" value="app"/>
     <property name="LOG_PATTERN"
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [traceId=%X{traceId}] %logger{36} - %maskedMsg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [traceId=%X{traceId}] %logger{36} - %maskedMsg%n%maskedEx"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">

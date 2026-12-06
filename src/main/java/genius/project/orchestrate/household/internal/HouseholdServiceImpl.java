@@ -292,9 +292,9 @@ class HouseholdServiceImpl implements HouseholdService {
 
         String normalizedCode = code.trim().toUpperCase(Locale.ROOT);
         InvitationCode invitation = invitationCodeRepository.findByCode(normalizedCode)
-                .orElseThrow(() -> new InvitationCodeNotFoundException(normalizedCode));
+                .orElseThrow(() -> new InvitationCodeNotFoundException());
         if (invitation.isExpiredAt(clock.instant())) {
-            throw new InvitationCodeExpiredException(normalizedCode);
+            throw new InvitationCodeExpiredException();
         }
 
         UUID householdId = getHouseholdOrThrow(invitation.householdId()).id();

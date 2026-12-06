@@ -99,7 +99,7 @@ class HouseholdInvitationControllerTest {
     @DisplayName("POST /join з простроченим кодом повертає 409 INVITATION_CODE_EXPIRED")
     void join_Expired_Returns409() throws Exception {
         when(householdService.joinByInvitationCode("OLD22222"))
-                .thenThrow(new InvitationCodeExpiredException("OLD22222"));
+                .thenThrow(new InvitationCodeExpiredException());
 
         mockMvc.perform(post("/api/v1/households/join")
                         .contentType(MediaType.APPLICATION_JSON)
