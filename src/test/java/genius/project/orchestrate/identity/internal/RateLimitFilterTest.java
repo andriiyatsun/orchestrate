@@ -83,6 +83,15 @@ class RateLimitFilterTest {
     }
 
     @Test
+    @DisplayName("веб-реєстрація і REST-реєстрація мають спільний лічильник")
+    void webAndRestRegistration_ShareCounter() throws Exception {
+        perform("POST", "/register", "10.0.0.1");
+        perform("POST", "/api/v1/users", "10.0.0.1");
+
+        assertThat(perform("POST", "/register", "10.0.0.1").getStatus()).isEqualTo(429);
+    }
+
+    @Test
     @DisplayName("реєстрація, приєднання, аналіз фото й Actuator обмежені своїми лімітами")
     void otherEntryPoints_AreLimited() throws Exception {
         assertBlockedAfter(2, "POST", "/api/v1/users");

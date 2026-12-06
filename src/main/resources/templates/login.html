@@ -12,6 +12,9 @@
     <div th:if="${param.logout}" class="alert alert-info" role="status">
         Ви вийшли із системи.
     </div>
+    <div th:if="${param.registered}" class="alert alert-success" role="status">
+        Акаунт створено. Увійдіть зі своєю електронною поштою та паролем.
+    </div>
 
     <form th:action="@{/login}" method="post" class="form">
         <div class="field">
@@ -26,6 +29,7 @@
 
         <div class="actions">
             <button type="submit" class="btn btn-primary">Увійти</button>
+            <a th:href="@{/register}" class="btn">Зареєструватися</a>
         </div>
     </form>
 </main>

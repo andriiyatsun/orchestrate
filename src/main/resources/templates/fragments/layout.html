@@ -19,6 +19,10 @@
             <button type="submit" class="btn">Вийти</button>
         </form>
     </nav>
+    <nav sec:authorize="isAnonymous()" class="site-nav">
+        <a th:href="@{/login}">Вхід</a>
+        <a th:href="@{/register}">Реєстрація</a>
+    </nav>
 </header>
 </body>
 </html>
