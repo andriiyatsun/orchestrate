@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Зміна обов’язку')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container narrow">
+    <h1>Зміна обов’язку</h1>
+    <form th:action="@{/households/{h}/chores/{c}/edit(h=${householdId},c=${choreId})}" th:object="${form}" method="post" class="form">
+
+        <div class="field">
+            <label for="name">Назва</label>
+            <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
+            <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
+        </div>
+
+        <div class="field">
+            <label for="description">Опис <span class="hint">(необов’язково)</span></label>
+            <textarea id="description" th:field="*{description}" th:errorclass="is-invalid" rows="3"></textarea>
+            <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Помилка опису</div>
+        </div>
+
+        <div class="field">
+            <label for="recurrenceDays">Інтервал повторення, днів</label>
+            <input type="text" id="recurrenceDays" th:field="*{recurrenceDays}" th:errorclass="is-invalid"
+                   inputmode="numeric" maxlength="3"/>
+            <p class="hint">Ціле число від 1 до 365.</p>
+            <div class="field-error" th:if="${#fields.hasErrors('recurrenceDays')}" th:errors="*{recurrenceDays}">Помилка інтервалу</div>
+        </div>
+
+        <div class="field field-checkbox">
+            <input type="checkbox" id="requiresConfirmation" th:field="*{requiresConfirmation}"/>
+            <label for="requiresConfirmation">Виконання потребує підтвердження іншим учасником</label>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+            <a th:href="@{/households/{h}/chores/{c}(h=${householdId},c=${choreId})}" class="btn">Скасувати</a>
+        </div>
+    </form>
+
+    <form th:action="@{/households/{h}/chores/{c}/delete(h=${householdId},c=${choreId})}" method="post" class="form danger-zone">
+        <h2>Видалити обов’язок</h2>
+        <p>Разом з обов’язком видаляються група виконання, ротація, запити на обмін та вся історія виконань.
+            Цю дію не можна скасувати.</p>
+        <button type="submit" class="btn btn-danger">Видалити обов’язок</button>
+    </form>
+</main>
+</body>
+</html>

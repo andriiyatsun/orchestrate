@@ -8,7 +8,11 @@
 
     <div class="board-header">
         <h1 th:text="${chore.name}">Винести сміття</h1>
-        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+        <div class="actions">
+            <a th:if="${canManageChores}" th:href="@{/households/{h}/chores/{c}/edit(h=${householdId},c=${chore.id})}"
+               class="btn">Змінити</a>
+            <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+        </div>
     </div>
 
     <section class="panel">
@@ -72,6 +76,55 @@
                 <button type="submit" class="btn">Додати до групи</button>
             </div>
         </form>
+    </section>
+
+    <section class="panel">
+        <h2>Ротація</h2>
+        <p th:if="${rotation == null or #lists.isEmpty(rotation.order)}" class="empty">Черга порожня.</p>
+        <ol th:if="${rotation != null and !#lists.isEmpty(rotation.order)}" class="rotation">
+            <li th:each="member : ${rotation.order}"
+                th:classappend="${rotation.currentResponsible != null and member.id == rotation.currentResponsible.id} ? 'current'">
+                <span th:text="${member.displayName}">Анна</span>
+                <span th:if="${rotation.currentResponsible != null and member.id == rotation.currentResponsible.id}"
+                      class="badge badge-ok">Зараз</span>
+            </li>
+        </ol>
+        <p th:if="${rotation != null}" class="hint">Поточний цикл: <span th:text="${rotation.cycleNumber}">3</span>.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Історія виконань</h2>
+        <p th:if="${#lists.isEmpty(completions)}" class="empty">Виконань ще не було.</p>
+        <table th:unless="${#lists.isEmpty(completions)}" class="table">
+            <thead>
+            <tr>
+                <th>Коли</th>
+                <th>Виконав</th>
+                <th>Статус</th>
+                <th>Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="completion : ${completions}"
+                th:with="own=${completion.completedBy != null and completion.completedBy.id == currentUserId},
+                         deletable=${completion.status.name() == 'PENDING' or completion.status.name() == 'REJECTED'}">
+                <td th:text="${#temporals.format(completion.completedAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 18:00</td>
+                <td th:text="${completion.completedBy != null ? completion.completedBy.displayName : '—'}">Анна</td>
+                <td th:switch="${completion.status.name()}">
+                    <span th:case="'PENDING'" class="badge badge-warning">Очікує підтвердження</span>
+                    <span th:case="'CONFIRMED'" class="badge badge-ok">Підтверджено</span>
+                    <span th:case="'REJECTED'" class="badge">Відхилено</span>
+                    <span th:case="*" class="badge badge-ok">Без підтвердження</span>
+                </td>
+                <td class="row-actions">
+                    <form th:if="${deletable and (own or canManageChores)}" method="post"
+                          th:action="@{/households/{h}/chores/{c}/completions/{id}/delete(h=${householdId},c=${chore.id},id=${completion.id})}">
+                        <button type="submit" class="btn">Видалити</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
     </section>
 </main>
 </body>

@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.RequirePermission;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import java.util.UUID;
 class ChoreWebController {
 
     static final String CREATE_FORM_VIEW = "chores/create-form";
+    static final String EDIT_FORM_VIEW = "chores/edit-form";
 
     private final ChoreLifecycleService choreLifecycleService;
 
@@ -57,6 +59,44 @@ class ChoreWebController {
 
         redirectAttributes.addFlashAttribute("successMessage",
                 "Обов’язок «" + form.name() + "» створено.");
+        return redirectToBoard(householdId);
+    }
+
+    @GetMapping("/{choreId}/edit")
+    @RequirePermission(MembershipPermission.MANAGE_CHORES)
+    public String showEditForm(@PathVariable UUID householdId, @PathVariable UUID choreId, Model model) {
+        ChoreResponse chore = choreLifecycleService.getChore(householdId, choreId);
+        model.addAttribute("householdId", householdId);
+        model.addAttribute("choreId", choreId);
+        model.addAttribute("form", new CreateChoreForm(chore.name(), chore.description(),
+                String.valueOf(chore.recurrenceDays()), chore.requiresConfirmation()));
+        return EDIT_FORM_VIEW;
+    }
+
+    @PostMapping("/{choreId}/edit")
+    String updateChore(@PathVariable UUID householdId,
+                       @PathVariable UUID choreId,
+                       @Valid @ModelAttribute("form") CreateChoreForm form,
+                       BindingResult bindingResult,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("householdId", householdId);
+            model.addAttribute("choreId", choreId);
+            return EDIT_FORM_VIEW;
+        }
+        choreLifecycleService.updateChore(householdId, choreId, form.name(), form.description(),
+                form.recurrenceDaysValue(), form.requiresConfirmation());
+        redirectAttributes.addFlashAttribute("successMessage", "Зміни збережено.");
+        return ChoreDetailWebController.detailRedirect(householdId, choreId);
+    }
+
+    @PostMapping("/{choreId}/delete")
+    String deleteChore(@PathVariable UUID householdId,
+                       @PathVariable UUID choreId,
+                       RedirectAttributes redirectAttributes) {
+        choreLifecycleService.deleteChore(householdId, choreId);
+        redirectAttributes.addFlashAttribute("successMessage", "Обов’язок видалено разом з історією виконань.");
         return redirectToBoard(householdId);
     }
 

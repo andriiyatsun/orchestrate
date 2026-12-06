@@ -1,8 +1,11 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.AssignmentResponse;
+import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -31,13 +35,19 @@ class ChoreDetailWebController {
 
     private final ChoreLifecycleService choreLifecycleService;
     private final ChoreParticipantService choreParticipantService;
+    private final ChoreCompletionService choreCompletionService;
+    private final RotationService rotationService;
     private final HouseholdService householdService;
 
     ChoreDetailWebController(ChoreLifecycleService choreLifecycleService,
                              ChoreParticipantService choreParticipantService,
+                             ChoreCompletionService choreCompletionService,
+                             RotationService rotationService,
                              HouseholdService householdService) {
         this.choreLifecycleService = choreLifecycleService;
         this.choreParticipantService = choreParticipantService;
+        this.choreCompletionService = choreCompletionService;
+        this.rotationService = rotationService;
         this.householdService = householdService;
     }
 
@@ -64,6 +74,10 @@ class ChoreDetailWebController {
         model.addAttribute("canAssign", canAssign);
         model.addAttribute("canManageChores", canManageChores);
         model.addAttribute("candidates", canAssign ? candidates(householdId, participantIds) : List.of());
+        model.addAttribute("rotation", rotationService.getScheduleInHousehold(householdId, choreId).orElse(null));
+        model.addAttribute("completions", choreCompletionService.listCompletions(householdId, choreId).stream()
+                .sorted(Comparator.comparing(CompletionResponse::completedAt).reversed())
+                .toList());
         return DETAIL_VIEW;
     }
 
@@ -95,6 +109,16 @@ class ChoreDetailWebController {
         redirectAttributes.addFlashAttribute("successMessage", principal.getId().equals(userId)
                 ? "Ви вийшли з групи виконання."
                 : "Учасника вилучено з групи виконання.");
+        return detailRedirect(householdId, choreId);
+    }
+
+    @PostMapping("/completions/{completionId}/delete")
+    String deleteCompletion(@PathVariable UUID householdId,
+                            @PathVariable UUID choreId,
+                            @PathVariable UUID completionId,
+                            RedirectAttributes redirectAttributes) {
+        choreCompletionService.deleteCompletion(householdId, choreId, completionId);
+        redirectAttributes.addFlashAttribute("successMessage", "Запис про виконання видалено.");
         return detailRedirect(householdId, choreId);
     }
 

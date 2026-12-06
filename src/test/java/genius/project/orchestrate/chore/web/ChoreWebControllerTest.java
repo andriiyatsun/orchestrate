@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.chore.ChoreLifecycleService;
+import genius.project.orchestrate.chore.dto.ChoreResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +12,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -20,8 +22,11 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -190,5 +195,65 @@ class ChoreWebControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("form",
                         new CreateChoreForm("Прибирання", "Підлога", "999", true)));
+    }
+
+    @Test
+    @DisplayName("GET .../{choreId}/edit заповнює форму поточними значеннями обов'язку")
+    void showEditForm_PrefillsCurrentValues() throws Exception {
+        UUID choreId = UUID.randomUUID();
+        when(choreLifecycleService.getChore(HOUSEHOLD_ID, choreId)).thenReturn(new ChoreResponse(
+                choreId, HOUSEHOLD_ID, "Посуд", "Ввечері", 2, true, false, Instant.now(), null, 0, false, false));
+
+        mockMvc.perform(get(BASE_URL + "/{c}/edit", HOUSEHOLD_ID, choreId))
+                .andExpect(status().isOk())
+                .andExpect(view().name("chores/edit-form"))
+                .andExpect(model().attribute("form", new CreateChoreForm("Посуд", "Ввечері", "2", true)))
+                .andExpect(content().string(containsString(
+                        "action=\"/households/" + HOUSEHOLD_ID + "/chores/" + choreId + "/edit\"")))
+                .andExpect(content().string(containsString("Видалити обов’язок")));
+    }
+
+    @Test
+    @DisplayName("POST .../{choreId}/edit зберігає зміни і повертає на сторінку обов'язку")
+    void updateChore_SavesAndRedirectsToDetail() throws Exception {
+        UUID choreId = UUID.randomUUID();
+
+        mockMvc.perform(post(BASE_URL + "/{c}/edit", HOUSEHOLD_ID, choreId)
+                        .param("name", " Посуд ")
+                        .param("description", "")
+                        .param("recurrenceDays", "4"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores/" + choreId))
+                .andExpect(flash().attribute("successMessage", "Зміни збережено."));
+
+        verify(choreLifecycleService).updateChore(HOUSEHOLD_ID, choreId, "Посуд", null, 4, false);
+    }
+
+    @Test
+    @DisplayName("POST .../{choreId}/edit з помилками повертає форму зміни, сервіс не викликається")
+    void updateChore_WithErrors_ReRendersEditForm() throws Exception {
+        UUID choreId = UUID.randomUUID();
+
+        mockMvc.perform(post(BASE_URL + "/{c}/edit", HOUSEHOLD_ID, choreId)
+                        .param("name", "")
+                        .param("recurrenceDays", "0"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("chores/edit-form"))
+                .andExpect(model().attribute("choreId", choreId))
+                .andExpect(model().attributeHasFieldErrors("form", "name", "recurrenceDays"));
+
+        verify(choreLifecycleService, never()).updateChore(any(), any(), anyString(), any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("POST .../{choreId}/delete видаляє обов'язок і повертає на дошку")
+    void deleteChore_DeletesAndRedirectsToBoard() throws Exception {
+        UUID choreId = UUID.randomUUID();
+
+        mockMvc.perform(post(BASE_URL + "/{c}/delete", HOUSEHOLD_ID, choreId))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
+
+        verify(choreLifecycleService).deleteChore(HOUSEHOLD_ID, choreId);
     }
 }

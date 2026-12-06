@@ -1,9 +1,14 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ConfirmationStatus;
+import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.AssignmentResponse;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
+import genius.project.orchestrate.chore.dto.CompletionResponse;
+import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.dto.ParticipantResponse;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
@@ -68,6 +73,12 @@ class ChoreDetailWebControllerTest {
 
     @MockitoBean
     private ChoreParticipantService choreParticipantService;
+
+    @MockitoBean
+    private ChoreCompletionService choreCompletionService;
+
+    @MockitoBean
+    private RotationService rotationService;
 
     @MockitoBean
     private HouseholdService householdService;
@@ -208,6 +219,76 @@ class ChoreDetailWebControllerTest {
         mockMvc.perform(post(DETAIL + "/participants/me", HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(status().isForbidden());
         verify(choreParticipantService, never()).joinChore(HOUSEHOLD_ID, CHORE_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Сторінка показує чергу ротації з поточним відповідальним і номер циклу")
+    void show_RendersRotation() throws Exception {
+        when(rotationService.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(
+                new RotationScheduleResponse(CHORE_ID,
+                        List.of(new UserSummary(OTHER_ID, "Богдан"), new UserSummary(NEWCOMER_ID, "Віра")),
+                        new UserSummary(OTHER_ID, "Богдан"), 4, Instant.now())));
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString("Ротація")))
+                .andExpect(content().string(containsString("Віра")))
+                .andExpect(content().string(containsString("class=\"current\"")))
+                .andExpect(content().string(containsString("Поточний цикл: <span>4</span>")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Історія показує статуси, а видалити можна лише власне непідтверджене виконання")
+    void show_RendersHistoryWithDeleteForOwnPending() throws Exception {
+        UUID own = UUID.fromString("99999999-9999-9999-9999-999999999991");
+        UUID foreign = UUID.fromString("99999999-9999-9999-9999-999999999992");
+        UUID confirmed = UUID.fromString("99999999-9999-9999-9999-999999999993");
+        when(choreCompletionService.listCompletions(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(
+                completion(own, USER_ID, ConfirmationStatus.PENDING, "2026-12-05T10:00:00Z"),
+                completion(foreign, OTHER_ID, ConfirmationStatus.REJECTED, "2026-12-04T10:00:00Z"),
+                completion(confirmed, USER_ID, ConfirmationStatus.CONFIRMED, "2026-12-03T10:00:00Z")));
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString("Очікує підтвердження")))
+                .andExpect(content().string(containsString("Відхилено")))
+                .andExpect(content().string(containsString("Підтверджено")))
+                .andExpect(content().string(containsString("/completions/" + own + "/delete")))
+                .andExpect(content().string(not(containsString("/completions/" + foreign + "/delete"))))
+                .andExpect(content().string(not(containsString("/completions/" + confirmed + "/delete"))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Менеджер обов'язків бачить посилання «Змінити» і може видалити чуже відхилене виконання")
+    void show_ManagerSeesEditAndForeignDelete() throws Exception {
+        UUID foreign = UUID.fromString("99999999-9999-9999-9999-999999999992");
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(true);
+        when(choreCompletionService.listCompletions(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(
+                completion(foreign, OTHER_ID, ConfirmationStatus.REJECTED, "2026-12-04T10:00:00Z")));
+
+        mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
+                .andExpect(content().string(containsString(
+                        "href=\"/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID + "/edit\"")))
+                .andExpect(content().string(containsString("/completions/" + foreign + "/delete")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Видалення виконання повертає на сторінку обов'язку")
+    void deleteCompletion_RedirectsBack() throws Exception {
+        UUID completionId = UUID.fromString("99999999-9999-9999-9999-999999999991");
+
+        mockMvc.perform(post(DETAIL + "/completions/{id}/delete", HOUSEHOLD_ID, CHORE_ID, completionId).with(csrf()))
+                .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID))
+                .andExpect(flash().attribute("successMessage", "Запис про виконання видалено."));
+        verify(choreCompletionService).deleteCompletion(HOUSEHOLD_ID, CHORE_ID, completionId);
+    }
+
+    private static CompletionResponse completion(UUID id, UUID by, ConfirmationStatus status, String at) {
+        return new CompletionResponse(id, CHORE_ID, new UserSummary(by, "Хтось"), Instant.parse(at), status,
+                null, null);
     }
 
     private static MembershipResponse member(UUID id, String name) {
