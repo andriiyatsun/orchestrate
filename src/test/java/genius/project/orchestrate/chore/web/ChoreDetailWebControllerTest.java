@@ -146,6 +146,8 @@ class ChoreDetailWebControllerTest {
 
         mockMvc.perform(get(DETAIL, HOUSEHOLD_ID, CHORE_ID))
                 .andExpect(content().string(containsString("Вийти з групи")))
+                .andExpect(content().string(containsString(
+                        "href=\"/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID + "/swaps\"")))
                 .andExpect(content().string(not(containsString("Приєднатися до групи"))));
     }
 

@@ -303,7 +303,8 @@ class ChoreBoardWebControllerTest {
     @DisplayName("Дошка веде на сторінку підтвердження виконань")
     void board_LinksToConfirmations() throws Exception {
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
-                .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/confirmations\"")));
+                .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/confirmations\"")))
+                .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/members\"")));
     }
 
     @Test

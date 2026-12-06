@@ -51,3 +51,6 @@ h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
 .danger-zone { border-color: var(--danger); }
 .rotation { margin: 0 0 .5rem; padding-left: 1.5rem; }
 .rotation li.current { font-weight: 600; }
+.permissions { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
+.permission { display: inline-flex; gap: .3rem; align-items: center; font-size: .9rem; }
+.permission-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
