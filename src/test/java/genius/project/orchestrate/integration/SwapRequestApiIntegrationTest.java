@@ -213,7 +213,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("PATCH REJECTED отримувачем: статус у таблиці; повторна відповідь → 422; ініціатор → 403")
+    @DisplayName("PATCH REJECTED отримувачем: статус у таблиці; повторна відповідь → 409; ініціатор → 403")
     void reject_ShouldUpdateStatus() throws Exception {
         String id = createPermanent();
 
@@ -233,7 +233,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
         call(patch(URL + "/{id}", household, chore, id), bobToken, """
                 {"status":"ACCEPTED"}
                 """)
-                .andExpect(status().is(422))
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_SWAP_REQUEST_STATUS"));
         assertThat(db.count("swap_requests", "status = 'REJECTED'")).isEqualTo(1);
     }

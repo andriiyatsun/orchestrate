@@ -66,7 +66,7 @@ public class WebErrorAdvice {
     ModelAndView handleInvalidState(InvalidStateTransitionException ex) {
         log.warn("Invalid state transition on a web page: {}", ex.getErrorCode());
         return messageView(WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.STATE_CHANGED),
-                HttpStatus.UNPROCESSABLE_CONTENT);
+                HttpStatus.CONFLICT);
     }
 
     /**

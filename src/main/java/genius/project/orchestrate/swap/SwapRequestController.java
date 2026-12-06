@@ -138,7 +138,7 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "403", description = "Користувач не є отримувачем (NOT_SWAP_REQUEST_RECEIVER)"),
             @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Учасники вже не в одній групі (NOT_IN_SAME_GROUP)"),
-            @ApiResponse(responseCode = "422", description = "Недозволений перехід статусу (INVALID_SWAP_REQUEST_STATUS)")
+            @ApiResponse(responseCode = "409", description = "Запит уже розглянуто: недозволений перехід статусу (INVALID_SWAP_REQUEST_STATUS)")
     })
     @PatchMapping("/{requestId}")
     public ResponseEntity<SwapRequestResponse> respondToSwapRequest(

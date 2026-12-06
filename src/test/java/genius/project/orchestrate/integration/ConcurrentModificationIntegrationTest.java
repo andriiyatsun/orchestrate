@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Перевіряє, що одночасні запити на ту саму зміну не застосовують її двічі.
  * <p>Потоки синхронізуються {@link CyclicBarrier} без «сонних» пауз: обидва запити стартують
  * одночасно, а результат визначає оптимістичне блокування. Другий запит відхиляється або
- * конфліктом версій (409), або вже зміненим статусом (422) — в обох випадках зміна відбулась один раз.
+ * конфліктом версій або вже зміненим статусом (обидва — 409) — в обох випадках зміна відбулась один раз.
  */
 @IntegrationTest
 class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
@@ -72,7 +72,7 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
 
         assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
         assertThat(statuses).filteredOn(status -> status != 200)
-                .allSatisfy(status -> assertThat(status).isIn(409, 422));
+                .allSatisfy(status -> assertThat(status).isEqualTo(409));
         // Обмін застосовано рівно один раз: порядок [Bob, Alice, Carol], індекс лишився 0, тож
         assertThat(db.count("rotation_order", "chore_id = ? and position = 0 and user_id = ?", chore, bob))
                 .isEqualTo(1);
@@ -98,7 +98,7 @@ class ConcurrentModificationIntegrationTest extends IntegrationTestBase {
 
         assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
         assertThat(statuses).filteredOn(status -> status != 200)
-                .allSatisfy(status -> assertThat(status).isIn(409, 422));
+                .allSatisfy(status -> assertThat(status).isEqualTo(409));
         // Ротація просунулась рівно на один цикл: [Alice, Bob, Carol] → відповідальний Bob, цикл 2.
         assertThat(db.count("rotation_schedules",
                 "chore_id = ? and current_index = 1 and current_cycle_number = 2", chore)).isEqualTo(1);

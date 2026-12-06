@@ -188,8 +188,8 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("повторне рішення над CONFIRMED → 422, рядок незмінний")
-    void confirm_Twice_ShouldReturn422AndKeepRow() throws Exception {
+    @DisplayName("повторне рішення над CONFIRMED → 409, рядок незмінний")
+    void confirm_Twice_ShouldReturn409AndKeepRow() throws Exception {
         bothJoin();
         String completion = aliceCompletes();
         String url = "/api/v1/households/{h}/chores/{c}/completions/{id}/confirmation";
@@ -200,7 +200,7 @@ class ChoreCompletionApiIntegrationTest extends IntegrationTestBase {
         call(post(url, household, chore, completion), bobToken, """
                 {"approved":false}
                 """)
-                .andExpect(status().isUnprocessableContent())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_CONFIRMATION_STATUS"));
 
         assertThat(db.count("chore_completions", "status = 'CONFIRMED'")).isEqualTo(1);

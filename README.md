@@ -46,7 +46,8 @@
    побічними ефектами: ротацією, публікацією події), сервіс викликає `canTransitionTo`.
 3. **Порушення = типізований виняток.** Недозволений перехід кидає `InvalidStateTransitionException`
    (для кожного автомата — свій спадкоємець), який `GlobalExceptionHandler` перетворює на
-   **HTTP 422 Unprocessable Content** із тілом `ProblemDetail` (RFC 9457).
+   **HTTP 409 Conflict** із тілом `ProblemDetail` (RFC 9457): будь-який конфлікт зі станом ресурсу
+   дає 409, а `422` для цього не використовується.
 4. **Початковий стан — не перехід.** Статус, з яким запис створюється, задається бізнес-логікою створення;
    `canTransitionTo` описує лише зміни вже існуючого запису.
 5. **Переходи «в себе» заборонені.** `PENDING → PENDING`, `CONFIRMED → CONFIRMED` тощо недозволені:
@@ -120,7 +121,7 @@ stateDiagram-v2
 | BR-C4 | Рішення **не може** ухвалювати сам виконавець (`SELF_CONFIRMATION_NOT_ALLOWED`). Належність підтверджувача до групи виконання цього обов'язку не вимагається. |
 | BR-C5 | Підтверджений запис (`CONFIRMED`) завершує цикл: відповідальним стає наступний учасник групи за ротацією. |
 | BR-C6 | Відхилений запис (`REJECTED`) цикл не завершує: відповідальним лишається той самий учасник. Він може відмітити виконання знову — це створює **новий** запис `ChoreCompletion` (`PENDING`), а відхилений лишається в історії. |
-| BR-C7 | Кінцевий статус не можна змінити повторним запитом: повторне підтвердження, повторне відхилення, а також «передумав» (`REJECTED → CONFIRMED` і навпаки) дають `422`. |
+| BR-C7 | Кінцевий статус не можна змінити повторним запитом: повторне підтвердження, повторне відхилення, а також «передумав» (`REJECTED → CONFIRMED` і навпаки) дають `409`. |
 | BR-C10 | Підтверджувати або відхиляти може лише учасник дому цього обов'язку (`CONFIRMER_NOT_HOUSEHOLD_MEMBER`, 409) з правом `CONFIRM_COMPLETIONS` (`CONFIRMER_LACKS_PERMISSION`, 409). Власник дому має всі права. Учасником групи виконання обов'язку бути не обов'язково. |
 | BR-C8 | На один цикл ротації — щонайбільше одне виконання, яке не відхилено. Запис зберігає `cycleNumber` циклу, у якому його створено; повторна відмітка в тому самому циклі дає 409 `COMPLETION_ALREADY_EXISTS_FOR_CYCLE`, а від одночасних повторів додатково захищає частковий унікальний індекс `uq_chore_completions_chore_cycle`. Після `REJECTED` відмітити можна знову. |
 | BR-C9 | Підтвердження просуває ротацію лише тоді, коли виконання належить поточному циклу **і** його виконавець досі є поточним відповідальним (обидва значення з одного читання розкладу). Інакше статус змінюється, але `advance` не викликається. Виконання без `cycleNumber` (створені до міграції `V8`) поводяться як раніше — ротація просувається. |
@@ -199,7 +200,7 @@ stateDiagram-v2
 | BR-S4 | Відповісти на запит може лише його **отримувач** (`NOT_SWAP_REQUEST_RECEIVER`, HTTP 403). Ця перевірка виконується **до** перевірки автомата. |
 | BR-S5 | Запит має належати саме тому обов'язку, що вказаний у шляху; інакше він «не знайдений» (`SWAP_REQUEST_NOT_FOUND`). |
 | BR-S6 | Відповісти можна лише на запит у стані `PENDING`; `ACCEPTED` і `REJECTED` незмінні. |
-| BR-S7 | Тільки перехід `PENDING → ACCEPTED` змінює чергу й публікує подію. Невдала спроба (`422`) подій не породжує. |
+| BR-S7 | Тільки перехід `PENDING → ACCEPTED` змінює чергу й публікує подію. Невдала спроба (`409`) подій не породжує. |
 | BR-S8 | Змінювати або видаляти запит може лише його ініціатор (`NOT_SWAP_REQUEST_INITIATOR`, 403). Перевірка виконується після пошуку запиту й до зміни стану. |
 | BR-S9 | Змінювати або видаляти можна лише запит у стані `PENDING` (`SWAP_REQUEST_NOT_EDITABLE`, 409); `ACCEPTED` і `REJECTED` незмінні. |
 | BR-S10 | При заміні умов `TEMPORARY` проходить ту саму перевірку `cycleNumber`, що й при створенні (`MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR`); для `PERMANENT` `cycleNumber` зберігається як `null`. |
@@ -490,8 +491,8 @@ npx newman run collection.json -e env.json   # термінал 2
 
 | Ситуація | Виняток | `code` | HTTP |
 |---|---|---|:-:|
-| Недозволений перехід `ConfirmationStatus` | `InvalidConfirmationStatusException` | `INVALID_CONFIRMATION_STATUS` | 422 |
-| Недозволений перехід `SwapRequestStatus` | `InvalidSwapRequestStatusException` | `INVALID_SWAP_REQUEST_STATUS` | 422 |
+| Недозволений перехід `ConfirmationStatus` | `InvalidConfirmationStatusException` | `INVALID_CONFIRMATION_STATUS` | 409 |
+| Недозволений перехід `SwapRequestStatus` | `InvalidSwapRequestStatusException` | `INVALID_SWAP_REQUEST_STATUS` | 409 |
 | Підтверджувач збігається з виконавцем | `SelfConfirmationNotAllowedException` | `SELF_CONFIRMATION_NOT_ALLOWED` | 409 |
 | Запис виконання не знайдено (або він належить іншому обов'язку) | `ResourceNotFoundException` | `COMPLETION_NOT_FOUND` | 404 |
 | У циклі вже є виконання, яке не відхилено | `CompletionAlreadyExistsForCycleException` | `COMPLETION_ALREADY_EXISTS_FOR_CYCLE` | 409 |
@@ -528,13 +529,13 @@ npx newman run collection.json -e env.json   # термінал 2
 Приклад відповіді на недозволений перехід:
 
 ```http
-HTTP/1.1 422
+HTTP/1.1 409
 Content-Type: application/problem+json
 
 {
   "type": "https://orchestrate.example.com/problems/invalid-state-transition",
   "title": "Invalid state transition",
-  "status": 422,
+  "status": 409,
   "detail": "Illegal state transition for swap request '3f2b…' from ACCEPTED to REJECTED",
   "instance": "/api/v1/households/3fa85f64-5717-4562-b3fc-2c963f66afa6/chores/11111111-1111-1111-1111-111111111111/swap-requests/3f2b…",
   "timestamp": "…",
@@ -550,7 +551,7 @@ Content-Type: application/problem+json
 
 1. Обов'язок існує (`404`).
 2. Запис виконання існує й належить цьому обов'язку (`404`).
-3. **Перехід дозволений — `canTransitionTo` (`422`).**
+3. **Перехід дозволений — `canTransitionTo` (`409`).**
 4. Підтверджувач ≠ виконавець (`409`).
 5. Збереження нового статусу.
 6. Якщо `approved` — ротація на наступного учасника.
@@ -560,7 +561,7 @@ Content-Type: application/problem+json
 1. Запит існує (`404`).
 2. Запит належить цьому обов'язку (`404`).
 3. Поточний користувач — отримувач (`403`).
-4. **Перехід дозволений — `canTransitionTo` (`422`).**
+4. **Перехід дозволений — `canTransitionTo` (`409`).**
 5. Збереження нового статусу.
 6. Якщо `ACCEPTED` — публікація `TurnSwapRequestedEvent`; синхронний слухач модуля `chore` змінює
    порядок ротації в тій самій транзакції, тож збій `swap` відкочує і зміну статусу.
@@ -580,7 +581,7 @@ Content-Type: application/problem+json
 | Guard для `SwapRequestStatus` | `swap/internal/SwapRequestServiceImpl.java` → `respondToSwapRequest` |
 | Виняток `InvalidSwapRequestStatusException` | `swap/exception/InvalidSwapRequestStatusException.java` |
 | Спільна база `InvalidStateTransitionException` | `common/exception/InvalidStateTransitionException.java` |
-| Відображення в HTTP 422 | `common/exception/GlobalExceptionHandler.java` → `handleInvalidStateTransition` |
+| Відображення в HTTP 409 | `common/exception/GlobalExceptionHandler.java` → `handleInvalidStateTransition` |
 | `SwapStrategy` + реалізації | `chore/internal/service/strategy/` |
 | Збір стратегій без `@Qualifier` | `RotationServiceImpl` конструктор (`List<SwapStrategy>`) |
 | `RotationSchedule.swapParticipants` | `chore/internal/domain/RotationSchedule.java` |
@@ -636,11 +637,11 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | `swap/SwapRequestStatusTest` | Те саме для 9 пар `SwapRequestStatus × SwapRequestStatus` |
 | `chore/internal/service/ChoreCompletionServiceImplTest` → `DecideConfirmation` | Guard у сервісі: `CONFIRMED`, `REJECTED`, `NOT_REQUIRED` не можна розглянути повторно; після відмови нічого не зберігається і ротація не рухається |
 | `swap/internal/SwapRequestServiceImplTest` → `RespondToSwapRequest` | Guard у сервісі: з кінцевих станів і з `PENDING` у `PENDING` — виняток; подія не публікується |
-| `chore/ChoreCompletionControllerTest`, `swap/SwapRequestControllerTest` | Недозволений перехід повертає `422` і `code` у `ProblemDetail` |
+| `chore/ChoreCompletionControllerTest`, `swap/SwapRequestControllerTest` | Недозволений перехід повертає `409` і `code` у `ProblemDetail` |
 | `chore/internal/service/strategy/PermanentSwapStrategyTest` | PERMANENT: swap двох, index слідує за відповідальним, same-user / not-in-group |
 | `chore/internal/service/strategy/TemporarySwapStrategyTest` | TEMPORARY: ScheduleForCycle, MISSING_CYCLE_NUMBER, CYCLE_IN_PAST, same-user, not-in-group |
 | `chore/internal/service/RotationServiceImplTest` | Делегування стратегіям, apply ScheduledSwap при `advance` |
-| `swap/SwapRequestControllerTest` | CRUD-ендпоінти, `summary`, фільтр за статусом, 400/403/404/409/422 |
+| `swap/SwapRequestControllerTest` | CRUD-ендпоінти, `summary`, фільтр за статусом, 400/403/404/409 |
 | `user/internal/persistence/UserPersistenceTest` | Мапінг `users`, оновлення, сортування, унікальність email у БД і в сервісі |
 | `user/internal/security/PasswordEncoderConfigTest` | Argon2id: формат PHC, перевірка пароля, унікальна сіль |
 | `user/internal/security/JpaUserDetailsServiceTest` | Завантаження за email, нормалізація, `UsernameNotFoundException`, вимкнені акаунти |

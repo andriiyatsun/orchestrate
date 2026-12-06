@@ -264,7 +264,7 @@ class SwapRequestControllerTest {
     }
 
     @Test
-    void should_return422_when_requestAlreadyResolved() throws Exception {
+    void should_return409_when_requestAlreadyResolved() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new InvalidSwapRequestStatusException(
                         REQUEST_ID, SwapRequestStatus.ACCEPTED, SwapRequestStatus.REJECTED));
@@ -274,8 +274,8 @@ class SwapRequestControllerTest {
                         .content("""
                                 {"status":"REJECTED"}
                                 """))
-                .andExpect(status().is(422))
-                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.code").value("INVALID_SWAP_REQUEST_STATUS"))
                 .andExpect(jsonPath("$.detail").value(
                         "Illegal state transition for swap request '%s' from ACCEPTED to REJECTED"
@@ -283,7 +283,7 @@ class SwapRequestControllerTest {
     }
 
     @Test
-    void should_return422_when_statusSetBackToPending() throws Exception {
+    void should_return409_when_statusSetBackToPending() throws Exception {
         when(swapRequestService.respondToSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), eq(REQUEST_ID), any()))
                 .thenThrow(new InvalidSwapRequestStatusException(
                         REQUEST_ID, SwapRequestStatus.PENDING, SwapRequestStatus.PENDING));
@@ -293,8 +293,8 @@ class SwapRequestControllerTest {
                         .content("""
                                 {"status":"PENDING"}
                                 """))
-                .andExpect(status().is(422))
-                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.code").value("INVALID_SWAP_REQUEST_STATUS"));
     }
 

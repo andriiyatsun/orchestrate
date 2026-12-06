@@ -706,15 +706,15 @@
           }
         },
         {
-          "name": "4.5 Негатив: повторне рішення → 422",
+          "name": "4.5 Негатив: повторне рішення → 409",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Статус відповіді 422 Unprocessable Content\", function () {",
-                  "    pm.response.to.have.status(422);",
+                  "pm.test(\"Статус відповіді 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
                   "});",
                   "pm.test(\"Помилка у форматі ProblemDetail з кодом INVALID_CONFIRMATION_STATUS\", function () {",
                   "    pm.expect(pm.response.json().code).to.eql(\"INVALID_CONFIRMATION_STATUS\");",

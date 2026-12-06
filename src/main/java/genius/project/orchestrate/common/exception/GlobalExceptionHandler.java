@@ -67,9 +67,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidStateTransitionException.class)
     public ResponseEntity<ProblemDetail> handleInvalidStateTransition(InvalidStateTransitionException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail body = Problems.create(HttpStatus.UNPROCESSABLE_CONTENT, "Invalid state transition",
+        ProblemDetail body = Problems.create(HttpStatus.CONFLICT, "Invalid state transition",
                 ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(body);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

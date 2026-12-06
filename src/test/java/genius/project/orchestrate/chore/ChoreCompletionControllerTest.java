@@ -117,7 +117,7 @@ class ChoreCompletionControllerTest {
     }
 
     @Test
-    @DisplayName("POST .../confirmation for an already-resolved completion returns 422")
+    @DisplayName("POST .../confirmation for an already-resolved completion returns 409")
     void decideConfirmation_WhenTransitionIllegal_ReturnsUnprocessableContent() throws Exception {
         ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(false);
 
@@ -129,8 +129,8 @@ class ChoreCompletionControllerTest {
                         HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
-                .andExpect(status().is(422))
-                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.code").value("INVALID_CONFIRMATION_STATUS"));
     }
 

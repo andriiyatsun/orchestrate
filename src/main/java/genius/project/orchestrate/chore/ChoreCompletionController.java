@@ -97,7 +97,7 @@ public class ChoreCompletionController {
             @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Виконавець не може підтверджувати власне виконання "
                     + "(SELF_CONFIRMATION_NOT_ALLOWED)"),
-            @ApiResponse(responseCode = "422", description = "Недозволений перехід статусу (INVALID_CONFIRMATION_STATUS)")
+            @ApiResponse(responseCode = "409", description = "Виконання вже розглянуто: недозволений перехід статусу (INVALID_CONFIRMATION_STATUS)")
     })
     @PostMapping("/{completionId}/confirmation")
     public CompletionResponse decideConfirmation(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
