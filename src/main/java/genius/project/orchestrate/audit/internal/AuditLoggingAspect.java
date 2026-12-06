@@ -1,9 +1,9 @@
 package genius.project.orchestrate.audit.internal;
 
+import genius.project.orchestrate.audit.AuditActorProvider;
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.audit.AuditLogService;
 import genius.project.orchestrate.audit.AuditRecord;
-import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -25,18 +25,18 @@ public class AuditLoggingAspect {
     private static final Logger log = LoggerFactory.getLogger(AuditLoggingAspect.class);
 
     private final AuditLogService auditLogService;
-    private final CurrentUserProvider currentUserProvider;
+    private final AuditActorProvider actorProvider;
 
-    AuditLoggingAspect(AuditLogService auditLogService, CurrentUserProvider currentUserProvider) {
+    AuditLoggingAspect(AuditLogService auditLogService, AuditActorProvider actorProvider) {
         this.auditLogService = auditLogService;
-        this.currentUserProvider = currentUserProvider;
+        this.actorProvider = actorProvider;
     }
 
     @Around("@annotation(auditAction)")
     public Object audit(ProceedingJoinPoint joinPoint, AuditAction auditAction) throws Throwable {
         Instant occurredAt = Instant.now();
         long startNanos = System.nanoTime();
-        UUID userId = resolveUserId();
+        UUID userId = actorProvider.currentActorId().orElse(null);
         if (log.isDebugEnabled()) {
             log.debug("Audited operation started: action={}, method={}, userId={}",
                     auditAction.action(), joinPoint.getSignature().toShortString(), userId);
@@ -82,14 +82,6 @@ public class AuditLoggingAspect {
                     record.action(), record.methodName(), record.success(), record.durationMs());
         } catch (RuntimeException ex) {
             log.error("Could not store audit record for action={}", auditAction.action(), ex);
-        }
-    }
-
-    private UUID resolveUserId() {
-        try {
-            return currentUserProvider.getUserId();
-        } catch (IllegalStateException ex) {
-            return null;
         }
     }
 

@@ -1179,7 +1179,7 @@ docker compose exec app tail -n 50 logs/app.log
 
 | Поле | Значення |
 |---|---|
-| `user_id` | поточний користувач із `CurrentUserProvider`; `NULL`, якщо автентифікації немає (без FK: запис переживає видалення користувача) |
+| `user_id` | поточний користувач із `AuditActorProvider` (реалізує `identity`); `NULL`, якщо автентифікації немає (без FK: запис переживає видалення користувача) |
 | `action`, `method_name` | назва операції з анотації та `Клас.метод` |
 | `arguments`, `result` | `toString()` аргументів і результату, до 4000 символів |
 | `success`, `error_type`, `error_message` | факт винятку, його клас і текст (до 2000 символів) |
@@ -1193,7 +1193,8 @@ docker compose exec app tail -n 50 logs/app.log
   Так позначено операції з кодом запрошення (`JOIN_HOUSEHOLD`, `CREATE_INVITATION_CODE`).
 - Аспект зовнішній щодо Method Security (`@Order(HIGHEST_PRECEDENCE + 100)`), тому відмови `@PreAuthorize` теж потрапляють у журнал.
 - Анотацію ставлять на методи реалізацій сервісів (Spring AOP перехоплює лише виклики через проксі, не `this`).
-  Модуль `user` не анотований, бо `audit` залежить від `identity`, а той — від `user` (цикл заборонив би Modulith).
+  Модуль `audit` не залежить від `identity`: користувача дає порт `AuditActorProvider`, тож анотацію
+  можна ставити в будь-якому модулі, зокрема в `user`.
 
 **Тести:** `AuditLoggingAspectTest` (аспект на `AspectJProxyFactory`), `AuditLogIntegrationTest`
 (PostgreSQL у Testcontainers: успіх, бізнес-помилка, відсутність секретів у журналі).

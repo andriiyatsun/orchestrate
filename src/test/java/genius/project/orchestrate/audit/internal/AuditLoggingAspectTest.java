@@ -1,15 +1,16 @@
 package genius.project.orchestrate.audit.internal;
 
+import genius.project.orchestrate.audit.AuditActorProvider;
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.audit.AuditLogService;
 import genius.project.orchestrate.audit.AuditRecord;
-import genius.project.orchestrate.identity.CurrentUserProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,14 +26,14 @@ class AuditLoggingAspectTest {
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000f1");
 
     private final AuditLogService auditLogService = mock(AuditLogService.class);
-    private final CurrentUserProvider currentUserProvider = mock(CurrentUserProvider.class);
+    private final AuditActorProvider actorProvider = mock(AuditActorProvider.class);
     private Target target;
 
     @BeforeEach
     void setUp() {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(actorProvider.currentActorId()).thenReturn(Optional.of(USER_ID));
         AspectJProxyFactory factory = new AspectJProxyFactory(new Target());
-        factory.addAspect(new AuditLoggingAspect(auditLogService, currentUserProvider));
+        factory.addAspect(new AuditLoggingAspect(auditLogService, actorProvider));
         target = factory.getProxy();
     }
 
@@ -71,7 +72,7 @@ class AuditLoggingAspectTest {
     @Test
     @DisplayName("без автентифікованого користувача запис робиться з user_id = null")
     void anonymous_RecordsNullUser() {
-        when(currentUserProvider.getUserId()).thenThrow(new IllegalStateException("No authenticated user"));
+        when(actorProvider.currentActorId()).thenReturn(Optional.empty());
         target.work("a", 1);
         assertThat(captured().userId()).isNull();
     }
