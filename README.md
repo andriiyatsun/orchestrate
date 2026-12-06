@@ -507,7 +507,7 @@ npx newman run collection.json -e env.json   # термінал 2
 | Запит на обмін не знайдено | `ResourceNotFoundException` | `SWAP_REQUEST_NOT_FOUND` | 404 |
 | Дубль запиту `PENDING` | `DuplicateSwapRequestException` | `SWAP_REQUEST_ALREADY_EXISTS` | 409 |
 | Ініціатор = отримувач | `InvalidSwapRequestRecipientException` | `INVALID_SWAP_REQUEST_RECIPIENT` | 400 |
-| Хтось із сторін не є учасником обов'язку | `NotChoreParticipantException` | `NOT_CHORE_PARTICIPANT` | 400 |
+| Хтось із сторін не є учасником обов'язку | `NotChoreParticipantException` | `NOT_CHORE_PARTICIPANT` | 409 |
 | Той самий користувач в обміні | `SameUserSwapException` | `SAME_USER_SWAP` | 400 |
 | Користувач не в ротації | `UserNotInRotationException` | `USER_NOT_IN_ROTATION` | 400 |
 | Немає / минулий / занадто далекий `cycleNumber` | `InvalidCycleNumberException` | `MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR` | 400 |

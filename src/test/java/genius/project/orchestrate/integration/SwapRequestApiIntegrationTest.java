@@ -124,8 +124,8 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("некоректні запити → 400, таблиця swap_requests порожня")
-    void create_InvalidInput_ShouldReturn400AndInsertNothing() throws Exception {
+    @DisplayName("некоректні запити → 400 або 409, таблиця swap_requests порожня")
+    void create_InvalidInput_ShouldBeRejectedAndInsertNothing() throws Exception {
         call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(alice))
@@ -135,7 +135,7 @@ class SwapRequestApiIntegrationTest extends IntegrationTestBase {
         call(post(URL, household, chore), aliceToken, """
                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                 """.formatted(carol))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOT_CHORE_PARTICIPANT"));
 
         call(post(URL, household, chore), aliceToken, """

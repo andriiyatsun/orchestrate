@@ -103,7 +103,7 @@ class SwapRequestControllerTest {
     }
 
     @Test
-    void should_return400_when_initiatorIsNotChoreParticipant() throws Exception {
+    void should_return409_when_initiatorIsNotChoreParticipant() throws Exception {
         when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new NotChoreParticipantException(INITIATOR_ID, CHORE_ID));
 
@@ -112,13 +112,13 @@ class SwapRequestControllerTest {
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                                 """.formatted(RECEIVER_ID)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.code").value("NOT_CHORE_PARTICIPANT"));
     }
 
     @Test
-    void should_return400_when_receiverIsNotChoreParticipant() throws Exception {
+    void should_return409_when_receiverIsNotChoreParticipant() throws Exception {
         when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any()))
                 .thenThrow(new NotChoreParticipantException(RECEIVER_ID, CHORE_ID));
 
@@ -127,8 +127,8 @@ class SwapRequestControllerTest {
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                                 """.formatted(RECEIVER_ID)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.code").value("NOT_CHORE_PARTICIPANT"));
     }
 

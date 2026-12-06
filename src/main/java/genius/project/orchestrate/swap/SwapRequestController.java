@@ -89,9 +89,10 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "201", description = "Запит створено",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = SwapRequestResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Некоректні дані: обмін із самим собою, не учасник групи "
-                    + "або хибний номер циклу (INVALID_SWAP_REQUEST_RECIPIENT / NOT_CHORE_PARTICIPANT / ...)"),
-            @ApiResponse(responseCode = "409", description = "Такий запит уже очікує відповіді (SWAP_REQUEST_ALREADY_EXISTS)")
+            @ApiResponse(responseCode = "400", description = "Некоректні дані: обмін із самим собою "
+                    + "або хибний номер циклу (INVALID_SWAP_REQUEST_RECIPIENT / ...)"),
+            @ApiResponse(responseCode = "409", description = "Сторона обміну не в групі виконання обов'язку "
+                    + "(NOT_CHORE_PARTICIPANT) або такий запит уже очікує відповіді (SWAP_REQUEST_ALREADY_EXISTS)")
     })
     @PostMapping
     public ResponseEntity<SwapRequestResponse> createSwapRequest(
