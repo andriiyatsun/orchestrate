@@ -65,7 +65,8 @@ class ChoreControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
+                .andExpect(header().string("Location",
+                        "http://localhost/api/v1/households/" + HOUSEHOLD_ID + "/chores/" + CHORE_ID))
                 .andExpect(jsonPath("$.id").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.householdId").value(HOUSEHOLD_ID.toString()))
                 .andExpect(jsonPath("$.name").value("Прибирання"))

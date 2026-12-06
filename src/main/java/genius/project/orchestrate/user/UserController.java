@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -49,10 +50,11 @@ public class UserController {
             @ApiResponse(responseCode = "409", description = "Користувач із такою електронною поштою вже існує")
     })
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request,
-                                                   UriComponentsBuilder uriBuilder) {
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {
         UserResponse user = userService.createUser(request.displayName(), request.email(), request.password());
-        URI location = uriBuilder.path("/api/v1/users/{id}").buildAndExpand(user.id()).toUri();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
+                .path("/{id}")
+                .buildAndExpand(user.id()).toUri();
         return ResponseEntity.created(location).body(user);
     }
 

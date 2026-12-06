@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -50,8 +51,7 @@ public class ChoreController {
     @PostMapping
     public ResponseEntity<ChoreResponse> createChore(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                      @PathVariable UUID householdId,
-                                                     @Valid @RequestBody ChoreCreateRequest request,
-                                                     UriComponentsBuilder uriBuilder) {
+                                                     @Valid @RequestBody ChoreCreateRequest request) {
         ChoreResponse chore = choreLifecycleService.createChore(
                 householdId,
                 request.name(),
@@ -59,8 +59,9 @@ public class ChoreController {
                 request.recurrenceDays(),
                 request.requiresConfirmation());
 
-        URI location = uriBuilder.path("/api/v1/households/{householdId}/chores/{id}")
-                .buildAndExpand(householdId, chore.id()).toUri();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
+                .path("/{id}")
+                .buildAndExpand(chore.id()).toUri();
         return ResponseEntity.created(location).body(chore);
     }
 

@@ -59,12 +59,14 @@ class SwapRequestControllerTest {
         when(swapRequestService.createSwapRequest(eq(HOUSEHOLD_ID), eq(CHORE_ID), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/swap-requests", HOUSEHOLD_ID, CHORE_ID)
+                        .queryParam("source", "board")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"receiverUserId":"%s","swapType":"PERMANENT"}
                                 """.formatted(RECEIVER_ID)))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
+                .andExpect(header().string("Location", "http://localhost/api/v1/households/" + HOUSEHOLD_ID
+                        + "/chores/" + CHORE_ID + "/swap-requests/" + REQUEST_ID))
                 .andExpect(jsonPath("$.id").value(REQUEST_ID.toString()))
                 .andExpect(jsonPath("$.choreId").value(CHORE_ID.toString()))
                 .andExpect(jsonPath("$.initiator.id").value(INITIATOR_ID.toString()))

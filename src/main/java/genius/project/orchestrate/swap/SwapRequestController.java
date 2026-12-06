@@ -102,7 +102,7 @@ public class SwapRequestController {
             @PathVariable UUID choreId,
             @Valid @RequestBody SwapRequestRequest request) {
         SwapRequestResponse created = swapRequestService.createSwapRequest(householdId, choreId, request);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}")
                 .buildAndExpand(created.id())
                 .toUri();
