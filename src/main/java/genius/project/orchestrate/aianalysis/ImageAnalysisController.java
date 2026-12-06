@@ -47,8 +47,9 @@ public class ImageAnalysisController {
             @ApiResponse(responseCode = "400", description = "Порожній файл або непідтримуваний формат "
                     + "(UNSUPPORTED_IMAGE_TYPE, EMPTY_FILE)",
                     content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "401", description = "Користувач не автентифікований"),
             @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
+                    content = @Content(mediaType = "application/problem+json")),
+            @ApiResponse(responseCode = "413", description = "Файл більший за дозволений розмір (PAYLOAD_TOO_LARGE)",
                     content = @Content(mediaType = "application/problem+json"))
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

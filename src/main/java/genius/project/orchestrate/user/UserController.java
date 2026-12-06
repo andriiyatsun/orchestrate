@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +50,7 @@ public class UserController {
             @ApiResponse(responseCode = "400", description = "Помилка валідації полів запиту"),
             @ApiResponse(responseCode = "409", description = "Користувач із такою електронною поштою вже існує")
     })
+    @SecurityRequirements
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {
         UserResponse user = userService.createUser(request.displayName(), request.email(), request.password());

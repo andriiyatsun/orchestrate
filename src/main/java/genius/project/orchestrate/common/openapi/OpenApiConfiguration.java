@@ -2,7 +2,9 @@ package genius.project.orchestrate.common.openapi;
 
 import genius.project.orchestrate.common.exception.Problems;
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
@@ -12,12 +14,17 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.method.HandlerMethod;
 
 import java.util.List;
 
@@ -27,6 +34,10 @@ public class OpenApiConfiguration {
     static final String BEARER_SCHEME = "bearerAuth";
     static final String PROBLEM_DETAIL_SCHEMA = "ProblemDetail";
     static final String PROBLEM_JSON = "application/problem+json";
+    static final String UNAUTHORIZED_DESCRIPTION =
+            "Токен відсутній, недійсний або прострочений (AUTHENTICATION_REQUIRED / INVALID_TOKEN)";
+    static final String BAD_PARAMETER_DESCRIPTION =
+            "Некоректний параметр шляху чи запиту (INVALID_PARAMETER_VALUE / MISSING_PARAMETER)";
 
     @Bean
     public OpenAPI orchestrateOpenApi() {
@@ -63,25 +74,45 @@ public class OpenApiConfiguration {
     @Bean
     public OperationCustomizer problemDetailForErrorResponses() {
         return (operation, handlerMethod) -> {
-            if (operation.getResponses() != null) {
-                operation.getResponses().forEach((code, response) -> {
-                    boolean isError = code.startsWith("4") || code.startsWith("5");
-                    if (isError) {
-                        Content content = response.getContent();
-                        if (content == null) {
-                            content = new Content();
-                            response.setContent(content);
-                        }
-                        if (!content.containsKey(PROBLEM_JSON)) {
-                            content.addMediaType(PROBLEM_JSON,
-                                    new MediaType().schema(new Schema<>().$ref(
-                                            "#/components/schemas/" + PROBLEM_DETAIL_SCHEMA)));
-                        }
-                    }
-                });
+            ApiResponses responses = operation.getResponses();
+            if (responses == null) {
+                responses = new ApiResponses();
+                operation.setResponses(responses);
             }
+            if (requiresToken(handlerMethod) && !responses.containsKey("401")) {
+                responses.addApiResponse("401", new ApiResponse().description(UNAUTHORIZED_DESCRIPTION));
+            }
+            if (hasPathOrQueryParameters(operation) && !responses.containsKey("400")) {
+                responses.addApiResponse("400", new ApiResponse().description(BAD_PARAMETER_DESCRIPTION));
+            }
+            responses.forEach((code, response) -> {
+                boolean isError = code.startsWith("4") || code.startsWith("5");
+                if (isError) {
+                    Content content = response.getContent();
+                    if (content == null) {
+                        content = new Content();
+                        response.setContent(content);
+                    }
+                    if (!content.containsKey(PROBLEM_JSON)) {
+                        content.addMediaType(PROBLEM_JSON,
+                                new MediaType().schema(new Schema<>().$ref(
+                                        "#/components/schemas/" + PROBLEM_DETAIL_SCHEMA)));
+                    }
+                }
+            });
             return operation;
         };
+    }
+
+    static boolean requiresToken(HandlerMethod handlerMethod) {
+        return !handlerMethod.hasMethodAnnotation(SecurityRequirements.class)
+                && !AnnotatedElementUtils.hasAnnotation(handlerMethod.getBeanType(), SecurityRequirements.class);
+    }
+
+    private static boolean hasPathOrQueryParameters(Operation operation) {
+        List<Parameter> parameters = operation.getParameters();
+        return parameters != null && parameters.stream()
+                .anyMatch(parameter -> "path".equals(parameter.getIn()) || "query".equals(parameter.getIn()));
     }
 
     private Schema<?> problemDetailSchema() {
