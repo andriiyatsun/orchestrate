@@ -116,7 +116,8 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані або номер циклу"),
             @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)"),
             @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запит уже не можна змінити (SWAP_REQUEST_NOT_EDITABLE)")
+            @ApiResponse(responseCode = "409", description = "Запит уже не можна змінити (SWAP_REQUEST_NOT_EDITABLE)"
+                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @PutMapping("/{requestId}")
     public SwapRequestResponse updateSwapRequest(
@@ -137,8 +138,8 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
             @ApiResponse(responseCode = "403", description = "Користувач не є отримувачем (NOT_SWAP_REQUEST_RECEIVER)"),
             @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Учасники вже не в одній групі (NOT_IN_SAME_GROUP)"),
-            @ApiResponse(responseCode = "409", description = "Запит уже розглянуто: недозволений перехід статусу (INVALID_SWAP_REQUEST_STATUS)")
+            @ApiResponse(responseCode = "409", description = "Учасники вже не в одній групі (NOT_IN_SAME_GROUP), "
+                    + "запит уже розглянуто (INVALID_SWAP_REQUEST_STATUS) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @PatchMapping("/{requestId}")
     public SwapRequestResponse respondToSwapRequest(
@@ -158,7 +159,8 @@ public class SwapRequestController {
             @ApiResponse(responseCode = "204", description = "Запит видалено"),
             @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)"),
             @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запит уже не можна видалити (SWAP_REQUEST_NOT_EDITABLE)")
+            @ApiResponse(responseCode = "409", description = "Запит уже не можна видалити (SWAP_REQUEST_NOT_EDITABLE)"
+                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @DeleteMapping("/{requestId}")
     public ResponseEntity<Void> deleteSwapRequest(

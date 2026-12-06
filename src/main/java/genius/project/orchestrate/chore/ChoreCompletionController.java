@@ -44,7 +44,7 @@ public class ChoreCompletionController {
                             schema = @Schema(implementation = CompletionResponse.class))),
             @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Користувач не є поточним відповідальним або група порожня "
-                    + "(NOT_CURRENT_RESPONSIBLE / NO_ACTIVE_ASSIGNMENT)")
+                    + "(NOT_CURRENT_RESPONSIBLE / NO_ACTIVE_ASSIGNMENT) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @PostMapping
     public ResponseEntity<CompletionResponse> markCompleted(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
@@ -96,8 +96,8 @@ public class ChoreCompletionController {
             @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
             @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)"),
             @ApiResponse(responseCode = "409", description = "Виконавець не може підтверджувати власне виконання "
-                    + "(SELF_CONFIRMATION_NOT_ALLOWED)"),
-            @ApiResponse(responseCode = "409", description = "Виконання вже розглянуто: недозволений перехід статусу (INVALID_CONFIRMATION_STATUS)")
+                    + "(SELF_CONFIRMATION_NOT_ALLOWED), виконання вже розглянуто (INVALID_CONFIRMATION_STATUS)"
+                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @PostMapping("/{completionId}/confirmation")
     public CompletionResponse decideConfirmation(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
@@ -118,7 +118,8 @@ public class ChoreCompletionController {
             @ApiResponse(responseCode = "403", description = "Не виконавець і без MANAGE_CHORES "
                     + "(COMPLETION_DELETE_FORBIDDEN) або не учасник (ACCESS_DENIED)"),
             @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запис уже не можна видалити (COMPLETION_NOT_DELETABLE)")
+            @ApiResponse(responseCode = "409", description = "Запис уже не можна видалити (COMPLETION_NOT_DELETABLE)"
+                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     })
     @DeleteMapping("/{completionId}")
     public ResponseEntity<Void> delete(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")

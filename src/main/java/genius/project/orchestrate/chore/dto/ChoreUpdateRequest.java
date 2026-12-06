@@ -19,7 +19,8 @@ public record ChoreUpdateRequest(
         @Size(max = 1000, message = "description must be at most 1000 characters")
         String description,
 
-        @Schema(description = "Інтервал повторення в днях", example = "1", minimum = "1", maximum = "365")
+        @Schema(description = "Інтервал повторення в днях", example = "1", minimum = "1", maximum = "365",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         @ValidRecurrenceDays
         Integer recurrenceDays,
 

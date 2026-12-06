@@ -12,7 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Authentication", description = "Issues JWT access tokens")
+@Tag(name = "Користувачі", description = "Облікові записи користувачів системи")
 @RestController
 public class CurrentUserController {
 

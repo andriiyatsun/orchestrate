@@ -638,7 +638,7 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | `chore/internal/service/ChoreCompletionServiceImplTest` → `DecideConfirmation` | Guard у сервісі: `CONFIRMED`, `REJECTED`, `NOT_REQUIRED` не можна розглянути повторно; після відмови нічого не зберігається і ротація не рухається |
 | `swap/internal/SwapRequestServiceImplTest` → `RespondToSwapRequest` | Guard у сервісі: з кінцевих станів і з `PENDING` у `PENDING` — виняток; подія не публікується |
 | `chore/ChoreCompletionControllerTest`, `swap/SwapRequestControllerTest` | Недозволений перехід повертає `409` і `code` у `ProblemDetail` |
-| `chore/internal/service/strategy/PermanentSwapStrategyTest` | PERMANENT: swap двох, index слідує за відповідальним, same-user / not-in-group |
+| `chore/internal/service/strategy/PermanentSwapStrategyTest` | PERMANENT: swap двох, індекс не змінюється, тож відповідальність одразу переходить до іншого з пари; same-user / not-in-group |
 | `chore/internal/service/strategy/TemporarySwapStrategyTest` | TEMPORARY: ScheduleForCycle, MISSING_CYCLE_NUMBER, CYCLE_IN_PAST, same-user, not-in-group |
 | `chore/internal/service/RotationServiceImplTest` | Делегування стратегіям, apply ScheduledSwap при `advance` |
 | `swap/SwapRequestControllerTest` | CRUD-ендпоінти, `summary`, фільтр за статусом, 400/403/404/409 |
@@ -776,7 +776,7 @@ Refresh-токени (`identity/internal/RefreshTokenService`) — випадк�
 (можна змінити властивістю `orchestrate.dev-seed.password`). Сидер ідемпотентний; у логу видно приклад
 збереженого хеша.
 
-| Користувач | Email | `X-User-Id` (legacy) | Призначення |
+| Користувач | Email | Ідентифікатор | Призначення |
 |---|---|---|---|
 | Dev Owner | `dev.owner@orchestrate.test` | `00000000-0000-0000-0000-0000000000d1` | створює дім і стає власником |
 | Dev Admin | `dev.admin@orchestrate.test` | `00000000-0000-0000-0000-0000000000d2` | приєднується за кодом, отримує частину прав |
