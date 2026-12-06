@@ -69,7 +69,16 @@ class AdminAccountInitializerTest {
     void shortPassword_fails() {
         assertThatThrownBy(() -> initializer(EMAIL, "short-pass1").initialize())
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("at least 12");
+                .hasMessageContaining("between 12 and 128");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("пароль довший за 128 символів: застосунок не стартує")
+    void tooLongPassword_fails() {
+        assertThatThrownBy(() -> initializer(EMAIL, "a".repeat(129)).initialize())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("between 12 and 128");
         verifyNoInteractions(repository);
     }
 

@@ -76,7 +76,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName":"Анна","email":"anna@example.com","password":"short"}
+                                {"displayName":"Анна","email":"anna@example.com","password":"eleven-char"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))

@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.dto;
 
+import genius.project.orchestrate.user.PasswordPolicy;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -13,10 +14,11 @@ public record PasswordChangeRequest(
         @NotBlank(message = "oldPassword must not be blank")
         String oldPassword,
 
-        @Schema(description = "Новий пароль (8–128 символів)", example = "new-correct-horse-battery",
-                minLength = 8, maxLength = 128, accessMode = Schema.AccessMode.WRITE_ONLY)
+        @Schema(description = "Новий пароль (12–128 символів)", example = "new-correct-horse-battery",
+                minLength = PasswordPolicy.MIN_LENGTH, maxLength = PasswordPolicy.MAX_LENGTH, accessMode = Schema.AccessMode.WRITE_ONLY)
         @NotBlank(message = "newPassword must not be blank")
-        @Size(min = 8, max = 128, message = "newPassword must be between 8 and 128 characters")
+        @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH,
+                message = "newPassword must be between 12 and 128 characters")
         String newPassword
 ) {
 

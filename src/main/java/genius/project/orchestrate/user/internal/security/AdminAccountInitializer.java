@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.internal.security;
 
+import genius.project.orchestrate.user.PasswordPolicy;
 import genius.project.orchestrate.user.UserRole;
 import genius.project.orchestrate.user.internal.persistence.SpringDataUserRepository;
 import genius.project.orchestrate.user.internal.persistence.UserEntity;
@@ -18,7 +19,6 @@ import java.util.UUID;
 @Component
 class AdminAccountInitializer implements ApplicationRunner {
 
-    static final int MIN_PASSWORD_LENGTH = 12;
     static final String DISPLAY_NAME = "Administrator";
 
     private static final Logger log = LoggerFactory.getLogger(AdminAccountInitializer.class);
@@ -52,9 +52,10 @@ class AdminAccountInitializer implements ApplicationRunner {
             throw new IllegalStateException(
                     "orchestrate.admin.email and orchestrate.admin.password must be set together");
         }
-        if (password.length() < MIN_PASSWORD_LENGTH) {
+        if (password.length() < PasswordPolicy.MIN_LENGTH || password.length() > PasswordPolicy.MAX_LENGTH) {
             throw new IllegalStateException(
-                    "orchestrate.admin.password must be at least " + MIN_PASSWORD_LENGTH + " characters long");
+                    "orchestrate.admin.password must be between " + PasswordPolicy.MIN_LENGTH + " and "
+                            + PasswordPolicy.MAX_LENGTH + " characters long");
         }
 
         repository.findByEmail(email).ifPresentOrElse(this::promote, this::create);
