@@ -7,6 +7,7 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
+import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -73,10 +74,13 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
     @Override
     @RequireMember
-    public ImageAnalysisResponse analyzeRoomPhoto(UUID householdId, String fileName, String contentType, byte[] content) {
+    public ImageAnalysisResponse analyzeRoomPhoto(UUID householdId, String fileName, byte[] content) {
         if (content == null || content.length == 0) {
-            throw new IllegalArgumentException("image content must not be empty");
+            throw new ValidationException("EMPTY_FILE", "The uploaded file is empty");
         }
+        String contentType = ImageTypes.detect(content)
+                .orElseThrow(() -> new ValidationException("UNSUPPORTED_IMAGE_TYPE",
+                        "Only JPEG, PNG and WebP images are supported"));
         MimeType mimeType = MimeTypeUtils.parseMimeType(contentType);
 
         long startedAt = System.nanoTime();

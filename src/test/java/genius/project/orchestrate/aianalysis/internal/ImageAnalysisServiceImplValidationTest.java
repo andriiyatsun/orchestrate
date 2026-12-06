@@ -1,0 +1,49 @@
+package genius.project.orchestrate.aianalysis.internal;
+
+import genius.project.orchestrate.common.exception.ValidationException;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Clock;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+class ImageAnalysisServiceImplValidationTest {
+
+    private ChatClient chatClient;
+    private SpringDataImageAnalysisRepository repository;
+    private ImageAnalysisServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        chatClient = mock(ChatClient.class);
+        repository = mock(SpringDataImageAnalysisRepository.class);
+        service = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
+                JsonMapper.builder().build(), Clock.systemUTC(), "gemini-2.5-flash");
+    }
+
+    @Test
+    @DisplayName("порожній файл відхиляється з EMPTY_FILE до виклику моделі")
+    void emptyFile() {
+        assertThatThrownBy(() -> service.analyzeRoomPhoto(UUID.randomUUID(), "room.png", new byte[0]))
+                .isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo("EMPTY_FILE");
+        verifyNoInteractions(chatClient, repository);
+    }
+
+    @Test
+    @DisplayName("файл не JPEG/PNG/WebP відхиляється з UNSUPPORTED_IMAGE_TYPE до виклику моделі")
+    void unsupportedType() {
+        assertThatThrownBy(() -> service.analyzeRoomPhoto(UUID.randomUUID(), "room.gif", "GIF89a".getBytes()))
+                .isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo("UNSUPPORTED_IMAGE_TYPE");
+        verifyNoInteractions(chatClient, repository);
+    }
+}

@@ -59,7 +59,7 @@ class ImageAnalysisServiceMethodSecurityTest {
         SecurityContexts.signInAsMember(USER_ID, HOUSEHOLD_ID);
 
         assertThatThrownBy(() -> imageAnalysisService.analyzeRoomPhoto(
-                OTHER_HOUSEHOLD_ID, "room.png", "image/png", new byte[]{1}))
+                OTHER_HOUSEHOLD_ID, "room.png", new byte[]{1}))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> imageAnalysisService.findHistory(OTHER_HOUSEHOLD_ID, null, null, Pageable.unpaged()))
                 .isInstanceOf(AccessDeniedException.class);
