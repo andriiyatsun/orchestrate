@@ -30,13 +30,13 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -84,8 +84,6 @@ class ChoreBoardWebControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(chore(HOUSEHOLD_ID)));
-        when(choreParticipantService.listParticipants(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of());
-        when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.empty());
     }
 
     @Test
@@ -145,6 +143,37 @@ class ChoreBoardWebControllerTest {
 
         mockMvc.perform(post("/households/{h}/chores/{c}/completions", HOUSEHOLD_ID, CHORE_ID).with(csrf()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Дошка бере відповідального й стан зі списку обов'язків без окремих запитів")
+    void board_UsesStateFromChoreList() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
+                CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
+                new UserSummary(USER_ID, "Анна Петренко"), 2, true, false)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Анна Петренко")))
+                .andExpect(content().string(containsString("Ви відповідальні")))
+                .andExpect(content().string(containsString("Позначити виконаним")))
+                .andExpect(content().string(not(containsString("Приєднатися"))));
+        verifyNoInteractions(choreParticipantService);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Виконання, що очікує підтвердження, ховає кнопку повторної відмітки")
+    void board_PendingCompletion_HidesMarkButton() throws Exception {
+        when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
+                CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
+                new UserSummary(USER_ID, "Анна Петренко"), 1, true, true)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Очікує підтвердження")))
+                .andExpect(content().string(not(containsString("Позначити виконаним"))));
     }
 
     private static ChoreResponse chore(UUID householdId) {

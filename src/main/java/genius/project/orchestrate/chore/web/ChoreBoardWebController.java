@@ -3,7 +3,6 @@ package genius.project.orchestrate.chore.web;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
-import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.user.UserPrincipal;
@@ -49,10 +48,9 @@ class ChoreBoardWebController {
                      Model model) {
         UUID userId = principal.getId();
         model.addAttribute("householdId", householdId);
+        model.addAttribute("currentUserId", userId);
         model.addAttribute("canManageChores", canManageChores(householdId, userId));
-        model.addAttribute("chores", choreLifecycleService.listChores(householdId).stream()
-                .map(chore -> toBoardRow(householdId, chore, userId))
-                .toList());
+        model.addAttribute("chores", choreLifecycleService.listChores(householdId));
         return BOARD_VIEW;
     }
 
@@ -72,15 +70,6 @@ class ChoreBoardWebController {
         choreCompletionService.markCompleted(householdId, choreId);
         redirectAttributes.addFlashAttribute("successMessage", "Виконання відмічено.");
         return boardRedirect(householdId);
-    }
-
-    private ChoreBoardRow toBoardRow(UUID householdId, ChoreResponse chore, UUID userId) {
-        boolean joined = choreParticipantService.listParticipants(householdId, chore.id()).stream()
-                .anyMatch(participant -> participant.user().id().equals(userId));
-        boolean responsible = choreParticipantService.getCurrentAssignment(householdId, chore.id())
-                .map(assignment -> assignment.currentResponsible() != null && userId.equals(assignment.currentResponsible().id()))
-                .orElse(false);
-        return new ChoreBoardRow(chore.id(), chore.name(), chore.needsAttention(), joined, responsible);
     }
 
     private boolean canManageChores(UUID householdId, UUID userId) {

@@ -19,24 +19,34 @@
             <thead>
             <tr>
                 <th>Назва</th>
+                <th>Відповідальний</th>
+                <th>Учасники</th>
                 <th>Статус</th>
                 <th>Дії</th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="chore : ${chores}" th:classappend="${chore.needsAttention} ? 'needs-attention'">
+            <tr th:each="chore : ${chores}" th:classappend="${chore.needsAttention} ? 'needs-attention'"
+                th:with="responsible=${chore.currentResponsible != null and chore.currentResponsible.id == currentUserId}">
                 <td th:text="${chore.name}">Винести сміття</td>
+                <td>
+                    <span th:if="${chore.currentResponsible == null}" class="hint">—</span>
+                    <span th:if="${chore.currentResponsible != null}"
+                          th:text="${chore.currentResponsible.displayName}">Анна</span>
+                </td>
+                <td th:text="${chore.participantCount}">2</td>
                 <td>
                     <span th:if="${chore.needsAttention}" class="badge badge-warning">Потребує уваги</span>
                     <span th:unless="${chore.needsAttention}" class="badge badge-ok">Є виконавці</span>
-                    <span th:if="${chore.responsible}" class="badge">Ви відповідальні</span>
+                    <span th:if="${responsible}" class="badge">Ви відповідальні</span>
+                    <span th:if="${chore.hasPendingCompletion}" class="badge badge-warning">Очікує підтвердження</span>
                 </td>
                 <td class="row-actions">
                     <form th:unless="${chore.joined}" method="post"
                           th:action="@{/households/{h}/chores/{c}/join(h=${householdId},c=${chore.id})}">
                         <button type="submit" class="btn">Приєднатися</button>
                     </form>
-                    <form th:if="${chore.responsible}" method="post"
+                    <form th:if="${responsible and !chore.hasPendingCompletion}" method="post"
                           th:action="@{/households/{h}/chores/{c}/completions(h=${householdId},c=${chore.id})}">
                         <button type="submit" class="btn btn-primary">Позначити виконаним</button>
                     </form>
