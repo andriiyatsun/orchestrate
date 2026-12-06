@@ -424,6 +424,8 @@ REST API описано за стандартом OpenAPI 3 за підходо�
 | Swagger UI | `/swagger-ui/index.html` (також `/swagger-ui.html`) |
 | Специфікація OpenAPI (JSON) | `/v3/api-docs` |
 
+Без входу сторінки доступні в профілі `dev`; в інших профілях потрібен вхід у веб-інтерфейс.
+
 Що задокументовано:
 
 - **Контролери** — `@Tag` (група), `@Operation` (опис дії), `@ApiResponses` (усі можливі статус-коди разом зі
@@ -929,8 +931,10 @@ HTTP-запит
 | `httpBasic`, `formLogin`, `logout` | вимкнено | вхід лише через `POST /api/v1/auth/login` |
 | Method Security | `@EnableMethodSecurity` | `@PreAuthorize` на методах контролерів і сервісів |
 
-Публічні маршрути (`permitAll`): `/api/v1/auth/**`, `POST /api/v1/users` (реєстрація), `/swagger-ui.html`,
-`/swagger-ui/**`, `/v3/api-docs/**`, `/error`. Усі інші запити потребують автентифікації.
+Публічні маршрути (`permitAll`): `/api/v1/auth/**`, `POST /api/v1/users` (реєстрація), `/login`, `/error`.
+Усі інші запити потребують автентифікації. Swagger UI і `/v3/api-docs` відкриті без входу лише в профілі
+`dev` — їх обслуговує окремий ланцюг `DevToolsSecurityConfiguration` (`@Order(0)`, лише `GET`); в інших
+профілях ці шляхи вимагають входу у веб-інтерфейс, а в `prod` springdoc вимкнений.
 
 ### Права в JWT (claims `households`)
 

@@ -22,6 +22,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  * Конфігурація Spring Security: два незалежні ланцюги фільтрів.
  * <p>Перший ({@code /api/**}) — stateless REST API з Bearer-токеном JWT; другий — вебінтерфейс
  * з формою входу та сесією. Публічні маршрути API перелічені в {@link #PUBLIC_API_ENDPOINTS}.
+ * Swagger UI в профілі {@code dev} обслуговує {@link DevToolsSecurityConfiguration}.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -29,10 +30,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 class SecurityConfiguration {
 
     static final String[] PUBLIC_API_ENDPOINTS = {
-            "/api/v1/auth/**",
-            "/swagger-ui.html",
-            "/swagger-ui/**",
-            "/v3/api-docs/**"
+            "/api/v1/auth/**"
     };
 
     static final String REGISTRATION_ENDPOINT = "/api/v1/users";
