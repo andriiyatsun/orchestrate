@@ -1196,6 +1196,18 @@ docker compose exec app tail -n 50 logs/app.log
   Модуль `audit` не залежить від `identity`: користувача дає порт `AuditActorProvider`, тож анотацію
   можна ставити в будь-якому модулі, зокрема в `user`.
 
+**Події безпеки.** `identity/internal/SecurityEventAuditListener` записує в той самий журнал:
+
+| `action` | Коли | Що зберігається |
+|---|---|---|
+| `LOGIN_SUCCEEDED` | успішний вхід через API або веб-форму | `user_id` |
+| `LOGIN_FAILED` | невдалий вхід | `arguments = username=<логін>`, клас винятку; пароль не зберігається |
+| `ACCESS_DENIED` | відмова автентифікованому користувачу (`@PreAuthorize` або правило URL) | `user_id`, метод сервісу або `METHOD URI` |
+| `REGISTER_USER` | реєстрація (`@AuditAction(logParameters = false)` на `UserServiceImpl.createUser`) | результат без пароля |
+
+Події публікує `ProviderManager` (`DefaultAuthenticationEventPublisher`) і `SpringAuthorizationEventPublisher`
+з `AuthenticationManagerConfig`. Відмови анонімним запитам (401) не записуються.
+
 **Тести:** `AuditLoggingAspectTest` (аспект на `AspectJProxyFactory`), `AuditLogIntegrationTest`
 (PostgreSQL у Testcontainers: успіх, бізнес-помилка, відсутність секретів у журналі).
 

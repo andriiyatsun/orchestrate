@@ -1,5 +1,6 @@
 package genius.project.orchestrate.user.internal;
 
+import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.user.UserDeletionRequested;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
@@ -64,6 +65,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    @AuditAction(action = "REGISTER_USER", logParameters = false)
     public UserResponse createUser(String displayName, String email, String rawPassword) {
         String normalizedEmail = normalizeEmail(email);
         if (repository.findByEmail(normalizedEmail).isPresent()) {

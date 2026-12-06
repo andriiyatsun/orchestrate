@@ -34,6 +34,32 @@ class AuditLogIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("вхід: успішний і невдалий фіксуються, пароль у журнал не потрапляє")
+    void login_IsAudited() throws Exception {
+        call(post("/api/v1/auth/login"), null, """
+                {"username":"owner@example.com","password":"wrong-password-123"}
+                """).andExpect(status().isUnauthorized());
+
+        assertThat(db.count("audit_log", "action = 'LOGIN_SUCCEEDED' and user_id = ?", owner)).isEqualTo(1);
+        assertThat(db.count("audit_log",
+                "action = 'LOGIN_FAILED' and success = false and arguments = 'username=owner@example.com'"))
+                .isEqualTo(1);
+        assertThat(db.count("audit_log", "arguments like '%wrong-password-123%'")).isZero();
+    }
+
+    @Test
+    @DisplayName("реєстрація фіксується без аргументів, пароль не зберігається")
+    void registration_IsAuditedWithoutArguments() throws Exception {
+        call(post("/api/v1/users"), null, """
+                {"displayName":"Нова","email":"new@example.com","password":"brand-new-password"}
+                """).andExpect(status().isCreated());
+
+        assertThat(db.count("audit_log", "action = 'REGISTER_USER' and success = true and arguments is null"))
+                .isEqualTo(1);
+        assertThat(db.count("audit_log", "coalesce(result, '') like '%brand-new-password%'")).isZero();
+    }
+
+    @Test
     @DisplayName("успішна операція: у audit_log рядок із користувачем, аргументами, результатом і часом")
     void successfulOperation_IsAudited() throws Exception {
         call(post("/api/v1/households"), ownerToken, """
