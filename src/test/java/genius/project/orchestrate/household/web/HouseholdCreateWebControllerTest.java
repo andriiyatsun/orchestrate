@@ -115,6 +115,32 @@ class HouseholdCreateWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Пробіли по краях назви обрізаються так само, як у формі обов'язку")
+    void create_TrimsName() throws Exception {
+        when(householdService.createHousehold("Квартира"))
+                .thenReturn(new HouseholdCreatedResponse(HOUSEHOLD_ID, "Квартира", new UserSummary(OWNER_ID, null), Instant.now(),
+                        "KOD12345", Instant.now().plusSeconds(604800)));
+
+        mockMvc.perform(post("/households").with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("name", "   Квартира  "))
+                .andExpect(status().is3xxRedirection());
+        verify(householdService).createHousehold(eq("Квартира"));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Назва лише з пробілів дає помилку поля, а не створення")
+    void create_WhitespaceName_ReRendersForm() throws Exception {
+        mockMvc.perform(post("/households").with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("name", "    "))
+                .andExpect(status().isOk());
+        verify(householdService, never()).createHousehold(any());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("POST без токена CSRF відхиляється з 403")
     void create_WithoutCsrf_Returns403() throws Exception {
         mockMvc.perform(post("/households")
