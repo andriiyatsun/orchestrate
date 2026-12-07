@@ -1,10 +1,10 @@
 package genius.project.orchestrate.user.internal.security;
 
-import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
+import genius.project.orchestrate.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Перевіряє завантаження користувача за email і звірку пароля з Argon2id-хешем у БД.
  */
-@SpringBootTest
 @Transactional
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class UserAuthenticationIntegrationTest {
 
     @Autowired

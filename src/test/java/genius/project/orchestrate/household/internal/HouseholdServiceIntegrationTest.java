@@ -11,9 +11,9 @@ import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
 import genius.project.orchestrate.household.internal.domain.UserHousehold;
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
+import genius.project.orchestrate.support.IntegrationTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,9 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Бізнес-сценарії {@code HouseholdService} на реальних JPA-репозиторіях і схемі PostgreSQL.
  */
-@SpringBootTest
 @Transactional
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class HouseholdServiceIntegrationTest {
 
     @Autowired

@@ -1,6 +1,6 @@
 // Збірка застосунку Orchestrate: Java 25, Spring Boot 4.1.1, Spring Modulith, JPA, Flyway.
 // Єдина СУБД у всіх середовищах — PostgreSQL 17 (локально docker-compose.dev.yml, у тестах Testcontainers).
-// Задачі: test (без браузерних *E2EIT), e2eTest (Playwright + Testcontainers), check (обидві).
+// Задачі: test (усі тести), unitTest, integrationTest, e2eTest (категорії за тегами), check (запускає test).
 plugins {
     java
     id("org.springframework.boot") version "4.1.1"
@@ -81,9 +81,8 @@ dependencyManagement {
     }
 }
 
-// Кожен Spring-контекст у тестах закривається разом із планувальником. Graceful shutdown із
-// application.properties (await-termination=true, 30s) змушував КОЖЕН контекст чекати 30 секунд на
-// завершення задач, чого в тестах не потрібно: без цього повний прогін швидший на десятки хвилин.
+// У тестах планувальник не чекає завершення задач: graceful shutdown із application.properties
+// додає до 30 секунд на кожен Spring-контекст. Продакшн-конфігурація не змінюється.
 springBoot {
     buildInfo()
 }
@@ -92,28 +91,48 @@ tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
     systemProperty("spring.task.execution.shutdown.await-termination", "false")
+    // Каталог артефактів Playwright (використовують лише e2e-тести).
+    systemProperty("e2e.artifacts.dir", layout.buildDirectory.dir("e2e-artifacts").get().asFile.path)
 }
 
 dependencies {
     testImplementation("com.microsoft.playwright:playwright:1.64.0")
 }
 
-val e2eTest = tasks.register<Test>("e2eTest") {
-    description = "Наскрізні браузерні тести (*E2EIT) з Testcontainers і Playwright."
+// Категорії тестів за тегами анотацій @IntegrationTest (integration) і @E2ETest (e2e).
+// Усі три задачі використовують ті самі класи й classpath, що й test.
+val testClasses = sourceSets["test"].output.classesDirs
+val testClasspath = sourceSets["test"].runtimeClasspath
+
+val unitTest = tasks.register<Test>("unitTest") {
+    description = "Юніт-тести без тегів integration і e2e (без Docker)."
     group = "verification"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    include("**/*E2EIT*")
-    systemProperty("e2e.artifacts.dir", layout.buildDirectory.dir("e2e-artifacts").get().asFile.path)
+    testClassesDirs = testClasses
+    classpath = testClasspath
+    useJUnitPlatform {
+        excludeTags("integration", "e2e")
+    }
+}
+
+val integrationTest = tasks.register<Test>("integrationTest") {
+    description = "Інтеграційні тести з тегом integration (Spring-контекст і Testcontainers)."
+    group = "verification"
+    testClassesDirs = testClasses
+    classpath = testClasspath
+    useJUnitPlatform {
+        includeTags("integration")
+    }
+}
+
+val e2eTest = tasks.register<Test>("e2eTest") {
+    description = "Наскрізні браузерні тести з тегом e2e (Playwright і Testcontainers)."
+    group = "verification"
+    testClassesDirs = testClasses
+    classpath = testClasspath
+    useJUnitPlatform {
+        includeTags("e2e")
+    }
     shouldRunAfter(tasks.named("test"))
-}
-
-tasks.named<Test>("test") {
-    exclude("**/*E2EIT*")
-}
-
-tasks.named("check") {
-    dependsOn(e2eTest)
 }
 
 tasks.register<JavaExec>("installPlaywright") {

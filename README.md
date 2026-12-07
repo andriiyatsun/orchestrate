@@ -663,6 +663,17 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 
 Шляхи наведено відносно `src/test/java/genius/project/orchestrate/`.
 
+Тести поділені на три категорії за тим, що вони реально використовують; категорія позначається тегом
+на анотації (`support/IntegrationTest` — `integration`, `support/E2ETest` — `e2e`), а не на кожному класі.
+
+| Категорія | Що використовує | Задача Gradle |
+|---|---|---|
+| Юніт | Лише JUnit і Mockito, без Spring-контексту, Docker не потрібен. Зрізи `@WebMvcTest` також належать сюди | `./gradlew unitTest` |
+| Інтеграційна | Повний Spring-контекст і справжній PostgreSQL у Testcontainers | `./gradlew integrationTest` |
+| Наскрізна | Справжній браузер (Playwright) проти запущеного застосунку і PostgreSQL | `./gradlew e2eTest` |
+`./gradlew test` запускає всі три категорії разом, кожен тест рівно один раз; `check` залежить лише від
+`test`, тому категорії не дублюють прогін.
+
 Юніт-тести (без Spring-контексту) Docker не потребують. Тести з контекстом і базою — інтеграційні:
 вони піднімають PostgreSQL 17 у Testcontainers через `TestcontainersConfiguration`, тому для них
 потрібен запущений Docker. Спільного статичного контейнера немає: кожна конфігурація контексту

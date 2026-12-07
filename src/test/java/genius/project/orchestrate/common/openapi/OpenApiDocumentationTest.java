@@ -1,6 +1,5 @@
 package genius.project.orchestrate.common.openapi;
 
-import genius.project.orchestrate.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,12 +20,12 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import genius.project.orchestrate.support.IntegrationTest;
 
 /**
  * Інтеграційний тест генерації OpenAPI-документації springdoc на реальному контексті.
  */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class OpenApiDocumentationTest {
 
     @Autowired

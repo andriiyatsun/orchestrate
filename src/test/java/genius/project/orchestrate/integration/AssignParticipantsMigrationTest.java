@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.sql.Connection;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * членство з {@code MANAGE_CHORES} отримує нове право {@code ASSIGN_PARTICIPANTS}, членство без нього —
  * ні, а CHECK приймає нове значення і далі відхиляє невідоме.
  */
+@Tag("integration")
 class AssignParticipantsMigrationTest {
 
     private static final PostgreSQLContainer POSTGRES =

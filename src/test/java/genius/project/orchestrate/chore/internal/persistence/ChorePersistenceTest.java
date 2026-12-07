@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -39,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 class ChorePersistenceTest {
 
     private static final UUID USER_1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");

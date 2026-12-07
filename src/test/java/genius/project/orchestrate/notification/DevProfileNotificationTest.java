@@ -1,10 +1,10 @@
 package genius.project.orchestrate.notification;
 
-import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.starter.notification.LoggingNotificationSender;
 import genius.project.starter.notification.NotificationProperties;
 import genius.project.starter.notification.NotificationSender;
 import genius.project.starter.notification.WebhookNotificationSender;
+import genius.project.orchestrate.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,9 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Перевіряє, що профіль {@code dev} вмикає лог-канал сповіщень і успадковує базові налаштування.
  * База даних — PostgreSQL 17 із Testcontainers; з'єднання підставляє {@code @ServiceConnection}.
  */
-@SpringBootTest
 @ActiveProfiles("dev")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class DevProfileNotificationTest {
 
     @Autowired

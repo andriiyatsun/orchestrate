@@ -1,6 +1,5 @@
 package genius.project.orchestrate.common.config;
 
-import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,9 +17,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import genius.project.orchestrate.support.IntegrationTest;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class AsyncExecutionTest {
 
     @Autowired

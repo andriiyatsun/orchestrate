@@ -1,10 +1,10 @@
 package genius.project.orchestrate.common.web;
 
 import genius.project.orchestrate.identity.WithUserPrincipal;
-import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
+import genius.project.orchestrate.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,9 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Інтеграційні тести вебінтерфейсу: сторінка входу, CSRF, статичні ресурси та сторінки помилок.
  */
-@SpringBootTest
+@IntegrationTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
 class WebUiIntegrationTest {
 
     private static final Pattern HASHED_CSS = Pattern.compile("/css/app-[0-9a-f]{32}\\.css");

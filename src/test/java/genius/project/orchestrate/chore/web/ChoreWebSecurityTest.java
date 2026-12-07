@@ -2,7 +2,7 @@ package genius.project.orchestrate.chore.web;
 
 import genius.project.orchestrate.household.internal.HouseholdAccess;
 import genius.project.orchestrate.identity.WithUserPrincipal;
-import genius.project.orchestrate.TestcontainersConfiguration;
+import genius.project.orchestrate.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,9 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Перевіряє правила доступу до вебсторінок модуля chore на реальному контексті безпеки.
  */
-@SpringBootTest
 @Transactional
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class ChoreWebSecurityTest {
 
     private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
