@@ -34,6 +34,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-aspectj")
+    implementation("org.springframework.boot:spring-boot-starter-cache")
+    implementation("com.github.ben-manes.caffeine:caffeine")
+    implementation("org.springframework.boot:spring-boot-starter-batch-jdbc")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.modulith:spring-modulith-events-api")
 
@@ -81,9 +84,14 @@ dependencyManagement {
 // Кожен Spring-контекст у тестах закривається разом із планувальником. Graceful shutdown із
 // application.properties (await-termination=true, 30s) змушував КОЖЕН контекст чекати 30 секунд на
 // завершення задач, чого в тестах не потрібно: без цього повний прогін швидший на десятки хвилин.
+springBoot {
+    buildInfo()
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
+    systemProperty("spring.task.execution.shutdown.await-termination", "false")
 }
 
 dependencies {

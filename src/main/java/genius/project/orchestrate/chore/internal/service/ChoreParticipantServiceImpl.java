@@ -57,6 +57,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
     private final UserClient userClient;
+    private final ChoreHouseholdIndex householdIndex;
 
     ChoreParticipantServiceImpl(ChoreRepository choreRepository,
                                 ChoreParticipantRepository participantRepository,
@@ -66,7 +67,8 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
                                 HouseholdClient householdClient,
                                 CurrentUserProvider currentUserProvider,
                                 Clock clock,
-                                UserClient userClient) {
+                                UserClient userClient,
+                                ChoreHouseholdIndex householdIndex) {
         this.choreRepository = choreRepository;
         this.participantRepository = participantRepository;
         this.completionRepository = completionRepository;
@@ -76,6 +78,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
         this.currentUserProvider = currentUserProvider;
         this.clock = clock;
         this.userClient = userClient;
+        this.householdIndex = householdIndex;
     }
 
     @Override @AuditAction(action = "JOIN_CHORE")
@@ -174,7 +177,7 @@ class ChoreParticipantServiceImpl implements ChoreParticipantService, ChoreClien
 
     @Override
     public Optional<UUID> householdIdOf(UUID choreId) {
-        return choreRepository.findById(choreId).map(Chore::householdId);
+        return householdIndex.householdIdOf(choreId);
     }
 
     @Override

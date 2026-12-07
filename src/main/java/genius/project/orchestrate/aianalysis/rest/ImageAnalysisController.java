@@ -54,6 +54,8 @@ public class ImageAnalysisController {
             @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
                     content = @Content(mediaType = "application/problem+json")),
             @ApiResponse(responseCode = "413", description = "Файл більший за дозволений розмір (PAYLOAD_TOO_LARGE)",
+                    content = @Content(mediaType = "application/problem+json")),
+            @ApiResponse(responseCode = "503", description = "Забагато одночасних аналізів (AI_ANALYSIS_BUSY)",
                     content = @Content(mediaType = "application/problem+json"))
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -68,7 +70,7 @@ public class ImageAnalysisController {
 
     @Operation(summary = "Історія AI-аналізів",
             description = "Сторінка результатів, відсортована за часом створення (спочатку нові). "
-                    + "Фільтри zone і photoStatus необов'язкові.")
+                    + "Фільтри zone, photoStatus і fallback необов'язкові.")
     @ApiResponse(responseCode = "200", description = "Сторінка історії")
     @GetMapping
     public PagedModel<ImageAnalysisResponse> listHistory(
@@ -78,8 +80,10 @@ public class ImageAnalysisController {
             @RequestParam(required = false) RoomZone zone,
             @Schema(description = "Фільтр за придатністю фото", example = "USABLE")
             @RequestParam(required = false) PhotoStatus photoStatus,
+            @Schema(description = "Фільтр за резервним результатом: true лише збої моделі", example = "false")
+            @RequestParam(required = false) Boolean fallback,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(imageAnalysisService.findHistory(householdId, zone, photoStatus, pageable));
+        return new PagedModel<>(imageAnalysisService.findHistory(householdId, zone, photoStatus, fallback, pageable));
     }
 
     private static String fileName(MultipartFile file) {

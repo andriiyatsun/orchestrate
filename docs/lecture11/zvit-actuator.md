@@ -21,6 +21,14 @@ management.endpoints.access.default=read-only
 management.endpoint.loggers.access=unrestricted
 management.endpoint.health.show-details=when-authorized
 management.endpoint.health.roles=ADMIN
+management.endpoint.health.probes.enabled=true
+management.endpoint.health.group.readiness.include=readinessState,db
+
+info.app.name=Orchestrate
+info.app.description=Household chore distribution between the members of a household
+management.info.env.enabled=true
+management.info.build.enabled=true
+management.info.java.enabled=true
 
 # Базовий рівень пакета для сценарію динамічної зміни рівня логування
 logging.level.genius.project.orchestrate.audit=INFO
@@ -32,6 +40,8 @@ logging.level.genius.project.orchestrate.audit=INFO
 | `access.default=read-only` | Усі ендпоінти за замовчуванням дозволяють лише читання |
 | `loggers.access=unrestricted` | Для `loggers` дозволено ще й зміну рівня (`POST`) |
 | `health.show-details=when-authorized`, `roles=ADMIN` | Деталі стану (БД, диск) бачить лише `ADMIN`; анонімний клієнт отримує тільки `status` |
+| `info.app.*`, `management.info.*`, `springBoot { buildInfo() }` | `info` повертає назву й опис застосунку, версію та час збірки, версію Java |
+| `health.group.readiness` | `/actuator/health/readiness` перевіряє стан застосунку й БД |
 
 ## 3. Конфігурація безпеки
 

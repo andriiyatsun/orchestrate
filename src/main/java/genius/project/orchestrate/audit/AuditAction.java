@@ -16,4 +16,6 @@ public @interface AuditAction {
     boolean logParameters() default true;
 
     boolean logResult() default true;
+
+    String details() default "";
 }

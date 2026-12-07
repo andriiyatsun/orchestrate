@@ -1,9 +1,14 @@
 package genius.project.orchestrate.chore.internal;
 
+import genius.project.orchestrate.audit.AuditLogService;
+import genius.project.orchestrate.audit.AuditRecord;
 import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.time.Clock;
 
 /**
  * Застосовує прийнятий обмін чергою до ротації.
@@ -16,10 +21,25 @@ import org.springframework.stereotype.Component;
 @Component
 class TurnSwapRequestedEventListener {
 
-    private final RotationService rotationService;
+    static final String APPLY_TURN_SWAP = "APPLY_TURN_SWAP";
 
-    TurnSwapRequestedEventListener(RotationService rotationService) {
+    private final RotationService rotationService;
+    private final AuditLogService auditLogService;
+    private final Clock clock;
+
+    TurnSwapRequestedEventListener(RotationService rotationService, AuditLogService auditLogService, Clock clock) {
         this.rotationService = rotationService;
+        this.auditLogService = auditLogService;
+        this.clock = clock;
+    }
+
+    @TransactionalEventListener
+    void recordApplied(TurnSwapRequestedEvent event) {
+        auditLogService.record(AuditRecord.success(null, APPLY_TURN_SWAP, "TurnSwapRequestedEventListener.on",
+                "actor=SYSTEM, choreId=%s, fromUserId=%s, toUserId=%s, swapType=%s, cycleNumber=%s".formatted(
+                        event.choreId(), event.fromUserId(), event.toUserId(),
+                        event.swapType(), event.cycleNumber()),
+                null, clock.instant(), 0));
     }
 
     /**

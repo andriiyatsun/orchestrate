@@ -51,6 +51,22 @@ public interface SpringDataChoreCompletionRepository
             @Param("to") Instant to,
             @Param("statuses") List<ConfirmationStatus> statuses);
 
+    @Query("""
+            SELECT c.chore.householdId AS householdId, c.completedByUserId AS userId, c.completedAt AS completedAt
+            FROM ChoreCompletionEntity c
+            WHERE c.status = :status AND c.completedAt < :cutoff
+            """)
+    List<OverdueRow> findOverdue(@Param("status") ConfirmationStatus status, @Param("cutoff") Instant cutoff);
+
+    interface OverdueRow {
+
+        UUID getHouseholdId();
+
+        UUID getUserId();
+
+        Instant getCompletedAt();
+    }
+
     /** Проєкція рядка агрегату: виконавець, обов'язок і кількість. */
     interface CompletionCountRow {
 

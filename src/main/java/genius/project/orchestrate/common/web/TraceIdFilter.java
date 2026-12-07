@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 public class TraceIdFilter extends OncePerRequestFilter {
 
     static final String TRACE_ID_HEADER = "X-Trace-Id";
-    static final String MDC_KEY = "traceId";
+    public static final String MDC_KEY = "traceId";
 
     private static final Pattern VALID_TRACE_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
 

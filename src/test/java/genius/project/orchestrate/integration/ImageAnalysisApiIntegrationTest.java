@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -136,6 +137,8 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
                 .containsEntry("fallback", false);
         assertThat((String) row.get("suggestions_json")).contains("Помити посуд", "\"estimatedMinutes\":20");
         assertThat((Long) row.get("processing_time_ms")).isNotNegative();
+        assertThat(db.text("select arguments from audit_log where action = 'ANALYZE_ROOM_PHOTO' and success"))
+                .isEqualTo("householdId=" + household + ", fileName=kitchen.png, sizeBytes=" + PNG.length);
         assertThat(row.get("created_at")).isNotNull();
     }
 
@@ -187,6 +190,48 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.result.suggestions").isEmpty());
 
         assertFallbackRowSaved();
+    }
+
+    @Test
+    @DisplayName("Фільтр fallback відділяє збої моделі від справді поганих фото")
+    void history_ShouldFilterByFallback() throws Exception {
+        modelAnswers("""
+                {"photoStatus":"POOR_QUALITY","dominantZone":"OTHER","summary":"Фото розмите","suggestions":[]}
+                """);
+        uploadPng("blurry.png");
+        when(chatModel.call(any(Prompt.class))).thenThrow(new RuntimeException("model unavailable"));
+        send("outage.png", MediaType.IMAGE_PNG_VALUE, new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 9}, token)
+                .andExpect(status().isCreated());
+
+        call(get(URL, household).param("photoStatus", "POOR_QUALITY").param("fallback", "true"), token)
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].fileName").value("outage.png"));
+        call(get(URL, household).param("photoStatus", "POOR_QUALITY").param("fallback", "false"), token)
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].fileName").value("blurry.png"));
+    }
+
+    @Test
+    @DisplayName("Повторне фото того самого дому береться з кешу, але запис в історії створюється")
+    void sameBytes_ShouldBeAnalyzedOnceAndSavedTwice() throws Exception {
+        modelAnswers(KITCHEN_ANSWER);
+
+        uploadPng("first.png");
+        uploadPng("second.png");
+
+        verify(chatModel, times(1)).call(any(Prompt.class));
+        assertThat(db.count("image_analyses", "household_id = ? and not fallback", household)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Резервний результат не кешується: наступне завантаження знову викликає модель")
+    void fallback_ShouldNotBeCached() throws Exception {
+        when(chatModel.call(any(Prompt.class))).thenThrow(new RuntimeException("model unavailable"));
+
+        uploadPng("first.png");
+        uploadPng("second.png");
+
+        verify(chatModel, times(2)).call(any(Prompt.class));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -252,7 +297,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
         uploadPng("first.png");
         uploadPng("second.png");
         modelAnswers(NOT_A_ROOM_ANSWER);
-        uploadPng("cat.png");
+        send("cat.png", MediaType.IMAGE_JPEG_VALUE, JPEG, token).andExpect(status().isCreated());
 
         call(get(URL, household).param("size", "2"), token)
                 .andExpect(status().isOk())

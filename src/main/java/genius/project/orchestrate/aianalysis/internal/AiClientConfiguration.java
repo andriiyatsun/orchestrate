@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
-public class AiClientConfiguration {
+class AiClientConfiguration {
 
     static final String ROOM_ANALYSIS_SYSTEM_PROMPT = """
             You are an assistant for a household chore management application.
@@ -22,7 +22,7 @@ public class AiClientConfiguration {
             """;
 
     @Bean
-    public ChatClient roomAnalysisChatClient(ChatClient.Builder builder) {
+    ChatClient roomAnalysisChatClient(ChatClient.Builder builder) {
         return builder
                 .defaultSystem(ROOM_ANALYSIS_SYSTEM_PROMPT)
                 .build();

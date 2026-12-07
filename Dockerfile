@@ -28,7 +28,7 @@ RUN groupadd --system orchestrate \
 WORKDIR /app
 COPY --from=build /workspace/app.jar app.jar
 # Логи застосунку та access-логи Tomcat пишуться у відносну теку logs.
-RUN mkdir logs && chown orchestrate:orchestrate logs
+RUN mkdir logs batch && chown orchestrate:orchestrate logs batch
 
 USER orchestrate
 EXPOSE 8080

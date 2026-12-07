@@ -4,12 +4,14 @@ import genius.project.orchestrate.aianalysis.ImageAnalysisService;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.household.internal.HouseholdAccess;
 import genius.project.orchestrate.support.SecurityContexts;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +23,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,7 +64,7 @@ class ImageAnalysisServiceMethodSecurityTest {
         assertThatThrownBy(() -> imageAnalysisService.analyzeRoomPhoto(
                 OTHER_HOUSEHOLD_ID, "room.png", new byte[]{1}))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> imageAnalysisService.findHistory(OTHER_HOUSEHOLD_ID, null, null, Pageable.unpaged()))
+        assertThatThrownBy(() -> imageAnalysisService.findHistory(OTHER_HOUSEHOLD_ID, null, null, null, Pageable.unpaged()))
                 .isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(chatClient, repository);
     }
@@ -80,7 +83,8 @@ class ImageAnalysisServiceMethodSecurityTest {
                                                       SpringDataImageAnalysisRepository repository,
                                                       Validator validator) {
             return new ImageAnalysisServiceImpl(chatClient, repository, validator, JsonMapper.builder().build(),
-                    Clock.systemUTC(), "test-model");
+                    Clock.systemUTC(), new ModelCallGuard(1, Duration.ofSeconds(25)),
+                    new RoomAnalysisCache(new ConcurrentMapCacheManager()), new SimpleMeterRegistry(), "test-model");
         }
 
         @Bean

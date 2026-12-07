@@ -34,6 +34,14 @@ class JpaChoreCompletionRepository implements ChoreCompletionRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<OverdueCompletion> findPendingCompletedBefore(Instant cutoff) {
+        return completionRepository.findOverdue(ConfirmationStatus.PENDING, cutoff).stream()
+                .map(row -> new OverdueCompletion(row.getHouseholdId(), row.getUserId(), row.getCompletedAt()))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public ChoreCompletion save(ChoreCompletion completion) {
         var choreProxy = choreRepository.getReferenceById(completion.choreId());

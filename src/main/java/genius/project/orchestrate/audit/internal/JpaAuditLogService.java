@@ -2,6 +2,7 @@ package genius.project.orchestrate.audit.internal;
 
 import genius.project.orchestrate.audit.AuditLogService;
 import genius.project.orchestrate.audit.AuditRecord;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,14 @@ class JpaAuditLogService implements AuditLogService {
     private static final Logger log = LoggerFactory.getLogger(JpaAuditLogService.class);
     private static final String TRUNCATION_MARK = "…";
 
-    private final AuditLogWriter writer;
+    static final String FAILURES_METRIC = "orchestrate.audit.write.failures";
 
-    JpaAuditLogService(AuditLogWriter writer) {
+    private final AuditLogWriter writer;
+    private final MeterRegistry meterRegistry;
+
+    JpaAuditLogService(AuditLogWriter writer, MeterRegistry meterRegistry) {
         this.writer = writer;
+        this.meterRegistry = meterRegistry;
     }
 
     @Override
@@ -25,8 +30,8 @@ class JpaAuditLogService implements AuditLogService {
         try {
             writer.save(toEntity(record));
         } catch (RuntimeException ex) {
-            // Збій аудиту не повинен підміняти виняток бізнес-методу, який аспект прокидає далі.
-            log.error("Не вдалося зберегти запис аудиту: action={}, method={}",
+            meterRegistry.counter(FAILURES_METRIC).increment();
+            log.error("Could not store audit record: action={}, method={}",
                     record.action(), record.methodName(), ex);
         }
     }

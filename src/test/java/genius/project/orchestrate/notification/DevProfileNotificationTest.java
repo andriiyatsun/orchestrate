@@ -40,6 +40,14 @@ class DevProfileNotificationTest {
     }
 
     @Test
+    @DisplayName("Профіль dev: демонстраційні задачі планувальника увімкнені")
+    void devProfile_KeepsDemoJobs() {
+        assertThat(context.containsBean("instanceDiagnosticsJob")).isTrue();
+        assertThat(context.containsBean("activeInvitationCodesLogJob")).isTrue();
+        assertThat(context.containsBean("pendingSwapRequestsLogJob")).isTrue();
+    }
+
+    @Test
     @DisplayName("Профіль dev успадковує базові налаштування з application.properties")
     void devProfile_InheritsBaseProperties() {
         assertThat(context.getEnvironment().getProperty("spring.jpa.show-sql")).isEqualTo("true");

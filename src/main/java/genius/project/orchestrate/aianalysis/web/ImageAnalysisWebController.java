@@ -4,6 +4,7 @@ import genius.project.orchestrate.aianalysis.ImageAnalysisService;
 import genius.project.orchestrate.aianalysis.PhotoStatus;
 import genius.project.orchestrate.aianalysis.RoomZone;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
+import genius.project.orchestrate.common.exception.ServiceUnavailableException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.common.web.WebErrorMessages;
 import org.springframework.data.domain.Page;
@@ -54,7 +55,7 @@ class ImageAnalysisWebController {
     String showPhotos(@PathVariable UUID householdId,
                       @RequestParam(defaultValue = "0") int page,
                       Model model) {
-        Page<ImageAnalysisResponse> history = imageAnalysisService.findHistory(householdId, null, null,
+        Page<ImageAnalysisResponse> history = imageAnalysisService.findHistory(householdId, null, null, null,
                 PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("householdId", householdId);
         model.addAttribute("history", history);
@@ -73,6 +74,9 @@ class ImageAnalysisWebController {
         } catch (ValidationException ex) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
+        } catch (ServiceUnavailableException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.STATE_CHANGED));
         }
         return "redirect:/households/" + householdId + "/photos";
     }

@@ -66,6 +66,9 @@ class ChoreLifecycleServiceImplTest {
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
 
+    @Mock
+    private ChoreHouseholdIndex householdIndex;
+
     @InjectMocks
     private ChoreLifecycleServiceImpl service;
 

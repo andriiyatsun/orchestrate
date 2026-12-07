@@ -49,18 +49,21 @@ class RotationServiceImpl implements RotationService {
     private final Clock clock;
     private final Map<SwapType, SwapStrategy> strategies;
     private final UserClient userClient;
+    private final ChoreHouseholdIndex householdIndex;
 
     RotationServiceImpl(RotationRepository rotationRepository,
                         ScheduledSwapRepository scheduledSwapRepository,
                         ChoreRepository choreRepository,
                         Clock clock,
                         List<SwapStrategy> strategies,
-                        UserClient userClient) {
+                        UserClient userClient,
+                        ChoreHouseholdIndex householdIndex) {
         this.rotationRepository = rotationRepository;
         this.scheduledSwapRepository = scheduledSwapRepository;
         this.choreRepository = choreRepository;
         this.clock = clock;
         this.userClient = userClient;
+        this.householdIndex = householdIndex;
         this.strategies = strategies.stream()
                 .collect(Collectors.toMap(SwapStrategy::getSwapType, Function.identity()));
     }
@@ -73,8 +76,8 @@ class RotationServiceImpl implements RotationService {
     @Override
     @RequireMember
     public Optional<RotationScheduleResponse> getScheduleInHousehold(UUID householdId, UUID choreId) {
-        choreRepository.findById(choreId)
-                .filter(chore -> chore.householdId().equals(householdId))
+        householdIndex.householdIdOf(choreId)
+                .filter(householdId::equals)
                 .orElseThrow(() -> ResourceNotFoundException.of("chore", choreId));
         return getSchedule(choreId);
     }

@@ -7,8 +7,10 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
+import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -26,8 +28,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -38,6 +42,8 @@ import java.util.stream.Collectors;
 class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
     private static final Logger log = LoggerFactory.getLogger(ImageAnalysisServiceImpl.class);
+
+    static final String ANALYSIS_METRIC = "orchestrate.ai.analysis";
 
     private static final String USER_PROMPT = "Analyze this room photo and suggest household chores.";
 
@@ -56,6 +62,9 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     private final Validator validator;
     private final JsonMapper jsonMapper;
     private final Clock clock;
+    private final ModelCallGuard modelCallGuard;
+    private final RoomAnalysisCache analysisCache;
+    private final MeterRegistry meterRegistry;
     private final String model;
 
     ImageAnalysisServiceImpl(ChatClient roomAnalysisChatClient,
@@ -63,17 +72,26 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                              Validator validator,
                              JsonMapper jsonMapper,
                              Clock clock,
+                             ModelCallGuard modelCallGuard,
+                             RoomAnalysisCache analysisCache,
+                             MeterRegistry meterRegistry,
                              @Value("${spring.ai.google.genai.chat.model}") String model) {
         this.chatClient = roomAnalysisChatClient;
         this.repository = repository;
         this.validator = validator;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+        this.modelCallGuard = modelCallGuard;
+        this.analysisCache = analysisCache;
+        this.meterRegistry = meterRegistry;
         this.model = model;
     }
 
     @Override
     @RequireMember
+    @AuditAction(action = "ANALYZE_ROOM_PHOTO", logParameters = false, logResult = false,
+            details = "'householdId=' + #householdId + ', fileName=' + #fileName "
+                    + "+ ', sizeBytes=' + (#content == null ? 0 : #content.length)")
     public ImageAnalysisResponse analyzeRoomPhoto(UUID householdId, String fileName, byte[] content) {
         if (content == null || content.length == 0) {
             throw new ValidationException("EMPTY_FILE", "The uploaded file is empty");
@@ -83,18 +101,33 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                         "Only JPEG, PNG and WebP images are supported"));
         MimeType mimeType = MimeTypeUtils.parseMimeType(contentType);
 
+        String cacheKey = analysisCache.keyOf(householdId, content);
         long startedAt = System.nanoTime();
         RoomAnalysisResult result;
+        String suggestionsJson;
         boolean fallback;
+        String outcome;
         try {
-            result = requestModel(mimeType, content);
+            Optional<RoomAnalysisResult> cached = analysisCache.find(cacheKey);
+            result = cached.orElseGet(() -> modelCallGuard.call(() -> requestModel(mimeType, content)));
+            validate(result);
+            suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = false;
-        } catch (RuntimeException ex) {
-            log.warn("Room photo analysis failed, saving fallback result: {}", ex.getMessage());
+            outcome = cached.isPresent() ? "cached" : "success";
+            if (cached.isEmpty()) {
+                analysisCache.store(cacheKey, result);
+            }
+        } catch (ModelCallException | ModelCallTimeoutException | InvalidModelResponseException ex) {
+            log.warn("Room photo analysis failed, saving fallback result: reason={}",
+                    ex.getClass().getSimpleName(), ex);
             result = FALLBACK_RESULT;
+            suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = true;
+            outcome = "fallback";
         }
-        long processingTimeMs = (System.nanoTime() - startedAt) / 1_000_000;
+        long elapsedNanos = System.nanoTime() - startedAt;
+        long processingTimeMs = elapsedNanos / 1_000_000;
+        meterRegistry.timer(ANALYSIS_METRIC, "outcome", outcome).record(elapsedNanos, TimeUnit.NANOSECONDS);
 
         ImageAnalysisEntity saved = repository.save(new ImageAnalysisEntity(
                 UUID.randomUUID(),
@@ -104,7 +137,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 result.photoStatus(),
                 result.dominantZone(),
                 result.summary(),
-                serializeSuggestions(result.suggestions()),
+                suggestionsJson,
                 model,
                 fallback,
                 processingTimeMs,
@@ -116,30 +149,22 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     @Override
     @RequireMember
     public Page<ImageAnalysisResponse> findHistory(UUID householdId, RoomZone dominantZone, PhotoStatus photoStatus,
-                                                   Pageable pageable) {
-        Page<ImageAnalysisEntity> page;
-        if (dominantZone != null && photoStatus != null) {
-            page = repository.findByHouseholdIdAndDominantZoneAndPhotoStatus(
-                    householdId, dominantZone, photoStatus, pageable);
-        } else if (dominantZone != null) {
-            page = repository.findByHouseholdIdAndDominantZone(householdId, dominantZone, pageable);
-        } else if (photoStatus != null) {
-            page = repository.findByHouseholdIdAndPhotoStatus(householdId, photoStatus, pageable);
-        } else {
-            page = repository.findByHouseholdId(householdId, pageable);
-        }
-        return page.map(this::toHistoryResponse);
+                                                   Boolean fallback, Pageable pageable) {
+        return repository.findHistory(householdId, dominantZone, photoStatus, fallback, pageable)
+                .map(this::toHistoryResponse);
     }
 
     private RoomAnalysisResult requestModel(MimeType mimeType, byte[] content) {
-        RoomAnalysisResult result = chatClient.prompt()
-                .user(user -> user
-                        .text(USER_PROMPT)
-                        .media(mimeType, new ByteArrayResource(content)))
-                .call()
-                .entity(RoomAnalysisResult.class);
-        validate(result);
-        return result;
+        try {
+            return chatClient.prompt()
+                    .user(user -> user
+                            .text(USER_PROMPT)
+                            .media(mimeType, new ByteArrayResource(content)))
+                    .call()
+                    .entity(RoomAnalysisResult.class);
+        } catch (RuntimeException ex) {
+            throw new ModelCallException(ex);
+        }
     }
 
     private void validate(RoomAnalysisResult result) {

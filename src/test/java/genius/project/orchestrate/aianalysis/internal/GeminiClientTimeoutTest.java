@@ -2,6 +2,7 @@ package genius.project.orchestrate.aianalysis.internal;
 
 import com.google.genai.Client;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -56,7 +58,8 @@ class GeminiClientTimeoutTest {
                         .build();
                 ImageAnalysisServiceImpl service = new ImageAnalysisServiceImpl(
                         ChatClient.create(chatModel), repository, validatorFactory.getValidator(),
-                        JsonMapper.builder().build(), Clock.systemUTC(), "gemini-2.5-flash");
+                        JsonMapper.builder().build(), Clock.systemUTC(),
+                        new ModelCallGuard(1, Duration.ofSeconds(25)), analysisCache(), new SimpleMeterRegistry(), "gemini-2.5-flash");
 
                 assertTimeoutPreemptively(Duration.ofSeconds(7), () -> {
                     ImageAnalysisResponse response = service.analyzeRoomPhoto(UUID.randomUUID(), "room.png", PNG);
@@ -72,6 +75,10 @@ class GeminiClientTimeoutTest {
                 socket.close();
             }
         }
+    }
+
+    private static RoomAnalysisCache analysisCache() {
+        return new RoomAnalysisCache(new ConcurrentMapCacheManager());
     }
 
     private static void acceptAndStaySilent(ServerSocket server, List<Socket> accepted) {

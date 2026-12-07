@@ -2,6 +2,7 @@ package genius.project.starter.notification;
 
 import java.time.Clock;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -30,8 +31,9 @@ public class NotificationAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    NotificationPublisher notificationPublisher(NotificationSender sender, NotificationProperties properties) {
-        return new NotificationPublisher(sender, properties.getSource(), Clock.systemUTC());
+    NotificationPublisher notificationPublisher(NotificationSender sender, NotificationProperties properties,
+                                                ObjectProvider<Clock> clock) {
+        return new NotificationPublisher(sender, properties.getSource(), clock.getIfAvailable(Clock::systemUTC));
     }
 
     @Configuration(proxyBeanMethods = false)
@@ -65,7 +67,8 @@ public class NotificationAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean(NotificationSender.class)
-        WebhookNotificationSender webhookNotificationSender(NotificationProperties properties) {
+        WebhookNotificationSender webhookNotificationSender(NotificationProperties properties,
+                                                            ObjectProvider<NotificationFailureListener> failures) {
             NotificationProperties.Webhook webhook = properties.getWebhook();
             if (webhook.getUrl() == null) {
                 throw new IllegalStateException(
@@ -76,7 +79,9 @@ public class NotificationAutoConfiguration {
             requestFactory.setConnectTimeout(webhook.getTimeout());
             requestFactory.setReadTimeout(webhook.getTimeout());
             RestClient restClient = RestClient.builder().requestFactory(requestFactory).build();
-            return new WebhookNotificationSender(restClient, webhook.getUrl());
+            return new WebhookNotificationSender(restClient, webhook.getUrl(),
+                    (notification, cause) -> failures.orderedStream()
+                            .forEach(listener -> listener.onFailure(notification, cause)));
         }
     }
 }
