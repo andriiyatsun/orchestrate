@@ -84,6 +84,7 @@ dependencyManagement {
 tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
+    systemProperty("spring.task.execution.shutdown.await-termination", "false")
 }
 
 dependencies {
