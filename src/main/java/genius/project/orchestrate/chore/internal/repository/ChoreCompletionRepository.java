@@ -25,6 +25,11 @@ public interface ChoreCompletionRepository {
     record CompletionCount(UUID userId, UUID choreId, long count) {
     }
 
+    record OverdueCompletion(UUID householdId, UUID completedByUserId, Instant completedAt) {
+    }
+
+    List<OverdueCompletion> findPendingCompletedBefore(Instant cutoff);
+
     ChoreCompletion save(ChoreCompletion completion);
 
     Optional<ChoreCompletion> findById(UUID completionId);
