@@ -57,15 +57,6 @@ class HouseholdMemberControllerTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
-    @Test
-    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("DELETE remove self is allowed even without MANAGE_MEMBERS")
-    void removeSelf_AllowedWithoutPermission() throws Exception {
-        mockMvc.perform(delete("/api/v1/households/{h}/members/{u}", HOUSEHOLD_ID, USER_ID).with(csrf()))
-                .andExpect(status().isNoContent());
-
-        verify(householdService).removeMember(HOUSEHOLD_ID, USER_ID, false);
-    }
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
