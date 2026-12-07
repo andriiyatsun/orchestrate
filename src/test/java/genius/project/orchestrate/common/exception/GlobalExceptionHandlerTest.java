@@ -258,4 +258,38 @@ class GlobalExceptionHandlerTest {
             return name;
         }
     }
+    @Test
+    @DisplayName("Нечитабельне тіло без посилання Jackson: 400 без переліку полів")
+    void unreadableBodyWithoutJacksonReference_Returns400WithoutFieldErrors() {
+        var exception = new org.springframework.http.converter.HttpMessageNotReadableException(
+                "broken", new java.io.IOException("stream closed"),
+                (org.springframework.http.HttpInputMessage) null);
+        var request = new org.springframework.web.context.request.ServletWebRequest(
+                new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/v1/items"));
+
+        var response = new GlobalExceptionHandler().handleHttpMessageNotReadable(
+                exception, new org.springframework.http.HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isInstanceOf(org.springframework.http.ProblemDetail.class);
+        var body = (org.springframework.http.ProblemDetail) response.getBody();
+        assertThat(body.getProperties().get("code")).isEqualTo("MALFORMED_REQUEST_BODY");
+        assertThat(body.getProperties().get("errors")).isNull();
+    }
+
+    @Test
+    @DisplayName("Запит без сервлет-контексту: URI у відповіді порожній, але відповідь будується")
+    void requestWithoutServletContext_ReturnsResponse() {
+        var request = org.mockito.Mockito.mock(org.springframework.web.context.request.WebRequest.class);
+        var exception = new org.springframework.http.converter.HttpMessageNotReadableException(
+                "broken", new java.io.IOException("io"),
+                (org.springframework.http.HttpInputMessage) null);
+
+        var response = new GlobalExceptionHandler().handleHttpMessageNotReadable(
+                exception, new org.springframework.http.HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
 }
