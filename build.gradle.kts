@@ -184,9 +184,10 @@ tasks.named<JacocoReport>("jacocoTestReport") {
 // Агрегований звіт обох модулів: корінь і підпроєкт стартера сповіщень.
 val starterBuildDirectory = project(":orchestrate-notification-starter").layout.buildDirectory
 tasks.register<JacocoReport>("jacocoAggregatedReport") {
-    description = "Агрегований звіт покриття кореневого модуля і стартера сповіщень."
+    description = "Агрегований звіт покриття обох модулів; спершу виконує тести кореня і стартера."
     group = "verification"
-    mustRunAfter(tasks.withType<Test>())
+    dependsOn(tasks.named("test"))
+    dependsOn(project(":orchestrate-notification-starter").tasks.named("test"))
     executionData.setFrom(
         fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"),
         fileTree(starterBuildDirectory.dir("jacoco")).include("**/*.exec")

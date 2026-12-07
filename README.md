@@ -678,7 +678,7 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 
 ```
 ./gradlew test jacocoTestReport          # звіт кореневого модуля
-./gradlew jacocoAggregatedReport         # корінь + стартер сповіщень в одному звіті
+./gradlew jacocoAggregatedReport         # корінь + стартер в одному звіті; спершу виконує тести обох
 ```
 
 - HTML: `build/reports/jacoco/test/html/index.html`, XML: `build/reports/jacoco/test/jacocoTestReport.xml`;
