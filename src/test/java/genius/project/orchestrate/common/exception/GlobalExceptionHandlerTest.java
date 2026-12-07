@@ -210,4 +210,52 @@ class GlobalExceptionHandlerTest {
             throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
         }
     }
+    @Test
+    @DisplayName("ConstraintViolationException: 400 із переліком полів")
+    void constraintViolation_Returns400WithFieldErrors() {
+        jakarta.validation.Validator validator = jakarta.validation.Validation
+                .buildDefaultValidatorFactory().getValidator();
+        java.util.Set<jakarta.validation.ConstraintViolation<ValidatedBean>> violations =
+                validator.validate(new ValidatedBean(""));
+        jakarta.servlet.http.HttpServletRequest request =
+                org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
+        org.mockito.Mockito.when(request.getRequestURI()).thenReturn("/api/v1/validated");
+
+        var response = new GlobalExceptionHandler().handleConstraintViolation(
+                new jakarta.validation.ConstraintViolationException(violations), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getProperties().get("errors")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("ServiceUnavailableException: 503 із кодом помилки")
+    void serviceUnavailable_Returns503() {
+        jakarta.servlet.http.HttpServletRequest request =
+                org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
+        org.mockito.Mockito.when(request.getRequestURI()).thenReturn("/api/v1/ai");
+
+        var response = new GlobalExceptionHandler().handleServiceUnavailable(
+                new ServiceUnavailableException("AI_UNAVAILABLE", "Model is not reachable"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getProperties().get("code")).isEqualTo("AI_UNAVAILABLE");
+    }
+
+    /** Бін із порушенням обмеження: потрібен, щоб отримати справжній ConstraintViolation. */
+    static class ValidatedBean {
+
+        @NotBlank
+        private final String name;
+
+        ValidatedBean(String name) {
+            this.name = name;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
 }

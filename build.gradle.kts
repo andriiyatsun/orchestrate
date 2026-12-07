@@ -148,6 +148,19 @@ tasks.register<JavaExec>("installPlaywright") {
     mainClass = "com.microsoft.playwright.CLI"
     args("install", "--with-deps", "chromium")
 }
+// Виключення з покриття: DTO, JPA-сутності, форми веб-шарів, конфігурація, згенеровані MapStruct і
+// головний клас застосунку. Логіка домену й сервісів лишається в звіті повністю.
+val coverageExclusions = listOf(
+    "**/dto/**",
+    "**/*Entity.class",
+    "**/web/*Form.class",
+    "**/web/*View.class",
+    "**/*Configuration.class",
+    "**/*Config.class",
+    "**/*MapperImpl.class",
+    "**/*Application.class"
+)
+
 // Звіт покриття кореневого модуля. Дані беруться з усіх *.exec у каталозі збірки, тому звіт
 // однаково працює після test, unitTest, integrationTest або e2eTest. Тести самі не запускаються:
 // задача лише йде після них, тому ./gradlew test jacocoTestReport дає звіт за один виклик.
@@ -161,12 +174,11 @@ tasks.named<JacocoReport>("jacocoTestReport") {
     classDirectories.setFrom(
         files(classDirectories.files.map { directory ->
             fileTree(directory).matching {
-                exclude("**/*MapperImpl.class")
-                exclude("**/OrchestrateApplication.class")
+                coverageExclusions.forEach { exclude(it) }
             }
         })
     )
-    executionData.setFrom(fileTree(layout.buildDirectory).include("**/*.exec"))
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"))
 }
 
 // Агрегований звіт обох модулів: корінь і підпроєкт стартера сповіщень.
@@ -176,17 +188,16 @@ tasks.register<JacocoReport>("jacocoAggregatedReport") {
     group = "verification"
     mustRunAfter(tasks.withType<Test>())
     executionData.setFrom(
-        fileTree(layout.buildDirectory).include("**/*.exec"),
-        fileTree(starterBuildDirectory).include("**/*.exec")
+        fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"),
+        fileTree(starterBuildDirectory.dir("jacoco")).include("**/*.exec")
     )
     classDirectories.setFrom(
         files(
             sourceSets["main"].output.classesDirs.asFileTree.matching {
-                exclude("**/*MapperImpl.class")
-                exclude("**/OrchestrateApplication.class")
+                coverageExclusions.forEach { exclude(it) }
             },
             project(":orchestrate-notification-starter").sourceSets["main"].output.classesDirs.asFileTree.matching {
-                exclude("**/*MapperImpl.class")
+                coverageExclusions.forEach { exclude(it) }
             }
         )
     )
@@ -201,5 +212,33 @@ tasks.register<JacocoReport>("jacocoAggregatedReport") {
         html.required = true
         html.outputLocation = layout.buildDirectory.dir("reports/jacoco/aggregated/html")
         xml.outputLocation = layout.buildDirectory.file("reports/jacoco/aggregated/jacocoAggregatedReport.xml")
+    }
+}
+// Пороги покриття: line >= 80%, branch >= 70% на рівні всього проєкту. Задача окрема, у check і CI
+// вона не входить: запускається вручну після тестів, на тих самих *.exec, що й звіт.
+tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    mustRunAfter(tasks.withType<Test>())
+    classDirectories.setFrom(
+        files(classDirectories.files.map { directory ->
+            fileTree(directory).matching {
+                coverageExclusions.forEach { exclude(it) }
+            }
+        })
+    )
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"))
+    violationRules {
+        rule {
+            element = "BUNDLE"
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
     }
 }
