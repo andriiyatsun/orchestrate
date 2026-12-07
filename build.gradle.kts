@@ -151,6 +151,7 @@ tasks.register<JavaExec>("installPlaywright") {
 // Звіт покриття кореневого модуля. Дані беруться з усіх *.exec у каталозі збірки, тому звіт
 // однаково працює після test, unitTest, integrationTest або e2eTest. Тести самі не запускаються:
 // задача лише йде після них, тому ./gradlew test jacocoTestReport дає звіт за один виклик.
+// У check задача не входить: покриття збирається окремим викликом, CI його не будує.
 tasks.named<JacocoReport>("jacocoTestReport") {
     mustRunAfter(tasks.withType<Test>())
     reports {
@@ -201,8 +202,4 @@ tasks.register<JacocoReport>("jacocoAggregatedReport") {
         html.outputLocation = layout.buildDirectory.dir("reports/jacoco/aggregated/html")
         xml.outputLocation = layout.buildDirectory.file("reports/jacoco/aggregated/jacocoAggregatedReport.xml")
     }
-}
-
-tasks.named("check") {
-    dependsOn("jacocoTestReport")
 }

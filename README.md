@@ -679,14 +679,13 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 ```
 ./gradlew test jacocoTestReport          # звіт кореневого модуля
 ./gradlew jacocoAggregatedReport         # корінь + стартер сповіщень в одному звіті
-./gradlew check                          # тести і звіт кореня разом
 ```
 
 - HTML: `build/reports/jacoco/test/html/index.html`, XML: `build/reports/jacoco/test/jacocoTestReport.xml`;
 - стартер: `orchestrate-notification-starter/build/reports/jacoco/test/…`;
 - агрегат: `build/reports/jacoco/aggregated/…`.
 
-Зі звіту виключені лише згенеровані MapStruct-класи (`*MapperImpl`) і головний клас застосунку `OrchestrateApplication`. Порогів покриття (quality gate) немає: звіт інформаційний.
+Зі звіту виключені лише згенеровані MapStruct-класи (`*MapperImpl`) і головний клас застосунку `OrchestrateApplication`. Порогів покриття (quality gate) немає: звіт інформаційний. Покриття збирається окремим викликом — `check` і CI його не будують.
 
 `./gradlew test` запускає всі три категорії разом, кожен тест рівно один раз; `check` залежить лише від
 `test`, тому категорії не дублюють прогін.
