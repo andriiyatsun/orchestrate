@@ -49,6 +49,7 @@ class ChoreParticipantServiceImplTest {
     @Mock private ChoreCompletionRepository completionRepository;
     @Mock private ScheduledSwapRepository scheduledSwapRepository;
     @Mock private UserClient userClient;
+    @Mock private ChoreHouseholdIndex householdIndex;
 
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);

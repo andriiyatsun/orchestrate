@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Pageable;
@@ -81,7 +82,8 @@ class ImageAnalysisServiceMethodSecurityTest {
                                                       SpringDataImageAnalysisRepository repository,
                                                       Validator validator) {
             return new ImageAnalysisServiceImpl(chatClient, repository, validator, JsonMapper.builder().build(),
-                    Clock.systemUTC(), new ModelCallGuard(1, Duration.ofSeconds(25)), "test-model");
+                    Clock.systemUTC(), new ModelCallGuard(1, Duration.ofSeconds(25)),
+                    new RoomAnalysisCache(new ConcurrentMapCacheManager()), "test-model");
         }
 
         @Bean

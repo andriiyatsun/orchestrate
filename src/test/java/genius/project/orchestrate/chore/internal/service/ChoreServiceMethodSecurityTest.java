@@ -166,7 +166,8 @@ class ChoreServiceMethodSecurityTest {
                                                         CurrentUserProvider currentUserProvider) {
             return new ChoreLifecycleServiceImpl(choreRepository, mock(RotationRepository.class),
                     mock(ScheduledSwapRepository.class), mock(ChoreCompletionRepository.class),
-                    mock(UserClient.class), Clock.systemUTC(), currentUserProvider);
+                    mock(UserClient.class), Clock.systemUTC(), currentUserProvider,
+                    mock(ChoreHouseholdIndex.class));
         }
 
         @Bean
@@ -179,7 +180,7 @@ class ChoreServiceMethodSecurityTest {
                                                             CurrentUserProvider currentUserProvider) {
             return new ChoreParticipantServiceImpl(choreRepository, participantRepository, completionRepository,
                     scheduledSwapRepository, rotationService, householdClient, currentUserProvider,
-                    Clock.systemUTC(), mock(UserClient.class));
+                    Clock.systemUTC(), mock(UserClient.class), mock(ChoreHouseholdIndex.class));
         }
 
         @Bean

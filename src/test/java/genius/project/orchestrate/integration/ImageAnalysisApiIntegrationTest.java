@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -210,6 +211,29 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.content[0].fileName").value("blurry.png"));
     }
 
+    @Test
+    @DisplayName("Повторне фото того самого дому береться з кешу, але запис в історії створюється")
+    void sameBytes_ShouldBeAnalyzedOnceAndSavedTwice() throws Exception {
+        modelAnswers(KITCHEN_ANSWER);
+
+        uploadPng("first.png");
+        uploadPng("second.png");
+
+        verify(chatModel, times(1)).call(any(Prompt.class));
+        assertThat(db.count("image_analyses", "household_id = ? and not fallback", household)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Резервний результат не кешується: наступне завантаження знову викликає модель")
+    void fallback_ShouldNotBeCached() throws Exception {
+        when(chatModel.call(any(Prompt.class))).thenThrow(new RuntimeException("model unavailable"));
+
+        uploadPng("first.png");
+        uploadPng("second.png");
+
+        verify(chatModel, times(2)).call(any(Prompt.class));
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
             "Звичайний текст замість JSON",
@@ -273,7 +297,7 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
         uploadPng("first.png");
         uploadPng("second.png");
         modelAnswers(NOT_A_ROOM_ANSWER);
-        uploadPng("cat.png");
+        send("cat.png", MediaType.IMAGE_JPEG_VALUE, JPEG, token).andExpect(status().isCreated());
 
         call(get(URL, household).param("size", "2"), token)
                 .andExpect(status().isOk())

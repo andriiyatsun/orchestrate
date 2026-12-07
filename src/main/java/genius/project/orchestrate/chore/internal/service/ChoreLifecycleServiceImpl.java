@@ -47,6 +47,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     private final UserClient userClient;
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
+    private final ChoreHouseholdIndex householdIndex;
 
     ChoreLifecycleServiceImpl(ChoreRepository choreRepository,
                               RotationRepository rotationRepository,
@@ -54,7 +55,8 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
                               ChoreCompletionRepository completionRepository,
                               UserClient userClient,
                               Clock clock,
-                              CurrentUserProvider currentUserProvider) {
+                              CurrentUserProvider currentUserProvider,
+                              ChoreHouseholdIndex householdIndex) {
         this.choreRepository = choreRepository;
         this.rotationRepository = rotationRepository;
         this.scheduledSwapRepository = scheduledSwapRepository;
@@ -62,6 +64,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
         this.userClient = userClient;
         this.clock = clock;
         this.currentUserProvider = currentUserProvider;
+        this.householdIndex = householdIndex;
     }
 
     @Override
@@ -122,6 +125,7 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
         }
         UUID actorId = currentUserProvider.getUserId();
         choreRepository.deleteById(choreId);
+        householdIndex.forget(choreId);
         log.info("Chore deleted: choreId={}, by={}", choreId, actorId);
     }
 

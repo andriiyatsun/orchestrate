@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -58,6 +59,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     private final JsonMapper jsonMapper;
     private final Clock clock;
     private final ModelCallGuard modelCallGuard;
+    private final RoomAnalysisCache analysisCache;
     private final String model;
 
     ImageAnalysisServiceImpl(ChatClient roomAnalysisChatClient,
@@ -66,6 +68,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                              JsonMapper jsonMapper,
                              Clock clock,
                              ModelCallGuard modelCallGuard,
+                             RoomAnalysisCache analysisCache,
                              @Value("${spring.ai.google.genai.chat.model}") String model) {
         this.chatClient = roomAnalysisChatClient;
         this.repository = repository;
@@ -73,6 +76,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.modelCallGuard = modelCallGuard;
+        this.analysisCache = analysisCache;
         this.model = model;
     }
 
@@ -90,15 +94,20 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                         "Only JPEG, PNG and WebP images are supported"));
         MimeType mimeType = MimeTypeUtils.parseMimeType(contentType);
 
+        String cacheKey = analysisCache.keyOf(householdId, content);
         long startedAt = System.nanoTime();
         RoomAnalysisResult result;
         String suggestionsJson;
         boolean fallback;
         try {
-            result = modelCallGuard.call(() -> requestModel(mimeType, content));
+            Optional<RoomAnalysisResult> cached = analysisCache.find(cacheKey);
+            result = cached.orElseGet(() -> modelCallGuard.call(() -> requestModel(mimeType, content)));
             validate(result);
             suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = false;
+            if (cached.isEmpty()) {
+                analysisCache.store(cacheKey, result);
+            }
         } catch (ModelCallException | ModelCallTimeoutException | InvalidModelResponseException ex) {
             log.warn("Room photo analysis failed, saving fallback result: reason={}",
                     ex.getClass().getSimpleName(), ex);
