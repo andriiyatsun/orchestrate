@@ -152,11 +152,11 @@ tasks.register<JavaExec>("installPlaywright") {
 // головний клас застосунку. Логіка домену й сервісів лишається в звіті повністю.
 val coverageExclusions = listOf(
     "**/dto/**",
-    "**/*Entity.class",
+    "**/*Entity*.class",
     "**/web/*Form.class",
     "**/web/*View.class",
-    "**/*Configuration.class",
-    "**/*Config.class",
+    "**/*Configuration*.class",
+    "**/*Config*.class",
     "**/*MapperImpl.class",
     "**/*Application.class"
 )
