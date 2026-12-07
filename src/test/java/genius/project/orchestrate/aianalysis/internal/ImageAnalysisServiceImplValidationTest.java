@@ -9,6 +9,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,7 +27,8 @@ class ImageAnalysisServiceImplValidationTest {
         chatClient = mock(ChatClient.class);
         repository = mock(SpringDataImageAnalysisRepository.class);
         service = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
-                JsonMapper.builder().build(), Clock.systemUTC(), "gemini-2.5-flash");
+                JsonMapper.builder().build(), Clock.systemUTC(),
+                new ModelCallGuard(1, Duration.ofSeconds(25)), "gemini-2.5-flash");
     }
 
     @Test

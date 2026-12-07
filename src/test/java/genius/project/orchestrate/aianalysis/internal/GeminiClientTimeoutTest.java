@@ -56,7 +56,8 @@ class GeminiClientTimeoutTest {
                         .build();
                 ImageAnalysisServiceImpl service = new ImageAnalysisServiceImpl(
                         ChatClient.create(chatModel), repository, validatorFactory.getValidator(),
-                        JsonMapper.builder().build(), Clock.systemUTC(), "gemini-2.5-flash");
+                        JsonMapper.builder().build(), Clock.systemUTC(),
+                        new ModelCallGuard(1, Duration.ofSeconds(25)), "gemini-2.5-flash");
 
                 assertTimeoutPreemptively(Duration.ofSeconds(7), () -> {
                     ImageAnalysisResponse response = service.analyzeRoomPhoto(UUID.randomUUID(), "room.png", PNG);

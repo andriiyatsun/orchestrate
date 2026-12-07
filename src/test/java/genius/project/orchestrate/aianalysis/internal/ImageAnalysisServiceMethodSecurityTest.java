@@ -21,6 +21,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -80,7 +81,7 @@ class ImageAnalysisServiceMethodSecurityTest {
                                                       SpringDataImageAnalysisRepository repository,
                                                       Validator validator) {
             return new ImageAnalysisServiceImpl(chatClient, repository, validator, JsonMapper.builder().build(),
-                    Clock.systemUTC(), "test-model");
+                    Clock.systemUTC(), new ModelCallGuard(1, Duration.ofSeconds(25)), "test-model");
         }
 
         @Bean

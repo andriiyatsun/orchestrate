@@ -7,6 +7,7 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
+import genius.project.orchestrate.common.exception.ServiceUnavailableException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
 import jakarta.validation.ConstraintViolation;
@@ -56,6 +57,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     private final Validator validator;
     private final JsonMapper jsonMapper;
     private final Clock clock;
+    private final ModelCallGuard modelCallGuard;
     private final String model;
 
     ImageAnalysisServiceImpl(ChatClient roomAnalysisChatClient,
@@ -63,12 +65,14 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                              Validator validator,
                              JsonMapper jsonMapper,
                              Clock clock,
+                             ModelCallGuard modelCallGuard,
                              @Value("${spring.ai.google.genai.chat.model}") String model) {
         this.chatClient = roomAnalysisChatClient;
         this.repository = repository;
         this.validator = validator;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+        this.modelCallGuard = modelCallGuard;
         this.model = model;
     }
 
@@ -87,8 +91,10 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
         RoomAnalysisResult result;
         boolean fallback;
         try {
-            result = requestModel(mimeType, content);
+            result = modelCallGuard.call(() -> requestModel(mimeType, content));
             fallback = false;
+        } catch (ServiceUnavailableException ex) {
+            throw ex;
         } catch (RuntimeException ex) {
             log.warn("Room photo analysis failed, saving fallback result: {}", ex.getMessage());
             result = FALLBACK_RESULT;

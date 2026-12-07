@@ -4,6 +4,7 @@ import genius.project.orchestrate.aianalysis.ImageAnalysisService;
 import genius.project.orchestrate.aianalysis.PhotoStatus;
 import genius.project.orchestrate.aianalysis.RoomZone;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
+import genius.project.orchestrate.common.exception.ServiceUnavailableException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.common.web.WebErrorMessages;
 import org.springframework.data.domain.Page;
@@ -73,6 +74,9 @@ class ImageAnalysisWebController {
         } catch (ValidationException ex) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
+        } catch (ServiceUnavailableException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.STATE_CHANGED));
         }
         return "redirect:/households/" + householdId + "/photos";
     }

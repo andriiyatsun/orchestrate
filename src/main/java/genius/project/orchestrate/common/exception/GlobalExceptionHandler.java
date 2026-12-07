@@ -64,6 +64,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleServiceUnavailable(ServiceUnavailableException ex, HttpServletRequest request) {
+        log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());
+        ProblemDetail body = Problems.create(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable",
+                ex.getMessage(), ex.getErrorCode(), request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
     @ExceptionHandler(InvalidStateTransitionException.class)
     public ResponseEntity<ProblemDetail> handleInvalidStateTransition(InvalidStateTransitionException ex, HttpServletRequest request) {
         log.warn("{}: {}", ex.getErrorCode(), ex.getMessage());

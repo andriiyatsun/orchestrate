@@ -54,6 +54,8 @@ public class ImageAnalysisController {
             @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
                     content = @Content(mediaType = "application/problem+json")),
             @ApiResponse(responseCode = "413", description = "Файл більший за дозволений розмір (PAYLOAD_TOO_LARGE)",
+                    content = @Content(mediaType = "application/problem+json")),
+            @ApiResponse(responseCode = "503", description = "Забагато одночасних аналізів (AI_ANALYSIS_BUSY)",
                     content = @Content(mediaType = "application/problem+json"))
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
