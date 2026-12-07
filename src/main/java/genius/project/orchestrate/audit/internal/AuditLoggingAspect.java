@@ -10,8 +10,13 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.expression.MethodBasedEvaluationContext;
+import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.Ordered;
+import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.core.annotation.Order;
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -26,6 +31,8 @@ public class AuditLoggingAspect {
 
     private final AuditLogService auditLogService;
     private final AuditActorProvider actorProvider;
+    private final ExpressionParser expressions = new SpelExpressionParser();
+    private final ParameterNameDiscoverer parameterNames = new DefaultParameterNameDiscoverer();
 
     AuditLoggingAspect(AuditLogService auditLogService, AuditActorProvider actorProvider) {
         this.auditLogService = auditLogService;
@@ -60,8 +67,7 @@ public class AuditLoggingAspect {
         try {
             MethodSignature signature = (MethodSignature) joinPoint.getSignature();
             String methodName = signature.getDeclaringType().getSimpleName() + "." + signature.getName();
-            String arguments = auditAction.logParameters()
-                    ? formatArguments(signature, joinPoint.getArgs()) : null;
+            String arguments = describeArguments(joinPoint, signature, auditAction);
             String resultText = auditAction.logResult() && result != null
                     ? String.valueOf(result) : null;
 
@@ -83,6 +89,16 @@ public class AuditLoggingAspect {
         } catch (RuntimeException ex) {
             log.error("Could not store audit record for action={}", auditAction.action(), ex);
         }
+    }
+
+    private String describeArguments(ProceedingJoinPoint joinPoint, MethodSignature signature,
+                                     AuditAction auditAction) {
+        if (!auditAction.details().isEmpty()) {
+            MethodBasedEvaluationContext context = new MethodBasedEvaluationContext(
+                    joinPoint.getTarget(), signature.getMethod(), joinPoint.getArgs(), parameterNames);
+            return expressions.parseExpression(auditAction.details()).getValue(context, String.class);
+        }
+        return auditAction.logParameters() ? formatArguments(signature, joinPoint.getArgs()) : null;
     }
 
     private static String formatArguments(MethodSignature signature, Object[] args) {

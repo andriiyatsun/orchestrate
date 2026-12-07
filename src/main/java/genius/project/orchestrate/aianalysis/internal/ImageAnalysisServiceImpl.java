@@ -7,6 +7,7 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
+import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
 import jakarta.validation.ConstraintViolation;
@@ -77,6 +78,9 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
     @Override
     @RequireMember
+    @AuditAction(action = "ANALYZE_ROOM_PHOTO", logParameters = false, logResult = false,
+            details = "'householdId=' + #householdId + ', fileName=' + #fileName "
+                    + "+ ', sizeBytes=' + (#content == null ? 0 : #content.length)")
     public ImageAnalysisResponse analyzeRoomPhoto(UUID householdId, String fileName, byte[] content) {
         if (content == null || content.length == 0) {
             throw new ValidationException("EMPTY_FILE", "The uploaded file is empty");

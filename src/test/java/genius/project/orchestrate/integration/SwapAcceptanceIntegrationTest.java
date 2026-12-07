@@ -84,6 +84,8 @@ class SwapAcceptanceIntegrationTest extends IntegrationTestBase {
         assertThat(db.count("rotation_order", "chore_id = ? and position = 1 and user_id = ?", chore, alice))
                 .isEqualTo(1);
         assertThat(db.count("rotation_schedules", "chore_id = ? and current_index = 0", chore)).isEqualTo(1);
+        assertThat(db.count("audit_log",
+                "action = 'APPLY_TURN_SWAP' and user_id is null and arguments like 'actor=SYSTEM%'")).isEqualTo(1);
     }
 
     @Test

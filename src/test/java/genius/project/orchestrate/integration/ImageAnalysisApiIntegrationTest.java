@@ -136,6 +136,8 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
                 .containsEntry("fallback", false);
         assertThat((String) row.get("suggestions_json")).contains("Помити посуд", "\"estimatedMinutes\":20");
         assertThat((Long) row.get("processing_time_ms")).isNotNegative();
+        assertThat(db.text("select arguments from audit_log where action = 'ANALYZE_ROOM_PHOTO' and success"))
+                .isEqualTo("householdId=" + household + ", fileName=kitchen.png, sizeBytes=" + PNG.length);
         assertThat(row.get("created_at")).isNotNull();
     }
 

@@ -1,5 +1,7 @@
 package genius.project.orchestrate.chore.internal;
 
+import genius.project.orchestrate.audit.AuditLogService;
+import genius.project.orchestrate.audit.AuditRecord;
 import genius.project.orchestrate.chore.ChoreParticipantService;
 import genius.project.orchestrate.chore.internal.service.FormerMemberCleanup;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
@@ -9,6 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.time.Clock;
 
 /**
  * Прибирає колишнього учасника дому з усіх ротацій цього дому.
@@ -27,13 +32,27 @@ class HouseholdMemberRemovedListener {
     private final ChoreRepository choreRepository;
     private final FormerMemberCleanup formerMemberCleanup;
     private final ScheduledSwapRepository scheduledSwapRepository;
+    private final AuditLogService auditLogService;
+    private final Clock clock;
 
     HouseholdMemberRemovedListener(ChoreRepository choreRepository,
                                    FormerMemberCleanup formerMemberCleanup,
-                                   ScheduledSwapRepository scheduledSwapRepository) {
+                                   ScheduledSwapRepository scheduledSwapRepository,
+                                   AuditLogService auditLogService,
+                                   Clock clock) {
         this.choreRepository = choreRepository;
         this.formerMemberCleanup = formerMemberCleanup;
         this.scheduledSwapRepository = scheduledSwapRepository;
+        this.auditLogService = auditLogService;
+        this.clock = clock;
+    }
+
+    @TransactionalEventListener
+    void recordRemoval(MemberRemovedFromHousehold event) {
+        auditLogService.record(AuditRecord.success(null, "REMOVE_FORMER_MEMBER_FROM_ROTATIONS",
+                "HouseholdMemberRemovedListener.on",
+                "actor=SYSTEM, householdId=%s, userId=%s".formatted(event.householdId(), event.userId()),
+                null, clock.instant(), 0));
     }
 
     @EventListener
