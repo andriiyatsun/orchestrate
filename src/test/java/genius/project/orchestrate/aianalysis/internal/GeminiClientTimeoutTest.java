@@ -2,6 +2,7 @@ package genius.project.orchestrate.aianalysis.internal;
 
 import com.google.genai.Client;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +59,7 @@ class GeminiClientTimeoutTest {
                 ImageAnalysisServiceImpl service = new ImageAnalysisServiceImpl(
                         ChatClient.create(chatModel), repository, validatorFactory.getValidator(),
                         JsonMapper.builder().build(), Clock.systemUTC(),
-                        new ModelCallGuard(1, Duration.ofSeconds(25)), analysisCache(), "gemini-2.5-flash");
+                        new ModelCallGuard(1, Duration.ofSeconds(25)), analysisCache(), new SimpleMeterRegistry(), "gemini-2.5-flash");
 
                 assertTimeoutPreemptively(Duration.ofSeconds(7), () -> {
                     ImageAnalysisResponse response = service.analyzeRoomPhoto(UUID.randomUUID(), "room.png", PNG);

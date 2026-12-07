@@ -10,6 +10,7 @@ import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseExcep
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +42,8 @@ import java.util.stream.Collectors;
 class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
     private static final Logger log = LoggerFactory.getLogger(ImageAnalysisServiceImpl.class);
+
+    static final String ANALYSIS_METRIC = "orchestrate.ai.analysis";
 
     private static final String USER_PROMPT = "Analyze this room photo and suggest household chores.";
 
@@ -60,6 +64,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     private final Clock clock;
     private final ModelCallGuard modelCallGuard;
     private final RoomAnalysisCache analysisCache;
+    private final MeterRegistry meterRegistry;
     private final String model;
 
     ImageAnalysisServiceImpl(ChatClient roomAnalysisChatClient,
@@ -69,6 +74,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                              Clock clock,
                              ModelCallGuard modelCallGuard,
                              RoomAnalysisCache analysisCache,
+                             MeterRegistry meterRegistry,
                              @Value("${spring.ai.google.genai.chat.model}") String model) {
         this.chatClient = roomAnalysisChatClient;
         this.repository = repository;
@@ -77,6 +83,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
         this.clock = clock;
         this.modelCallGuard = modelCallGuard;
         this.analysisCache = analysisCache;
+        this.meterRegistry = meterRegistry;
         this.model = model;
     }
 
@@ -99,12 +106,14 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
         RoomAnalysisResult result;
         String suggestionsJson;
         boolean fallback;
+        String outcome;
         try {
             Optional<RoomAnalysisResult> cached = analysisCache.find(cacheKey);
             result = cached.orElseGet(() -> modelCallGuard.call(() -> requestModel(mimeType, content)));
             validate(result);
             suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = false;
+            outcome = cached.isPresent() ? "cached" : "success";
             if (cached.isEmpty()) {
                 analysisCache.store(cacheKey, result);
             }
@@ -114,8 +123,11 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
             result = FALLBACK_RESULT;
             suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = true;
+            outcome = "fallback";
         }
-        long processingTimeMs = (System.nanoTime() - startedAt) / 1_000_000;
+        long elapsedNanos = System.nanoTime() - startedAt;
+        long processingTimeMs = elapsedNanos / 1_000_000;
+        meterRegistry.timer(ANALYSIS_METRIC, "outcome", outcome).record(elapsedNanos, TimeUnit.NANOSECONDS);
 
         ImageAnalysisEntity saved = repository.save(new ImageAnalysisEntity(
                 UUID.randomUUID(),

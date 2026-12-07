@@ -4,6 +4,7 @@ import genius.project.orchestrate.aianalysis.ImageAnalysisService;
 import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.household.internal.HouseholdAccess;
 import genius.project.orchestrate.support.SecurityContexts;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -83,7 +84,7 @@ class ImageAnalysisServiceMethodSecurityTest {
                                                       Validator validator) {
             return new ImageAnalysisServiceImpl(chatClient, repository, validator, JsonMapper.builder().build(),
                     Clock.systemUTC(), new ModelCallGuard(1, Duration.ofSeconds(25)),
-                    new RoomAnalysisCache(new ConcurrentMapCacheManager()), "test-model");
+                    new RoomAnalysisCache(new ConcurrentMapCacheManager()), new SimpleMeterRegistry(), "test-model");
         }
 
         @Bean

@@ -1,6 +1,7 @@
 package genius.project.orchestrate.aianalysis.internal;
 
 import genius.project.orchestrate.common.exception.ValidationException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ class ImageAnalysisServiceImplValidationTest {
         repository = mock(SpringDataImageAnalysisRepository.class);
         service = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
                 JsonMapper.builder().build(), Clock.systemUTC(),
-                new ModelCallGuard(1, Duration.ofSeconds(25)), mock(RoomAnalysisCache.class), "gemini-2.5-flash");
+                new ModelCallGuard(1, Duration.ofSeconds(25)), mock(RoomAnalysisCache.class), new SimpleMeterRegistry(), "gemini-2.5-flash");
     }
 
     @Test
@@ -39,7 +40,7 @@ class ImageAnalysisServiceImplValidationTest {
         ModelCallGuard brokenGuard = mock(ModelCallGuard.class);
         when(brokenGuard.call(any())).thenThrow(new IllegalStateException("bug"));
         ImageAnalysisServiceImpl broken = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
-                JsonMapper.builder().build(), Clock.systemUTC(), brokenGuard, mock(RoomAnalysisCache.class), "gemini-2.5-flash");
+                JsonMapper.builder().build(), Clock.systemUTC(), brokenGuard, mock(RoomAnalysisCache.class), new SimpleMeterRegistry(), "gemini-2.5-flash");
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
 
         assertThatThrownBy(() -> broken.analyzeRoomPhoto(UUID.randomUUID(), "room.png", png))
