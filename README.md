@@ -31,6 +31,8 @@
 - [Розгортання: Docker Compose](#розгортання-docker-compose)
 - [Аудит бізнес-операцій](#аудит-бізнес-операцій)
 
+Кеш, Spring Batch і метрики — окремий документ: [`docs/cache-and-batch.md`](docs/cache-and-batch.md).
+
 Схема бази даних і правила роботи з БД — окремий документ: [`README-db.md`](README-db.md).
 
 ---
@@ -617,6 +619,9 @@ Content-Type: application/problem+json
 | `SwapStrategy` + реалізації | `chore/internal/service/strategy/` |
 | Збір стратегій без `@Qualifier` | `RotationServiceImpl` конструктор (`List<SwapStrategy>`) |
 | `RotationSchedule.swapParticipants` | `chore/internal/domain/RotationSchedule.java` |
+| Асинхронність, планування, `Clock`, кеш | `common/config/` |
+| Експорт і очищення журналу аудиту (Spring Batch) | `audit/internal/AuditExportJobConfiguration.java` |
+| Імпорт обов'язків із CSV (Spring Batch) | `chore/internal/imports/` |
 | Слухач події обміну (синхронний, змінює ротацію) | `chore/internal/TurnSwapRequestedEventListener` (`@EventListener`) |
 | Сповіщення про обмін (асинхронне, після коміту) | `notification/internal/ChoreNotificationListener` (`@ApplicationModuleListener`) |
 | JWT-генерація | `identity/JwtService.java` |
@@ -627,7 +632,7 @@ Content-Type: application/problem+json
 | `AuthenticationManager` | `identity/internal/AuthenticationManagerConfig.java` |
 | Помилка логіну в `ProblemDetail` | `common/exception/GlobalExceptionHandler.java` → `handleAuthentication` |
 | API журналу аудиту (`AuditLogService`, `AuditRecord`) | `audit/` |
-| `AuditLogEntity`, `SpringDataAuditLogRepository` (Spring Data JPA, `save` у `REQUIRES_NEW`) | `audit/internal/` |
+| `AuditLogEntity`, `SpringDataAuditLogRepository` (Spring Data JPA), `AuditLogWriter` (`REQUIRES_NEW`) | `audit/internal/` |
 | Збереження аудиту без підміни винятку бізнес-методу | `audit/internal/JpaAuditLogService.java` |
 
 Реалізація `canTransitionTo` (на прикладі `SwapRequestStatus`):

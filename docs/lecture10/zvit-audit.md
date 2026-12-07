@@ -6,7 +6,7 @@
 **Фактичний ланцюжок збереження:**
 `AuditLoggingAspect` передає сформований `AuditRecord` у `AuditLogService`. Реалізація `JpaAuditLogService` викликає `AuditLogWriter`, який безпосередньо зберігає сутність через `AuditLogRepository`. 
 
-Для гарантії збереження записів навіть при відкаті бізнес-транзакції (наприклад, через `ValidationException` або `BusinessRuleViolationException`) використовується `@Transactional(propagation = Propagation.REQUIRES_NEW)` на рівні `AuditLogWriter` (та продубльовано в override методу `save` у `AuditLogRepository`). Оригінальний виняток бізнес-методу не поглинається аспектом, а коректно прокидається далі.
+Для гарантії збереження записів навіть при відкаті бізнес-транзакції (наприклад, через `ValidationException` або `BusinessRuleViolationException`) використовується `@Transactional(propagation = Propagation.REQUIRES_NEW)` на рівні `AuditLogWriter`. Оригінальний виняток бізнес-методу не поглинається аспектом, а коректно прокидається далі.
 
 ## 2. Результати перевірки
 

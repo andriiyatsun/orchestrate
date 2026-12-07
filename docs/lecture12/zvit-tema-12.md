@@ -29,7 +29,9 @@ public void logActiveInvitationCodes() {
 }
 ```
 
-Інтервали винесені у `application.properties` (`orchestrate.scheduling.*`). Планувальник увімкнено `@EnableScheduling` у `SchedulingConfiguration`.
+Інтервали винесені у `application.properties` (`orchestrate.scheduling.*`). Планувальник увімкнено `@EnableScheduling` у `common/config/InfrastructureConfiguration`.
+
+Усі три задачі демонстраційні: їх вмикає властивість `orchestrate.scheduling.demo.enabled`, у профілі `prod` вона вимкнена.
 
 ## 3. Задачі ShedLock
 
@@ -48,7 +50,7 @@ CREATE TABLE shedlock (
 );
 ```
 
-- Конфігурація (`SchedulingConfiguration`): `@EnableSchedulerLock(defaultLockAtMostFor = "PT10M")` і бін `LockProvider` на `JdbcTemplateLockProvider` з `usingDbTime()`, тобто час замків береться з годинника БД.
+- Конфігурація (`InfrastructureConfiguration`): `@EnableSchedulerLock(defaultLockAtMostFor = "PT10M")` і бін `LockProvider` на `JdbcTemplateLockProvider` з `usingDbTime()`, тобто час замків береться з годинника БД.
 
 ### 3.2. Задачі
 
@@ -61,7 +63,7 @@ CREATE TABLE shedlock (
 - `InvitationCodeCleanupJob` видаляє коди, прострочені довше за 24 години (`expires_at < now - retention`).
 - `ScheduledSwapCleanupJob` видаляє записи `scheduled_swaps`, номер циклу яких менший за поточний цикл ротації завдання.
 - Навіщо окрема задача `ScheduledSwapCleanupJob`, якщо `advance()` теж чистить: під час переходу на новий цикл застарілі обміни видаляються лише для одного завдання. Задача є страховкою для всіх завдань, наприклад, якщо запис лишився після збою. Завдання без розкладу ротації вона не чіпає.
-- `PendingCompletionReminderJob` рахує `chore_completions` зі статусом `PENDING` старше за 24 години і пише кількість у лог.
+- `PendingCompletionReminderJob` знаходить `chore_completions` зі статусом `PENDING` старше за 24 години і для кожного дому надсилає сповіщення `chore.pending-completions` з кількістю, найстарішим виконанням і мешканцями, які мають право `CONFIRM_COMPLETIONS`.
 
 Приклад (`InvitationCodeCleanupJob`):
 
@@ -76,7 +78,7 @@ public void purgeExpiredInvitationCodes() { ... }
 - Імена замків унікальні й коротші за 64 символи.
 - `lockAtMostFor` більший за реальну тривалість задачі (мілісекунди) і менший за інтервал запуску.
 - `lockAtLeastFor = PT1M` не дає другому вузлу повторно запустити задачу одразу після першого.
-- ShedLock не гарантує Exactly-Once, тому задачі ідемпотентні: очищення видаляє записи за умовою, нагадування лише читає.
+- ShedLock не гарантує Exactly-Once, тому задачі ідемпотентні: очищення видаляє записи за умовою, нагадування даних не змінює.
 
 ## 4. Перевірка на двох інстансах
 
