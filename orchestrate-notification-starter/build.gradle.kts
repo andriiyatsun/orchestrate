@@ -55,5 +55,5 @@ tasks.named<JacocoReport>("jacocoTestReport") {
         xml.required = true
         html.required = true
     }
-    executionData.setFrom(fileTree(layout.buildDirectory).include("**/*.exec"))
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"))
 }
