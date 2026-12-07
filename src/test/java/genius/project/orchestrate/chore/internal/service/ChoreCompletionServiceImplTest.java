@@ -206,17 +206,19 @@ class ChoreCompletionServiceImplTest {
         @Test
         @DisplayName("approved=true: status CONFIRMED, rotation advances")
         void approved_Confirmed_AdvancesRotation() {
-            ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
+            ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
             when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
+            when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
 
             CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
             assertThat(result.confirmedBy().id()).isEqualTo(USER_B);
+            assertThat(result.completedBy().id()).isEqualTo(USER_A);
             verify(rotationService).advance(CHORE_ID);
         }
 

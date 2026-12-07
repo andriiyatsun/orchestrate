@@ -1,7 +1,6 @@
 package genius.project.orchestrate.identity;
 
 import com.jayway.jsonpath.JsonPath;
-import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,13 +23,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import genius.project.orchestrate.support.IntegrationTest;
 
 /**
  * Наскрізний сценарій безпеки API: реєстрація, вхід, JWT, 401 і 403 на реальній БД.
  */
-@SpringBootTest
 @Transactional
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class SecurityFlowIntegrationTest {
 
     private static final String PASSWORD = "correct-horse-battery";

@@ -35,6 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 class AuthControllerTest {
 
+    @org.springframework.beans.factory.annotation.Value("${security.jwt.expiration-minutes}")
+    long expirationMinutes;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -65,7 +68,7 @@ class AuthControllerTest {
 
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
         when(jwtService.generateToken(eq(principal), any())).thenReturn("signed.jwt.token");
-        when(jwtService.getExpirationMillis()).thenReturn(900_000L);
+        when(jwtService.getExpirationMillis()).thenReturn(expirationMinutes * 60_000L);
         when(refreshTokens.issue(principal.getId())).thenReturn("opaque-refresh");
         when(refreshTokens.lifetime()).thenReturn(Duration.ofDays(14));
 
@@ -77,7 +80,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("signed.jwt.token"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.expiresIn").value(expirationMinutes * 60))
                 .andExpect(jsonPath("$.refreshToken").value("opaque-refresh"))
                 .andExpect(jsonPath("$.refreshExpiresIn").value(1_209_600));
     }

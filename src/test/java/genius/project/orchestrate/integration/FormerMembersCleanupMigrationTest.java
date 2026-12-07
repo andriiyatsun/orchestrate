@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.sql.Connection;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * колишній учасник дому зникає з ротації, позиції перенумеровуються, відповідальний зберігається,
  * а відкладені обміни й незавершені запити колишнього учасника прибираються.
  */
+@Tag("integration")
 class FormerMembersCleanupMigrationTest {
 
     private static final PostgreSQLContainer POSTGRES =

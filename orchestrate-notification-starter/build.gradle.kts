@@ -2,12 +2,17 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     `java-library`
+    jacoco
     id("io.spring.dependency-management")
 }
 
 group = "genius.project"
 version = "0.0.1-SNAPSHOT"
 description = "Спільний стартер сповіщень команди Orchestrate"
+
+jacoco {
+    toolVersion = "0.8.16"
+}
 
 java {
     toolchain {
@@ -42,4 +47,14 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+// Звіт покриття стартера: ті самі правила, що в корені — дані з усіх *.exec, HTML і XML.
+tasks.named<JacocoReport>("jacocoTestReport") {
+    mustRunAfter(tasks.withType<Test>())
+    doFirst { delete(layout.buildDirectory.dir("reports/jacoco/test")) }
+    reports {
+        xml.required = true
+        html.required = true
+    }
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"))
 }

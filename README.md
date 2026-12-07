@@ -663,6 +663,33 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 
 Шляхи наведено відносно `src/test/java/genius/project/orchestrate/`.
 
+Тести поділені на три категорії за тим, що вони реально використовують; категорія позначається тегом
+на анотації (`support/IntegrationTest` — `integration`, `support/E2ETest` — `e2e`), а не на кожному класі.
+
+| Категорія | Що використовує | Задача Gradle |
+|---|---|---|
+| Юніт | Лише JUnit і Mockito, без Spring-контексту, Docker не потрібен. Зрізи `@WebMvcTest` також належать сюди | `./gradlew unitTest` |
+| Інтеграційна | Повний Spring-контекст і справжній PostgreSQL у Testcontainers | `./gradlew integrationTest` |
+| Наскрізна | Справжній браузер (Playwright) проти запущеного застосунку і PostgreSQL | `./gradlew e2eTest` |
+
+### Покриття тестами
+
+Покриття збирає JaCoCo 0.8.16 з усіх тестових задач (`test`, `unitTest`, `integrationTest`, `e2eTest`): дані пишуться в `build/jacoco/*.exec` і в такий самий каталог стартера, а звіт читає всі `*.exec`, тому його можна будувати після будь-якої категорії.
+
+```
+./gradlew test jacocoTestReport          # звіт кореневого модуля
+./gradlew jacocoAggregatedReport         # корінь + стартер в одному звіті; спершу виконує тести обох
+```
+
+- HTML: `build/reports/jacoco/test/html/index.html`, XML: `build/reports/jacoco/test/jacocoTestReport.xml`;
+- стартер: `orchestrate-notification-starter/build/reports/jacoco/test/…`;
+- агрегат: `build/reports/jacoco/aggregated/…`.
+
+Зі звіту виключені лише згенеровані MapStruct-класи (`*MapperImpl`) і головний клас застосунку `OrchestrateApplication`. Порогів покриття (quality gate) немає: звіт інформаційний. Покриття збирається окремим викликом — `check` і CI його не будують.
+
+`./gradlew test` запускає всі три категорії разом, кожен тест рівно один раз; `check` залежить лише від
+`test`, тому категорії не дублюють прогін.
+
 Юніт-тести (без Spring-контексту) Docker не потребують. Тести з контекстом і базою — інтеграційні:
 вони піднімають PostgreSQL 17 у Testcontainers через `TestcontainersConfiguration`, тому для них
 потрібен запущений Docker. Спільного статичного контейнера немає: кожна конфігурація контексту

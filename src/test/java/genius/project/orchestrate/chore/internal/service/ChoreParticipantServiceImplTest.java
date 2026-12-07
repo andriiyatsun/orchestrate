@@ -57,6 +57,7 @@ class ChoreParticipantServiceImplTest {
     @InjectMocks
     private ChoreParticipantServiceImpl service;
 
+    private static final Instant NOW = Instant.parse("2026-05-01T10:00:00Z");
     private static final UUID CHORE_ID = UUID.randomUUID();
     private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
     private static final UUID USER_A = UUID.randomUUID();
@@ -288,6 +289,39 @@ class ChoreParticipantServiceImplTest {
         }
     }
 
+    @Nested
+    @DisplayName("listParticipants")
+    class ListParticipants {
+
+        @Test
+        @DisplayName("повертає учасників із показаними іменами")
+        void returnsParticipantsWithDisplayNames() {
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+            when(participantStore.findByChoreId(CHORE_ID)).thenReturn(List.of(
+                    new ChoreParticipant(CHORE_ID, USER_A, NOW, false),
+                    new ChoreParticipant(CHORE_ID, USER_B, NOW, true)));
+            when(userClient.displayNamesOf(any())).thenReturn(
+                    java.util.Map.of(USER_A, "Анна", USER_B, "Богдан"));
+
+            List<ParticipantResponse> participants = service.listParticipants(HOUSEHOLD_ID, CHORE_ID);
+
+            assertThat(participants).hasSize(2);
+            assertThat(participants.get(0).user().id()).isEqualTo(USER_A);
+            assertThat(participants.get(0).user().displayName()).isEqualTo("Анна");
+            assertThat(participants.get(1).user().id()).isEqualTo(USER_B);
+            assertThat(participants.get(1).addedByAdmin()).isTrue();
+        }
+
+        @Test
+        @DisplayName("обов'язок іншого дому: RESOURCE_NOT_FOUND")
+        void otherHouseholdChore_NotFound() {
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore()));
+
+            assertThatThrownBy(() -> service.listParticipants(UUID.randomUUID(), CHORE_ID))
+                    .isInstanceOf(ResourceNotFoundException.class)
+                    .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
+        }
+    }
     private Chore chore() {
         return new Chore(CHORE_ID, HOUSEHOLD_ID, "Dishes", null, 7, false, Instant.now());
     }

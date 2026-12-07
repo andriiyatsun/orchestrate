@@ -210,4 +210,86 @@ class GlobalExceptionHandlerTest {
             throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
         }
     }
+    @Test
+    @DisplayName("ConstraintViolationException: 400 із переліком полів")
+    void constraintViolation_Returns400WithFieldErrors() {
+        jakarta.validation.Validator validator = jakarta.validation.Validation
+                .buildDefaultValidatorFactory().getValidator();
+        java.util.Set<jakarta.validation.ConstraintViolation<ValidatedBean>> violations =
+                validator.validate(new ValidatedBean(""));
+        jakarta.servlet.http.HttpServletRequest request =
+                org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
+        org.mockito.Mockito.when(request.getRequestURI()).thenReturn("/api/v1/validated");
+
+        var response = new GlobalExceptionHandler().handleConstraintViolation(
+                new jakarta.validation.ConstraintViolationException(violations), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getProperties().get("errors")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("ServiceUnavailableException: 503 із кодом помилки")
+    void serviceUnavailable_Returns503() {
+        jakarta.servlet.http.HttpServletRequest request =
+                org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
+        org.mockito.Mockito.when(request.getRequestURI()).thenReturn("/api/v1/ai");
+
+        var response = new GlobalExceptionHandler().handleServiceUnavailable(
+                new ServiceUnavailableException("AI_UNAVAILABLE", "Model is not reachable"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getProperties().get("code")).isEqualTo("AI_UNAVAILABLE");
+    }
+
+    /** Бін із порушенням обмеження: потрібен, щоб отримати справжній ConstraintViolation. */
+    static class ValidatedBean {
+
+        @NotBlank
+        private final String name;
+
+        ValidatedBean(String name) {
+            this.name = name;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
+    @Test
+    @DisplayName("Нечитабельне тіло без посилання Jackson: 400 без переліку полів")
+    void unreadableBodyWithoutJacksonReference_Returns400WithoutFieldErrors() {
+        var exception = new org.springframework.http.converter.HttpMessageNotReadableException(
+                "broken", new java.io.IOException("stream closed"),
+                (org.springframework.http.HttpInputMessage) null);
+        var request = new org.springframework.web.context.request.ServletWebRequest(
+                new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/v1/items"));
+
+        var response = new GlobalExceptionHandler().handleHttpMessageNotReadable(
+                exception, new org.springframework.http.HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isInstanceOf(org.springframework.http.ProblemDetail.class);
+        var body = (org.springframework.http.ProblemDetail) response.getBody();
+        assertThat(body.getProperties().get("code")).isEqualTo("MALFORMED_REQUEST_BODY");
+        assertThat(body.getProperties().get("errors")).isNull();
+    }
+
+    @Test
+    @DisplayName("Запит без сервлет-контексту: URI у відповіді порожній, але відповідь будується")
+    void requestWithoutServletContext_ReturnsResponse() {
+        var request = org.mockito.Mockito.mock(org.springframework.web.context.request.WebRequest.class);
+        var exception = new org.springframework.http.converter.HttpMessageNotReadableException(
+                "broken", new java.io.IOException("io"),
+                (org.springframework.http.HttpInputMessage) null);
+
+        var response = new GlobalExceptionHandler().handleHttpMessageNotReadable(
+                exception, new org.springframework.http.HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
 }

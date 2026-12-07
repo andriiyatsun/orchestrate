@@ -1,5 +1,9 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
+import genius.project.orchestrate.chore.internal.repository.RotationRepository;
+import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
+import genius.project.orchestrate.chore.internal.repository.ChoreParticipantRepository;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
@@ -20,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -39,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 class ChorePersistenceTest {
 
     private static final UUID USER_1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
@@ -219,5 +225,107 @@ class ChorePersistenceTest {
                 .setParameter("id", choreId)
                 .getSingleResult();
         return ((Number) result).longValue();
+    }
+    // -------------------------------------------------------------------------
+    // Читання, яке не покривали інші тести
+    // -------------------------------------------------------------------------
+
+    @Nested
+    @DisplayName("читання колекцій та складеного ключа")
+    class Reads {
+
+        @Test
+        @DisplayName("findAll повертає обов'язки всіх домів")
+        void findAll_ReturnsChores() {
+            assertThat(ChoreRepository.findAll())
+                    .extracting(chore -> chore.id())
+                    .contains(SEED_CHORE_1, SEED_CHORE_2);
+        }
+
+        @Test
+        @DisplayName("findAllWithParticipants віддає учасників завантаженими")
+        void findAllWithParticipants_ReturnsParticipants() {
+            assertThat(ChoreRepository.findAllWithParticipants(HOUSEHOLD))
+                    .isNotEmpty()
+                    .allSatisfy(chore -> assertThat(chore.participants()).isNotNull());
+        }
+
+        @Test
+        @DisplayName("findAll для дому без обов'язків порожній")
+        void findAllByHouseholdId_EmptyForUnknownHousehold() {
+            assertThat(ChoreRepository.findAllByHouseholdId(UUID.randomUUID())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("складений ключ учасника рівний за однаковими полями і має стабільний hashCode")
+        void participantId_EqualsAndHashCode() {
+            ChoreParticipantId first = new ChoreParticipantId(SEED_CHORE_1, USER_1);
+            ChoreParticipantId second = new ChoreParticipantId(SEED_CHORE_1, USER_1);
+            ChoreParticipantId other = new ChoreParticipantId(SEED_CHORE_2, USER_1);
+
+            assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+            assertThat(first).isNotEqualTo(other).isNotEqualTo(null).isNotEqualTo("string");
+        }
+    }
+
+    @Nested
+    @DisplayName("читання учасників, виконань, обмінів і розкладів")
+    class RelatedReads {
+
+        @Autowired
+        private ChoreParticipantRepository participantRepository;
+
+        @Autowired
+        private ChoreCompletionRepository completionRepository;
+
+        @Autowired
+        private ScheduledSwapRepository scheduledSwapRepository;
+
+        @Autowired
+        private RotationRepository rotationRepository;
+
+        @Test
+        @DisplayName("учасники читаються за обов'язком і за парою обов'язок-користувач")
+        void participants_ByChoreAndByUser() {
+            entityManager.createNativeQuery("insert into chore_participants (chore_id, user_id, joined_at) "
+                            + "values (:chore, :user, current_timestamp)")
+                    .setParameter("chore", SEED_CHORE_1)
+                    .setParameter("user", USER_1)
+                    .executeUpdate();
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(participantRepository.findByChoreId(SEED_CHORE_1))
+                    .extracting(participant -> participant.userId())
+                    .containsExactly(USER_1);
+            assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, USER_1)).isPresent();
+            assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, UUID.randomUUID()))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("виконання читаються за обов'язком і списком обов'язків")
+        void completions_ByChoreAndByChores() {
+            assertThat(completionRepository.findByChoreId(SEED_CHORE_1)).isNotNull();
+            assertThat(completionRepository.findPendingByChoreIds(List.of(SEED_CHORE_1, SEED_CHORE_2)))
+                    .isNotNull();
+            assertThat(completionRepository.findPendingByChoreIds(List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("відкладені обміни читаються за списком обов'язків")
+        void scheduledSwaps_ByChores() {
+            assertThat(scheduledSwapRepository.findByChoreIds(List.of(SEED_CHORE_1, SEED_CHORE_2)))
+                    .isNotNull();
+            assertThat(scheduledSwapRepository.findByChoreIds(List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("розклади читаються за списком обов'язків")
+        void rotations_ByChores() {
+            assertThat(rotationRepository.findAllByChoreIds(List.of(SEED_CHORE_1, SEED_CHORE_2)))
+                    .isNotNull();
+            assertThat(rotationRepository.findAllByChoreIds(List.of())).isEmpty();
+        }
     }
 }

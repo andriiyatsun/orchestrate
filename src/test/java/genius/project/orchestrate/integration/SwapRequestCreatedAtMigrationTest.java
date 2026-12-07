@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.sql.Connection;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * значення, записане до міграції, позначає той самий момент часу в UTC і після неї, навіть коли
  * часова зона сесії не UTC.
  */
+@Tag("integration")
 class SwapRequestCreatedAtMigrationTest {
 
     private static final PostgreSQLContainer POSTGRES =

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -39,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 class HouseholdPersistenceTest {
 
     private static final Instant BASE = Instant.parse("2026-03-01T10:00:00Z");
@@ -326,5 +328,25 @@ class HouseholdPersistenceTest {
         entityManager.flush();
         entityManager.clear();
         statistics.clear();
+    }
+    @Nested
+    @DisplayName("складений ключ членства")
+    class MembershipKey {
+
+        @Test
+        @DisplayName("однакові поля дають рівні ключі з однаковим hashCode")
+        void equalsAndHashCode() {
+            java.util.UUID household = java.util.UUID.randomUUID();
+            java.util.UUID user = java.util.UUID.randomUUID();
+
+            MembershipId first = new MembershipId(household, user);
+            MembershipId same = new MembershipId(household, user);
+            MembershipId otherUser = new MembershipId(household, java.util.UUID.randomUUID());
+            MembershipId otherHousehold = new MembershipId(java.util.UUID.randomUUID(), user);
+
+            assertThat(first).isEqualTo(same).hasSameHashCodeAs(same);
+            assertThat(first).isNotEqualTo(otherUser).isNotEqualTo(otherHousehold)
+                    .isNotEqualTo(null).isNotEqualTo("string");
+        }
     }
 }

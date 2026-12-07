@@ -11,6 +11,7 @@ import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 })
 @Transactional
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 class UserPersistenceTest {
 
     private static final Instant T1 = Instant.parse("2026-01-01T10:00:00Z");

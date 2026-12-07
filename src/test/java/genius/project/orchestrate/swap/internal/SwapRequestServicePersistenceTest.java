@@ -12,11 +12,12 @@ import genius.project.orchestrate.swap.dto.SwapRequestSummaryResponse;
 import genius.project.orchestrate.swap.dto.SwapRequestUpdateRequest;
 import genius.project.orchestrate.swap.exception.DuplicateSwapRequestException;
 import genius.project.orchestrate.swap.SwapRequestStatus;
-import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -35,10 +36,11 @@ import static org.mockito.Mockito.when;
 /**
  * Перевіряє роботу SwapRequestService поверх реального репозиторію PostgreSQL.
  */
-@SpringBootTest
 @Transactional
 @Sql(scripts = "/db/test-seed/referenced-aggregates.sql")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 class SwapRequestServicePersistenceTest {
 
     private static final UUID HOUSEHOLD_ID = UUID.fromString("00000000-0000-0000-0000-0000000000b1");

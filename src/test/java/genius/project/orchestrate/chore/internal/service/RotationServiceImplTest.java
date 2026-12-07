@@ -54,6 +54,9 @@ class RotationServiceImplTest {
     private ChoreRepository choreRepository;
 
     @Mock
+    private ChoreHouseholdIndex householdIndex;
+
+    @Mock
     private UserClient userClient;
 
     private static final Instant FIXED_INSTANT = Instant.parse("2026-05-01T10:00:00Z");
@@ -72,7 +75,7 @@ class RotationServiceImplTest {
                 new PermanentSwapStrategy(),
                 new TemporarySwapStrategy(fixedClock));
         service = new RotationServiceImpl(rotationRepository, scheduledSwapRepository,
-                choreRepository, fixedClock, strategies, userClient, mock(ChoreHouseholdIndex.class));
+                choreRepository, fixedClock, strategies, userClient, householdIndex);
     }
 
     @Nested
@@ -535,6 +538,32 @@ class RotationServiceImplTest {
 
         private Chore chore(int recurrenceDays) {
             return new Chore(CHORE_ID, HOUSEHOLD_ID, "Сміття", null, recurrenceDays, false, FIXED_INSTANT);
+        }
+    }
+    @Nested
+    @DisplayName("getScheduleInHousehold")
+    class GetScheduleInHousehold {
+
+        private static final UUID HOUSEHOLD_ID = UUID.randomUUID();
+
+        @Test
+        @DisplayName("обов'язок належить дому: повертає розклад")
+        void returnsSchedule() {
+            when(householdIndex.householdIdOf(CHORE_ID)).thenReturn(Optional.of(HOUSEHOLD_ID));
+            when(rotationRepository.findByChoreId(CHORE_ID))
+                    .thenReturn(Optional.of(schedule(List.of(USER_A, USER_B), 0, 1)));
+
+            assertThat(service.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID)).isPresent();
+        }
+
+        @Test
+        @DisplayName("обов'язок іншого дому: RESOURCE_NOT_FOUND")
+        void otherHousehold_NotFound() {
+            when(householdIndex.householdIdOf(CHORE_ID)).thenReturn(Optional.of(UUID.randomUUID()));
+
+            assertThatThrownBy(() -> service.getScheduleInHousehold(HOUSEHOLD_ID, CHORE_ID))
+                    .isInstanceOf(ResourceNotFoundException.class)
+                    .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
         }
     }
     private RotationSchedule schedule(List<UUID> order, int index, int cycle) {

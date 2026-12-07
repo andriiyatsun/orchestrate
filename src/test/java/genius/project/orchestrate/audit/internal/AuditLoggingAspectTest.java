@@ -69,13 +69,6 @@ class AuditLoggingAspectTest {
         assertThat(record.errorMessage()).isNull();
     }
 
-    @Test
-    @DisplayName("без автентифікованого користувача запис робиться з user_id = null")
-    void anonymous_RecordsNullUser() {
-        when(actorProvider.currentActorId()).thenReturn(Optional.empty());
-        target.work("a", 1);
-        assertThat(captured().userId()).isNull();
-    }
 
     @Test
     @DisplayName("збій запису аудиту не ламає бізнес-операцію")

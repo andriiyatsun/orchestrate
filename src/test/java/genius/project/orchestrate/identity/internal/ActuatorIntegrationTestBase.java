@@ -4,6 +4,7 @@ import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.user.UserService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@Tag("integration")
 abstract class ActuatorIntegrationTestBase {
 
     static final String ADMIN_EMAIL = "actuator.admin@orchestrate.test";
