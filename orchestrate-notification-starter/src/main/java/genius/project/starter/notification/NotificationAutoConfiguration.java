@@ -2,6 +2,7 @@ package genius.project.starter.notification;
 
 import java.time.Clock;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -30,8 +31,9 @@ public class NotificationAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    NotificationPublisher notificationPublisher(NotificationSender sender, NotificationProperties properties) {
-        return new NotificationPublisher(sender, properties.getSource(), Clock.systemUTC());
+    NotificationPublisher notificationPublisher(NotificationSender sender, NotificationProperties properties,
+                                                ObjectProvider<Clock> clock) {
+        return new NotificationPublisher(sender, properties.getSource(), clock.getIfAvailable(Clock::systemUTC));
     }
 
     @Configuration(proxyBeanMethods = false)

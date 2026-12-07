@@ -108,6 +108,15 @@ class NotificationAutoConfigurationTest {
     }
 
     @Test
+    void publisherUsesClockOfTheApplicationWhenPresent() {
+        java.time.Instant fixed = java.time.Instant.parse("2026-01-02T03:04:05Z");
+        contextRunner
+                .withBean(java.time.Clock.class, () -> java.time.Clock.fixed(fixed, java.time.ZoneOffset.UTC))
+                .run(context -> assertThat(context.getBean(NotificationPublisher.class)
+                        .publish("topic", "message").occurredAt()).isEqualTo(fixed));
+    }
+
+    @Test
     void bindsPropertiesWithDefaultsAndOverrides() {
         contextRunner.run(context -> {
             NotificationProperties properties = context.getBean(NotificationProperties.class);
