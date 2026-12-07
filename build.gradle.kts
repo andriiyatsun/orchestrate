@@ -167,6 +167,8 @@ val coverageExclusions = listOf(
 // У check задача не входить: покриття збирається окремим викликом, CI його не будує.
 tasks.named<JacocoReport>("jacocoTestReport") {
     mustRunAfter(tasks.withType<Test>())
+    // Каталог звіту чистимо: інакше в ньому лишаються сторінки класів, які вже виключені.
+    doFirst { delete(layout.buildDirectory.dir("reports/jacoco/test")) }
     reports {
         xml.required = true
         html.required = true
@@ -188,6 +190,7 @@ tasks.register<JacocoReport>("jacocoAggregatedReport") {
     group = "verification"
     dependsOn(tasks.named("test"))
     dependsOn(project(":orchestrate-notification-starter").tasks.named("test"))
+    doFirst { delete(layout.buildDirectory.dir("reports/jacoco/aggregated")) }
     executionData.setFrom(
         fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"),
         fileTree(starterBuildDirectory.dir("jacoco")).include("**/*.exec")

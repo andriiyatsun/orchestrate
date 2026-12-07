@@ -51,6 +51,7 @@ tasks.withType<Test> {
 // Звіт покриття стартера: ті самі правила, що в корені — дані з усіх *.exec, HTML і XML.
 tasks.named<JacocoReport>("jacocoTestReport") {
     mustRunAfter(tasks.withType<Test>())
+    doFirst { delete(layout.buildDirectory.dir("reports/jacoco/test")) }
     reports {
         xml.required = true
         html.required = true
