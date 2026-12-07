@@ -23,7 +23,7 @@ class ModularityTests {
     }
 
     private static final String[] MODULES_WITH_ADAPTERS =
-            {"chore", "household", "identity", "user", "swap", "aianalysis"};
+            {"audit", "chore", "household", "identity", "user", "swap", "aianalysis"};
 
     private static JavaClasses production() {
         return new ClassFileImporter()
