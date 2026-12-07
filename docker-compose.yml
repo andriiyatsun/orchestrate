@@ -18,6 +18,8 @@ services:
       ORCHESTRATE_ADMIN_EMAIL: ${ORCHESTRATE_ADMIN_EMAIL:-}
       ORCHESTRATE_ADMIN_PASSWORD: ${ORCHESTRATE_ADMIN_PASSWORD:-}
       ORCHESTRATE_TRUSTED_PROXIES: 172[.]28[.]0[.]10
+    volumes:
+      - batch-data:/app/batch
     # Порт 8080 опублікований лише на loopback-інтерфейсі хоста: це локальний HTTP для налагодження.
     # Зовнішній доступ іде тільки через gateway з HTTPS.
     ports:
@@ -81,5 +83,6 @@ networks:
 
 volumes:
   postgres-data:
+  batch-data:
   caddy-data:
   caddy-config:

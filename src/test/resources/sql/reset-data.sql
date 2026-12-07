@@ -1,4 +1,10 @@
 UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01 00:00:00';
+DELETE FROM batch_step_execution_context;
+DELETE FROM batch_step_execution;
+DELETE FROM batch_job_execution_context;
+DELETE FROM batch_job_execution_params;
+DELETE FROM batch_job_execution;
+DELETE FROM batch_job_instance;
 DELETE FROM audit_log;
 DELETE FROM image_analyses;
 DELETE FROM scheduled_swaps;
