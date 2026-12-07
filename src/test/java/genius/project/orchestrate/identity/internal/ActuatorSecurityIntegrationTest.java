@@ -42,7 +42,13 @@ class ActuatorSecurityIntegrationTest extends ActuatorIntegrationTestBase {
     @DisplayName("info без автентифікації: 200")
     void info_whenAnonymous_returnsOk() throws Exception {
         mvc.perform(get("/actuator/info"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.app.name").value("Orchestrate"))
+                .andExpect(jsonPath("$.app.description").isNotEmpty())
+                .andExpect(jsonPath("$.build.artifact").value("orchestrate"))
+                .andExpect(jsonPath("$.build.version").isNotEmpty())
+                .andExpect(jsonPath("$.java.version").isNotEmpty())
+                .andExpect(jsonPath("$.env").doesNotExist());
     }
 
     @Test
