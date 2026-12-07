@@ -671,6 +671,23 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | Юніт | Лише JUnit і Mockito, без Spring-контексту, Docker не потрібен. Зрізи `@WebMvcTest` також належать сюди | `./gradlew unitTest` |
 | Інтеграційна | Повний Spring-контекст і справжній PostgreSQL у Testcontainers | `./gradlew integrationTest` |
 | Наскрізна | Справжній браузер (Playwright) проти запущеного застосунку і PostgreSQL | `./gradlew e2eTest` |
+
+### Покриття тестами
+
+Покриття збирає JaCoCo 0.8.16 з усіх тестових задач (`test`, `unitTest`, `integrationTest`, `e2eTest`): дані пишуться в `build/jacoco/*.exec` і в такий самий каталог стартера, а звіт читає всі `*.exec`, тому його можна будувати після будь-якої категорії.
+
+```
+./gradlew test jacocoTestReport          # звіт кореневого модуля
+./gradlew jacocoAggregatedReport         # корінь + стартер сповіщень в одному звіті
+./gradlew check                          # тести і звіт кореня разом
+```
+
+- HTML: `build/reports/jacoco/test/html/index.html`, XML: `build/reports/jacoco/test/jacocoTestReport.xml`;
+- стартер: `orchestrate-notification-starter/build/reports/jacoco/test/…`;
+- агрегат: `build/reports/jacoco/aggregated/…`.
+
+Зі звіту виключені лише згенеровані MapStruct-класи (`*MapperImpl`) і головний клас застосунку `OrchestrateApplication`. Порогів покриття (quality gate) немає: звіт інформаційний.
+
 `./gradlew test` запускає всі три категорії разом, кожен тест рівно один раз; `check` залежить лише від
 `test`, тому категорії не дублюють прогін.
 

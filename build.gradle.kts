@@ -3,6 +3,7 @@
 // Задачі: test (усі тести), unitTest, integrationTest, e2eTest (категорії за тегами), check (запускає test).
 plugins {
     java
+    jacoco
     id("org.springframework.boot") version "4.1.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
@@ -19,6 +20,11 @@ java {
 
 repositories {
     mavenCentral()
+}
+
+// Покриття: JaCoCo збирає дані з усіх тестових задач і будує HTML та XML (XML — для SonarQube).
+jacoco {
+    toolVersion = "0.8.16"
 }
 
 extra["springModulithVersion"] = "2.1.1"
@@ -141,4 +147,62 @@ tasks.register<JavaExec>("installPlaywright") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass = "com.microsoft.playwright.CLI"
     args("install", "--with-deps", "chromium")
+}
+// Звіт покриття кореневого модуля. Дані беруться з усіх *.exec у каталозі збірки, тому звіт
+// однаково працює після test, unitTest, integrationTest або e2eTest. Тести самі не запускаються:
+// задача лише йде після них, тому ./gradlew test jacocoTestReport дає звіт за один виклик.
+tasks.named<JacocoReport>("jacocoTestReport") {
+    mustRunAfter(tasks.withType<Test>())
+    reports {
+        xml.required = true
+        html.required = true
+    }
+    classDirectories.setFrom(
+        files(classDirectories.files.map { directory ->
+            fileTree(directory).matching {
+                exclude("**/*MapperImpl.class")
+                exclude("**/OrchestrateApplication.class")
+            }
+        })
+    )
+    executionData.setFrom(fileTree(layout.buildDirectory).include("**/*.exec"))
+}
+
+// Агрегований звіт обох модулів: корінь і підпроєкт стартера сповіщень.
+val starterBuildDirectory = project(":orchestrate-notification-starter").layout.buildDirectory
+tasks.register<JacocoReport>("jacocoAggregatedReport") {
+    description = "Агрегований звіт покриття кореневого модуля і стартера сповіщень."
+    group = "verification"
+    mustRunAfter(tasks.withType<Test>())
+    executionData.setFrom(
+        fileTree(layout.buildDirectory).include("**/*.exec"),
+        fileTree(starterBuildDirectory).include("**/*.exec")
+    )
+    classDirectories.setFrom(
+        files(
+            sourceSets["main"].output.classesDirs.asFileTree.matching {
+                exclude("**/*MapperImpl.class")
+                exclude("**/OrchestrateApplication.class")
+            },
+            project(":orchestrate-notification-starter").sourceSets["main"].output.classesDirs.asFileTree.matching {
+                exclude("**/*MapperImpl.class")
+            }
+        )
+    )
+    sourceDirectories.setFrom(
+        files(
+            sourceSets["main"].allSource.sourceDirectories,
+            project(":orchestrate-notification-starter").sourceSets["main"].allSource.sourceDirectories
+        )
+    )
+    reports {
+        xml.required = true
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir("reports/jacoco/aggregated/html")
+        xml.outputLocation = layout.buildDirectory.file("reports/jacoco/aggregated/jacocoAggregatedReport.xml")
+    }
+}
+
+tasks.named("check") {
+    dependsOn("jacocoTestReport")
 }

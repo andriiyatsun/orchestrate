@@ -40,6 +40,18 @@ jobs:
           path: |
             build/reports/tests/
             build/test-results/
+            orchestrate-notification-starter/build/reports/tests/
+            orchestrate-notification-starter/build/test-results/
+          retention-days: 14
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: |
+            build/reports/jacoco/
+            orchestrate-notification-starter/build/reports/jacoco/
           retention-days: 14
 
       - name: Upload E2E traces and screenshots
