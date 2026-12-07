@@ -4,6 +4,7 @@ import genius.project.orchestrate.household.internal.repository.InvitationCodeRe
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,7 @@ import java.time.Instant;
  * Без ShedLock: задача лише читає дані й має виконуватися на кожному інстансі окремо.
  */
 @Component
+@ConditionalOnProperty(name = "orchestrate.scheduling.demo.enabled", havingValue = "true", matchIfMissing = true)
 public class ActiveInvitationCodesLogJob {
 
     private static final Logger log = LoggerFactory.getLogger(ActiveInvitationCodesLogJob.class);

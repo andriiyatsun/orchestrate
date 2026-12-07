@@ -46,6 +46,14 @@ class ProdProfileNotificationTest {
     }
 
     @Test
+    @DisplayName("Профіль prod: демонстраційні задачі планувальника вимкнені")
+    void prodProfile_DisablesDemoJobs() {
+        assertThat(context.containsBean("instanceDiagnosticsJob")).isFalse();
+        assertThat(context.containsBean("activeInvitationCodesLogJob")).isFalse();
+        assertThat(context.containsBean("pendingSwapRequestsLogJob")).isFalse();
+    }
+
+    @Test
     @DisplayName("Профіль prod перевизначає базові налаштування з application.properties")
     void prodProfile_OverridesBaseProperties() {
         assertThat(context.getEnvironment().getProperty("spring.jpa.show-sql")).isEqualTo("false");

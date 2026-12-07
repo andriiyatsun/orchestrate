@@ -5,6 +5,7 @@ import genius.project.orchestrate.swap.internal.repository.SwapRequestRepository
 import genius.project.orchestrate.swap.SwapRequestStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
  * Без ShedLock: задача лише читає дані й має виконуватися на кожному інстансі окремо.
  */
 @Component
+@ConditionalOnProperty(name = "orchestrate.scheduling.demo.enabled", havingValue = "true", matchIfMissing = true)
 public class PendingSwapRequestsLogJob {
 
     private static final Logger log = LoggerFactory.getLogger(PendingSwapRequestsLogJob.class);

@@ -2,6 +2,7 @@ package genius.project.orchestrate.common.scheduling;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ import java.net.UnknownHostException;
  * потоки). Без ShedLock: кожен інстанс має писати власний рядок, за ним видно, що задача працює на всіх вузлах.
  */
 @Component
+@ConditionalOnProperty(name = "orchestrate.scheduling.demo.enabled", havingValue = "true", matchIfMissing = true)
 public class InstanceDiagnosticsJob {
 
     private static final Logger log = LoggerFactory.getLogger(InstanceDiagnosticsJob.class);
