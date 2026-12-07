@@ -23,7 +23,7 @@ import org.springframework.test.context.jdbc.SqlConfig;
 @Tag("e2e")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestPasswordEncoderConfiguration.class})
 @Sql(scripts = "/sql/reset-data.sql",
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
         config = @SqlConfig(encoding = "UTF-8"))

@@ -24,7 +24,7 @@ import org.springframework.test.context.jdbc.SqlConfig;
 @Tag("integration")
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestPasswordEncoderConfiguration.class})
 @Sql(scripts = "/sql/reset-data.sql",
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
         config = @SqlConfig(encoding = "UTF-8"))
