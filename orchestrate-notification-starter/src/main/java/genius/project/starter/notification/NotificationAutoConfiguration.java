@@ -67,7 +67,8 @@ public class NotificationAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean(NotificationSender.class)
-        WebhookNotificationSender webhookNotificationSender(NotificationProperties properties) {
+        WebhookNotificationSender webhookNotificationSender(NotificationProperties properties,
+                                                            ObjectProvider<NotificationFailureListener> failures) {
             NotificationProperties.Webhook webhook = properties.getWebhook();
             if (webhook.getUrl() == null) {
                 throw new IllegalStateException(
@@ -78,7 +79,9 @@ public class NotificationAutoConfiguration {
             requestFactory.setConnectTimeout(webhook.getTimeout());
             requestFactory.setReadTimeout(webhook.getTimeout());
             RestClient restClient = RestClient.builder().requestFactory(requestFactory).build();
-            return new WebhookNotificationSender(restClient, webhook.getUrl());
+            return new WebhookNotificationSender(restClient, webhook.getUrl(),
+                    (notification, cause) -> failures.orderedStream()
+                            .forEach(listener -> listener.onFailure(notification, cause)));
         }
     }
 }

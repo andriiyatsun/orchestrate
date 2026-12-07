@@ -37,4 +37,18 @@ class ChoreNotificationListenerTest {
                     .containsEntry("cycleNumber", "2");
         });
     }
+
+    @Test
+    @DisplayName("Постійний обмін: ключа cycleNumber у деталях немає")
+    void on_PermanentSwap_OmitsCycleNumber() {
+        List<Notification> sent = new ArrayList<>();
+        ChoreNotificationListener listener = new ChoreNotificationListener(
+                new NotificationPublisher(sent::add, "orchestrate", Clock.systemUTC()));
+
+        listener.on(new TurnSwapRequestedEvent(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), SwapType.PERMANENT, null));
+
+        assertThat(sent).singleElement()
+                .satisfies(notification -> assertThat(notification.details()).doesNotContainKey("cycleNumber"));
+    }
 }
