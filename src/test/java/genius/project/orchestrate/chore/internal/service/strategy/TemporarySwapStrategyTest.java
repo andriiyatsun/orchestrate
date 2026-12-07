@@ -4,7 +4,7 @@ import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.exception.SameUserSwapException;
 import genius.project.orchestrate.chore.exception.UserNotInRotationException;
 import genius.project.orchestrate.chore.internal.domain.RotationSchedule;
-import genius.project.orchestrate.common.exception.InvalidCycleNumberException;
+import genius.project.orchestrate.chore.InvalidCycleNumberException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

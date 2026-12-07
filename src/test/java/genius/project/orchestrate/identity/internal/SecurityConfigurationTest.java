@@ -1,9 +1,9 @@
 package genius.project.orchestrate.identity.internal;
 
-import genius.project.orchestrate.identity.CurrentUserController;
+import genius.project.orchestrate.identity.rest.CurrentUserController;
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;
-import genius.project.orchestrate.user.UserController;
+import genius.project.orchestrate.user.rest.UserController;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;

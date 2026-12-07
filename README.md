@@ -21,6 +21,7 @@
 - [Документація API: Swagger UI](#документація-api-swagger-ui)
 - [Автотести API: Postman і Newman](#автотести-api-postman-і-newman)
 - [Обробка помилок](#обробка-помилок)
+- [Межі модулів](#межі-модулів)
 - [Де що лежить у коді](#де-що-лежить-у-коді)
 - [Тести](#тести)
 - [Як змінювати автомат](#як-змінювати-автомат)
@@ -511,7 +512,7 @@ npx newman run collection.json -e env.json   # термінал 2
 | Хтось із сторін не є учасником обов'язку | `NotChoreParticipantException` | `NOT_CHORE_PARTICIPANT` | 409 |
 | Той самий користувач в обміні | `SameUserSwapException` | `SAME_USER_SWAP` | 400 |
 | Користувач не в ротації | `UserNotInRotationException` | `USER_NOT_IN_ROTATION` | 400 |
-| Немає / минулий / занадто далекий `cycleNumber` | `InvalidCycleNumberException` | `MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR` | 400 |
+| Немає / минулий / занадто далекий `cycleNumber` | `chore/InvalidCycleNumberException` | `MISSING_CYCLE_NUMBER` / `CYCLE_IN_PAST` / `CYCLE_TOO_FAR` | 400 |
 | Непідтримуваний `SwapType` | `UnsupportedSwapTypeException` | `UNSUPPORTED_SWAP_TYPE` | 409 |
 | Тимчасовий обмін конфліктує з уже прийнятим обміном свого циклу | `SwapConflictsWithScheduledSwapException` | `SWAP_CONFLICTS_WITH_SCHEDULED_SWAP` | 409 |
 | Постійний обмін блокує непідтверджене виконання поточного циклу | `SwapBlockedByPendingCompletionException` | `SWAP_BLOCKED_BY_PENDING_COMPLETION` | 409 |
@@ -568,6 +569,37 @@ Content-Type: application/problem+json
 
 ---
 
+## Межі модулів
+
+Застосунок — модульний моноліт на Spring Modulith: дев'ять модулів під `genius.project.orchestrate`.
+Дозволені залежності записані в `package-info.java` кореня кожного модуля
+(`@ApplicationModule(allowedDependencies = ...)`), тож нова залежність, якої немає в списку,
+ламає `ModularityTests`.
+
+| Модуль | Може залежати від |
+|---|---|
+| `common` | нічого |
+| `audit` | `common::exception` |
+| `user` | `audit`, `common::exception` |
+| `identity` | `user`, `user::client`, `audit`, `common::exception` |
+| `household` | `identity`, `user`, `user::client`, `audit`, `common` |
+| `chore` | `household`, `household::client`, `identity`, `user`, `user::client`, `audit`, `common` |
+| `swap` | `chore`, `chore::client`, `household`, `identity`, `user`, `user::client`, `audit`, `common` |
+| `notification` | `chore` |
+| `aianalysis` | `household`, `identity`, `common` |
+
+Правила:
+
+- Корінь модуля — його публічне API: сервіси, події, перерахування. Підпакет `client` — вузький контракт для інших модулів, `internal` — реалізація.
+- REST-контролери лежать у підпакеті `rest`, сторінки Thymeleaf — у `web`. Інші модулі на ці пакети не залежать, а самі адаптери не звертаються до `internal` свого модуля; це перевіряє `ModularityTests` (ArchUnit).
+- Публічні пакети оголошуються через `package-info.java` з `@NamedInterface`: `client` у `user`, `household`, `chore`; `exception` і `web` у `common`.
+- `audit` не залежить від `identity`: поточного користувача він отримує через `AuditActorProvider`, який реалізує `identity`. Тому `@AuditAction` можна ставити в будь-якому модулі.
+- Права в токен додаються лише через `identity.TokenClaimsContributor`; перевірки доступу до дому — через анотації `RequireMember`, `RequirePermission`, `RequirePermissionOrSelf` з `household`, а не через буквальне посилання на бін у `@PreAuthorize`.
+- Подію, яку модуль публікує про власний факт, оголошує цей модуль (`household.MemberRemovedFromHousehold`). Подію-команду для модуля, від якого публікатор залежить, оголошує той нижчий модуль (`chore.TurnSwapRequestedEvent`: `swap` залежить від `chore`, зворотний напрямок дав би цикл).
+- Винятки, що належать одному модулю, лежать у ньому (`chore.InvalidCycleNumberException`); у `common` — лише те, що потрібне всім.
+
+---
+
 ## Де що лежить у коді
 
 Шляхи наведено відносно `src/main/java/genius/project/orchestrate/`.
@@ -590,7 +622,7 @@ Content-Type: application/problem+json
 | JWT-генерація | `identity/JwtService.java` |
 | JWT-валідація | `identity/JwtValidatorService.java` |
 | JWT-фільтр | `identity/internal/JwtAuthenticationFilter.java` (не `@Component`; інстанціюється в `SecurityFilterChain`) |
-| Логін-ендпоінт | `identity/AuthController.java` + `identity/dto/{LoginRequest, AuthResponse}.java` |
+| Логін-ендпоінт | `identity/rest/AuthController.java` + `identity/dto/{LoginRequest, AuthResponse}.java` |
 | Провайдер поточного користувача | `identity/internal/SecurityContextCurrentUserProvider.java` |
 | `AuthenticationManager` | `identity/internal/AuthenticationManagerConfig.java` |
 | Помилка логіну в `ProblemDetail` | `common/exception/GlobalExceptionHandler.java` → `handleAuthentication` |
@@ -637,11 +669,11 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | `swap/SwapRequestStatusTest` | Те саме для 9 пар `SwapRequestStatus × SwapRequestStatus` |
 | `chore/internal/service/ChoreCompletionServiceImplTest` → `DecideConfirmation` | Guard у сервісі: `CONFIRMED`, `REJECTED`, `NOT_REQUIRED` не можна розглянути повторно; після відмови нічого не зберігається і ротація не рухається |
 | `swap/internal/SwapRequestServiceImplTest` → `RespondToSwapRequest` | Guard у сервісі: з кінцевих станів і з `PENDING` у `PENDING` — виняток; подія не публікується |
-| `chore/ChoreCompletionControllerTest`, `swap/SwapRequestControllerTest` | Недозволений перехід повертає `409` і `code` у `ProblemDetail` |
+| `chore/rest/ChoreCompletionControllerTest`, `swap/rest/SwapRequestControllerTest` | Недозволений перехід повертає `409` і `code` у `ProblemDetail` |
 | `chore/internal/service/strategy/PermanentSwapStrategyTest` | PERMANENT: swap двох, індекс не змінюється, тож відповідальність одразу переходить до іншого з пари; same-user / not-in-group |
 | `chore/internal/service/strategy/TemporarySwapStrategyTest` | TEMPORARY: ScheduleForCycle, MISSING_CYCLE_NUMBER, CYCLE_IN_PAST, same-user, not-in-group |
 | `chore/internal/service/RotationServiceImplTest` | Делегування стратегіям, apply ScheduledSwap при `advance` |
-| `swap/SwapRequestControllerTest` | CRUD-ендпоінти, `summary`, фільтр за статусом, 400/403/404/409 |
+| `swap/rest/SwapRequestControllerTest` | CRUD-ендпоінти, `summary`, фільтр за статусом, 400/403/404/409 |
 | `user/internal/persistence/UserPersistenceTest` | Мапінг `users`, оновлення, сортування, унікальність email у БД і в сервісі |
 | `user/internal/security/PasswordEncoderConfigTest` | Argon2id: формат PHC, перевірка пароля, унікальна сіль |
 | `user/internal/security/JpaUserDetailsServiceTest` | Завантаження за email, нормалізація, `UsernameNotFoundException`, вимкнені акаунти |
@@ -654,7 +686,7 @@ if (!currentStatus.canTransitionTo(targetStatus)) {
 | `identity/JwtValidatorServiceTest` | Валідація: свіжий токен, чужий subject, прострочений, підроблений підпис, malformed |
 | `identity/dto/LoginRequestTest` | `toString()` маскує пароль |
 | `identity/dto/AuthResponseTest` | `AuthResponse.of(...)` підставляє `tokenType = Bearer` |
-| `identity/AuthControllerTest` | 200 з токеном, 401 на невірні крещеншели, 400 на валідації, 400 на невідоме поле |
+| `identity/rest/AuthControllerTest` | 200 з токеном, 401 на невірні крещеншели, 400 на валідації, 400 на невідоме поле |
 | `identity/internal/JwtAuthenticationFilterTest` | Без заголовка, не-Bearer, валідний токен, підроблений, невідомий користувач, вже автентифікований |
 | `identity/internal/SecurityContextCurrentUserProviderTest` | UUID з principal, обидва шляхи помилки |
 | `identity/internal/AuthenticationManagerConfigTest` | Правильний і неправильний пароль |
@@ -1088,7 +1120,7 @@ npx newman run security.collection.json -e env.json
 | Тест | Що перевіряє |
 |---|---|
 | `identity/internal/SecurityConfigurationTest` | 401 без токена і з підробленим токеном, 200 з валідним токеном і `@WithMockUser`, публічна реєстрація без CSRF, CORS preflight для дозволеного і недозволеного джерела, відсутність `Set-Cookie` |
-| `household/HouseholdPermissionsControllerTest` | `@PreAuthorize` зі SpEL: 401 анонімно, 200 з `MANAGE_MEMBERS` (з токена, без БД), 403 без права, 403 для автентифікації без `UserPrincipal` |
+| `household/rest/HouseholdPermissionsControllerTest` | `@PreAuthorize` зі SpEL: 401 анонімно, 200 з `MANAGE_MEMBERS` (з токена, без БД), 403 без права, 403 для автентифікації без `UserPrincipal` |
 | `identity/internal/ProblemDetailSecurityHandlersTest` | формат ProblemDetail, коди та заголовок `WWW-Authenticate` для 401 і 403; текст внутрішнього винятку не потрапляє у відповідь |
 | `household/internal/HouseholdAccessTest` | логіка біна `householdAccess`: гілка «з токена» не чіпає БД, fallback на `HouseholdClient` працює |
 | `identity/internal/JwtAuthenticationFilterTest` | claims з токена потрапляють у `TokenAuthentication.permissionsIn()`, автентифікація інших типів не перезаписується |

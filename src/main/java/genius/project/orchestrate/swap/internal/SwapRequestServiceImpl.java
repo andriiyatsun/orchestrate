@@ -6,7 +6,7 @@ import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.TurnSwapRequestedEvent;
 import genius.project.orchestrate.chore.client.ChoreClient;
-import genius.project.orchestrate.common.exception.InvalidCycleNumberException;
+import genius.project.orchestrate.chore.InvalidCycleNumberException;
 import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.swap.SwapRequestService;

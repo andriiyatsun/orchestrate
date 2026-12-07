@@ -133,7 +133,7 @@ class AuditLogIntegrationTest extends IntegrationTestBase {
                 "action = ? and success = false and user_id = ?",
                 "CREATE_SWAP_REQUEST", owner)).isEqualTo(1);
         assertThat(db.text("select error_type from audit_log where action = ?", "CREATE_SWAP_REQUEST"))
-                .isEqualTo("genius.project.orchestrate.common.exception.InvalidCycleNumberException");
+                .isEqualTo("genius.project.orchestrate.chore.InvalidCycleNumberException");
     }
 
     @Test

@@ -3,7 +3,6 @@ package genius.project.orchestrate.common.exception;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.modulith.NamedInterface;
 
 import java.net.URI;
 import java.time.Instant;
@@ -15,7 +14,6 @@ import java.util.Map;
  * Єдине джерело тіла помилки RFC 9457 для обробника винятків, фільтрів безпеки й порад веб-шару:
  * тип будується з однієї бази, поля {@code timestamp} і {@code code} присутні завжди.
  */
-@NamedInterface
 public final class Problems {
 
     public static final String TYPE_BASE = "https://orchestrate.example.com/problems/";
