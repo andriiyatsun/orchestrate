@@ -32,6 +32,24 @@ jobs:
       - name: Run check (fast tests, then E2E tests)
         run: ./gradlew check
 
+      # Покриття: звіт будується навіть після падіння тестів, а гейт перевіряється лише
+      # тоді, коли тести пройшли — інакше порожні дані дали б другу, оманливу помилку.
+      - name: Coverage report
+        if: always()
+        run: ./gradlew jacocoTestReport
+
+      - name: Coverage gate
+        if: success()
+        run: ./gradlew jacocoTestCoverageVerification
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: build/reports/jacoco/test/
+          retention-days: 14
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
