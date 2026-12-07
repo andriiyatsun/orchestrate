@@ -7,7 +7,6 @@ import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
 import genius.project.orchestrate.aianalysis.exception.InvalidModelResponseException;
-import genius.project.orchestrate.common.exception.ServiceUnavailableException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.RequireMember;
 import jakarta.validation.ConstraintViolation;
@@ -89,15 +88,18 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
         long startedAt = System.nanoTime();
         RoomAnalysisResult result;
+        String suggestionsJson;
         boolean fallback;
         try {
             result = modelCallGuard.call(() -> requestModel(mimeType, content));
+            validate(result);
+            suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = false;
-        } catch (ServiceUnavailableException ex) {
-            throw ex;
-        } catch (RuntimeException ex) {
-            log.warn("Room photo analysis failed, saving fallback result: {}", ex.getMessage());
+        } catch (ModelCallException | ModelCallTimeoutException | InvalidModelResponseException ex) {
+            log.warn("Room photo analysis failed, saving fallback result: reason={}",
+                    ex.getClass().getSimpleName(), ex);
             result = FALLBACK_RESULT;
+            suggestionsJson = serializeSuggestions(result.suggestions());
             fallback = true;
         }
         long processingTimeMs = (System.nanoTime() - startedAt) / 1_000_000;
@@ -110,7 +112,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 result.photoStatus(),
                 result.dominantZone(),
                 result.summary(),
-                serializeSuggestions(result.suggestions()),
+                suggestionsJson,
                 model,
                 fallback,
                 processingTimeMs,
@@ -122,30 +124,22 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     @Override
     @RequireMember
     public Page<ImageAnalysisResponse> findHistory(UUID householdId, RoomZone dominantZone, PhotoStatus photoStatus,
-                                                   Pageable pageable) {
-        Page<ImageAnalysisEntity> page;
-        if (dominantZone != null && photoStatus != null) {
-            page = repository.findByHouseholdIdAndDominantZoneAndPhotoStatus(
-                    householdId, dominantZone, photoStatus, pageable);
-        } else if (dominantZone != null) {
-            page = repository.findByHouseholdIdAndDominantZone(householdId, dominantZone, pageable);
-        } else if (photoStatus != null) {
-            page = repository.findByHouseholdIdAndPhotoStatus(householdId, photoStatus, pageable);
-        } else {
-            page = repository.findByHouseholdId(householdId, pageable);
-        }
-        return page.map(this::toHistoryResponse);
+                                                   Boolean fallback, Pageable pageable) {
+        return repository.findHistory(householdId, dominantZone, photoStatus, fallback, pageable)
+                .map(this::toHistoryResponse);
     }
 
     private RoomAnalysisResult requestModel(MimeType mimeType, byte[] content) {
-        RoomAnalysisResult result = chatClient.prompt()
-                .user(user -> user
-                        .text(USER_PROMPT)
-                        .media(mimeType, new ByteArrayResource(content)))
-                .call()
-                .entity(RoomAnalysisResult.class);
-        validate(result);
-        return result;
+        try {
+            return chatClient.prompt()
+                    .user(user -> user
+                            .text(USER_PROMPT)
+                            .media(mimeType, new ByteArrayResource(content)))
+                    .call()
+                    .entity(RoomAnalysisResult.class);
+        } catch (RuntimeException ex) {
+            throw new ModelCallException(ex);
+        }
     }
 
     private void validate(RoomAnalysisResult result) {

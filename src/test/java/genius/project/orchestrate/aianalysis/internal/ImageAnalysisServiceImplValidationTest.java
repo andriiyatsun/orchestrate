@@ -13,8 +13,10 @@ import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class ImageAnalysisServiceImplValidationTest {
 
@@ -29,6 +31,20 @@ class ImageAnalysisServiceImplValidationTest {
         service = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
                 JsonMapper.builder().build(), Clock.systemUTC(),
                 new ModelCallGuard(1, Duration.ofSeconds(25)), "gemini-2.5-flash");
+    }
+
+    @Test
+    @DisplayName("помилка в самому застосунку не маскується резервним результатом")
+    void programmingErrorIsNotTurnedIntoFallback() {
+        ModelCallGuard brokenGuard = mock(ModelCallGuard.class);
+        when(brokenGuard.call(any())).thenThrow(new IllegalStateException("bug"));
+        ImageAnalysisServiceImpl broken = new ImageAnalysisServiceImpl(chatClient, repository, mock(Validator.class),
+                JsonMapper.builder().build(), Clock.systemUTC(), brokenGuard, "gemini-2.5-flash");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+
+        assertThatThrownBy(() -> broken.analyzeRoomPhoto(UUID.randomUUID(), "room.png", png))
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(repository);
     }
 
     @Test

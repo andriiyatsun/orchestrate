@@ -189,6 +189,25 @@ class ImageAnalysisApiIntegrationTest extends IntegrationTestBase {
         assertFallbackRowSaved();
     }
 
+    @Test
+    @DisplayName("Фільтр fallback відділяє збої моделі від справді поганих фото")
+    void history_ShouldFilterByFallback() throws Exception {
+        modelAnswers("""
+                {"photoStatus":"POOR_QUALITY","dominantZone":"OTHER","summary":"Фото розмите","suggestions":[]}
+                """);
+        uploadPng("blurry.png");
+        when(chatModel.call(any(Prompt.class))).thenThrow(new RuntimeException("model unavailable"));
+        send("outage.png", MediaType.IMAGE_PNG_VALUE, new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 9}, token)
+                .andExpect(status().isCreated());
+
+        call(get(URL, household).param("photoStatus", "POOR_QUALITY").param("fallback", "true"), token)
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].fileName").value("outage.png"));
+        call(get(URL, household).param("photoStatus", "POOR_QUALITY").param("fallback", "false"), token)
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].fileName").value("blurry.png"));
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
             "Звичайний текст замість JSON",

@@ -70,7 +70,7 @@ public class ImageAnalysisController {
 
     @Operation(summary = "Історія AI-аналізів",
             description = "Сторінка результатів, відсортована за часом створення (спочатку нові). "
-                    + "Фільтри zone і photoStatus необов'язкові.")
+                    + "Фільтри zone, photoStatus і fallback необов'язкові.")
     @ApiResponse(responseCode = "200", description = "Сторінка історії")
     @GetMapping
     public PagedModel<ImageAnalysisResponse> listHistory(
@@ -80,8 +80,10 @@ public class ImageAnalysisController {
             @RequestParam(required = false) RoomZone zone,
             @Schema(description = "Фільтр за придатністю фото", example = "USABLE")
             @RequestParam(required = false) PhotoStatus photoStatus,
+            @Schema(description = "Фільтр за резервним результатом: true лише збої моделі", example = "false")
+            @RequestParam(required = false) Boolean fallback,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(imageAnalysisService.findHistory(householdId, zone, photoStatus, pageable));
+        return new PagedModel<>(imageAnalysisService.findHistory(householdId, zone, photoStatus, fallback, pageable));
     }
 
     private static String fileName(MultipartFile file) {

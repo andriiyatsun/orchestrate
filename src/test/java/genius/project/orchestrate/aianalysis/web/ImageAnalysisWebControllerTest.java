@@ -81,7 +81,7 @@ class ImageAnalysisWebControllerTest {
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Сторінка має форму завантаження з CSRF і історію українською")
     void show_RendersUploadFormAndHistory() throws Exception {
-        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any()))
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(analysis("kitchen.jpg", false)), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/households/{h}/photos", HOUSEHOLD_ID))
@@ -98,7 +98,7 @@ class ImageAnalysisWebControllerTest {
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Історія читається сторінками по 10 від нових до старих")
     void show_RequestsPagedHistory() throws Exception {
-        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any()))
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(analysis("a.jpg", false)), PageRequest.of(1, 10), 25));
 
         mockMvc.perform(get("/households/{h}/photos", HOUSEHOLD_ID).param("page", "1"))
@@ -106,7 +106,7 @@ class ImageAnalysisWebControllerTest {
                 .andExpect(content().string(containsString("page=0")))
                 .andExpect(content().string(containsString("page=2")));
 
-        verify(imageAnalysisService).findHistory(HOUSEHOLD_ID, null, null, pageable(1));
+        verify(imageAnalysisService).findHistory(HOUSEHOLD_ID, null, null, null, pageable(1));
     }
 
     @Test
@@ -115,7 +115,7 @@ class ImageAnalysisWebControllerTest {
     void upload_ShowsResultAfterRedirect() throws Exception {
         ImageAnalysisResponse result = analysis("room.png", false);
         when(imageAnalysisService.analyzeRoomPhoto(HOUSEHOLD_ID, "room.png", PNG)).thenReturn(result);
-        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any())).thenReturn(Page.empty());
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any())).thenReturn(Page.empty());
 
         mockMvc.perform(multipart("/households/{h}/photos", HOUSEHOLD_ID)
                         .file(new MockMultipartFile("file", "room.png", "image/png", PNG)).with(csrf()))
@@ -132,7 +132,7 @@ class ImageAnalysisWebControllerTest {
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Резервний результат пояснюється користувачу")
     void fallbackResult_IsExplained() throws Exception {
-        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any())).thenReturn(Page.empty());
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any())).thenReturn(Page.empty());
 
         mockMvc.perform(get("/households/{h}/photos", HOUSEHOLD_ID).flashAttr("result", analysis("room.png", true)))
                 .andExpect(content().string(containsString("Модель зараз недоступна")));
@@ -155,7 +155,7 @@ class ImageAnalysisWebControllerTest {
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Не-мешканцю сервіс відмовляє, відповідь 403")
     void outsider_IsForbidden() throws Exception {
-        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any()))
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any()))
                 .thenThrow(new AccessDeniedException("denied"));
 
         mockMvc.perform(get("/households/{h}/photos", HOUSEHOLD_ID))

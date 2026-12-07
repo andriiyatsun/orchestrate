@@ -55,7 +55,7 @@ class ImageAnalysisWebController {
     String showPhotos(@PathVariable UUID householdId,
                       @RequestParam(defaultValue = "0") int page,
                       Model model) {
-        Page<ImageAnalysisResponse> history = imageAnalysisService.findHistory(householdId, null, null,
+        Page<ImageAnalysisResponse> history = imageAnalysisService.findHistory(householdId, null, null, null,
                 PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("householdId", householdId);
         model.addAttribute("history", history);
