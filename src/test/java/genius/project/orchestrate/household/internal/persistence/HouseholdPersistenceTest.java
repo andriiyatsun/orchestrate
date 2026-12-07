@@ -329,4 +329,24 @@ class HouseholdPersistenceTest {
         entityManager.clear();
         statistics.clear();
     }
+    @Nested
+    @DisplayName("складений ключ членства")
+    class MembershipKey {
+
+        @Test
+        @DisplayName("однакові поля дають рівні ключі з однаковим hashCode")
+        void equalsAndHashCode() {
+            java.util.UUID household = java.util.UUID.randomUUID();
+            java.util.UUID user = java.util.UUID.randomUUID();
+
+            MembershipId first = new MembershipId(household, user);
+            MembershipId same = new MembershipId(household, user);
+            MembershipId otherUser = new MembershipId(household, java.util.UUID.randomUUID());
+            MembershipId otherHousehold = new MembershipId(java.util.UUID.randomUUID(), user);
+
+            assertThat(first).isEqualTo(same).hasSameHashCodeAs(same);
+            assertThat(first).isNotEqualTo(otherUser).isNotEqualTo(otherHousehold)
+                    .isNotEqualTo(null).isNotEqualTo("string");
+        }
+    }
 }
