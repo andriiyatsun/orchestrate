@@ -29,12 +29,7 @@ services:
     networks:
       orchestrate:
         ipv4_address: 172.28.0.20
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/login"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
+    # Healthcheck задано в Dockerfile (HEALTHCHECK на /actuator/health/readiness); gateway чекає на нього.
     # Більше за spring.lifecycle.timeout-per-shutdown-phase=30s, щоб Docker не вбив JVM раніше.
     stop_grace_period: 40s
 

@@ -16,7 +16,7 @@ RUN ./gradlew bootJar --no-daemon \
 # Етап виконання: лише JRE 25, без вихідного коду та Gradle.
 FROM eclipse-temurin:25-jre
 
-# curl потрібен лише для healthcheck у docker-compose.yml.
+# curl потрібен лише для HEALTHCHECK нижче.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
@@ -32,6 +32,11 @@ RUN mkdir logs batch && chown orchestrate:orchestrate logs batch
 
 USER orchestrate
 EXPOSE 8080
+
+# Готовність контейнера — група readiness Actuator (стан застосунку і доступність БД), а не сторінка входу.
+# Ендпоінт публічний; 4 запити на хвилину з loopback вкладаються в ліміт RateLimitFilter для /actuator/**.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
+    CMD curl -fsS -o /dev/null http://localhost:8080/actuator/health/readiness || exit 1
 
 # Exec-форма: java стає PID 1 і сама отримує SIGTERM для graceful shutdown.
 ENTRYPOINT ["java", "-jar", "app.jar"]

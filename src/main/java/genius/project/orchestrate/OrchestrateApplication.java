@@ -7,7 +7,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class OrchestrateApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(OrchestrateApplication.class, args);
+        SpringApplication application = new SpringApplication(OrchestrateApplication.class);
+        application.addListeners(new RequiredProfileListener());
+        application.run(args);
     }
 
 }

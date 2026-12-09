@@ -447,7 +447,7 @@ REST API описано за стандартом OpenAPI 3 за підходо�
   (`springdoc.swagger-ui.persist-authorization=true` зберігає його між оновленнями сторінки).
 
 Як спробувати: підніміть локальну базу (`docker compose -f docker-compose.dev.yml up -d`), запустіть
-застосунок (`./gradlew bootRun`), створіть користувача через `POST /api/v1/users`
+застосунок (`./gradlew bootRun --args='--spring.profiles.active=dev'`), створіть користувача через `POST /api/v1/users`
 (приклад тіла вже підставлено зі схеми), потім отримайте токен через `POST /api/v1/auth/login`, скопіюйте
 `accessToken` у **Authorize** і викликайте решту ендпоінтів.
 
@@ -479,7 +479,7 @@ Alice створює домогосподарство і код запрошен
 Запуск у консолі (потрібен Node.js; застосунок має працювати):
 
 ```bash
-./gradlew bootRun                     # термінал 1
+./gradlew bootRun --args='--spring.profiles.active=dev'   # термінал 1
 cd postman
 npx newman run collection.json -e env.json   # термінал 2
 ```
@@ -1127,7 +1127,7 @@ IP-адреси у фіксованому вікні (`orchestrate.rate-limit.wi
 **curl.** Скрипт сам реєструє двох користувачів, створює дім, додає мешканця і проходить чотири кроки:
 
 ```bash
-./gradlew bootRun                    # термінал 1
+./gradlew bootRun --args='--spring.profiles.active=dev'  # термінал 1
 sh scripts/security-check.sh         # термінал 2; BASE_URL=http://localhost:8080 за замовчуванням
 ```
 

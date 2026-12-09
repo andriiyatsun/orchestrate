@@ -1,6 +1,6 @@
 # Локальна база даних для розробки: єдина СУБД проєкту — PostgreSQL 17.
 # Працює без .env: усі значення задані тут і збігаються зі значеннями за замовчуванням
-# у application.properties (orchestrate / orchestrate / orchestrate).
+# у application-dev.properties (orchestrate / orchestrate / orchestrate).
 #
 # Запуск:   docker compose -f docker-compose.dev.yml up -d
 # Скидання: docker compose -f docker-compose.dev.yml down -v

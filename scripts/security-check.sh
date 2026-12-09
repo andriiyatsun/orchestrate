@@ -6,7 +6,7 @@
 #   4) користувач без прав     -> 403 Forbidden
 #
 # Застосунок має працювати на BASE_URL (за замовчуванням http://localhost:8080):
-#   ./gradlew bootRun
+#   ./gradlew bootRun --args='--spring.profiles.active=dev'
 #   sh scripts/security-check.sh
 #
 # Скрипт сам реєструє двох користувачів з унікальними email, створює дім і додає мешканця
