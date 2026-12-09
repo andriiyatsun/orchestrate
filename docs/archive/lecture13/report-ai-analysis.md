@@ -63,10 +63,10 @@ ChoreSuggestion
 
 - Залежність: `spring-ai-starter-model-google-genai`, Spring AI BOM 2.0.1 (Spring Boot 4.1.1, Java 25).
 - Модель: `gemini-2.5-flash`, `temperature=0.2` (`application.properties`).
-- Ключ API береться зі змінної оточення `GEMINI_API_KEY` або з файлу `.env` у корені проєкту (`spring.config.import=optional:file:.env[.properties]`). Файл `.env` не комітиться.
+- Ключ API береться зі змінної оточення `GEMINI_API_KEY` або з файлу `../../../.env` у корені проєкту (`spring.config.import=optional:file:.env[.properties]`). Файл `../../../.env` не комітиться.
 - Для локального запуску без ключа задано нейтральне значення за замовчуванням, щоб застосунок і тести стартували.
 - У профілі `prod` ключ обов'язковий: без нього застосунок не стартує.
-- `docker-compose.yml` передає `GEMINI_API_KEY` у контейнер, у `.env.example` додано приклад рядка.
+- `../../../docker-compose.yml` передає `GEMINI_API_KEY` у контейнер, у `../../../.env.example` додано приклад рядка.
 - `ChatClient`-бін створюється в `AiClientConfiguration` із системним промптом англійською. Мова результату (summary, name, description) задана українською окремим правилом.
 
 ## 6. Структура файлів

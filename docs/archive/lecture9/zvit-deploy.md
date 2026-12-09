@@ -75,13 +75,13 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Обов'язкові налаштування включають параметри PostgreSQL, `ORCHESTRATE_JWT_SECRET`, `ORCHESTRATE_NOTIFICATION_WEBHOOK_URL` і `ORCHESTRATE_SECURITY_CORS_ALLOWED_ORIGINS`. Файл `.env` містить секрети, не має потрапляти до Git і не повинен використовувати демонстраційні значення у production.
+Обов'язкові налаштування включають параметри PostgreSQL, `ORCHESTRATE_JWT_SECRET`, `ORCHESTRATE_NOTIFICATION_WEBHOOK_URL` і `ORCHESTRATE_SECURITY_CORS_ALLOWED_ORIGINS`. Файл `../../../.env` містить секрети, не має потрапляти до Git і не повинен використовувати демонстраційні значення у production.
 
 У Compose застосунок працює з профілем `prod`, використовує PostgreSQL і Flyway для міграцій. Healthcheck PostgreSQL перевіряє готовність бази; healthcheck застосунку виконує запит до `/login`.
 
 ## 4. Контейнеризація та завершення роботи
 
-`Dockerfile` збирає виконуваний JAR в окремому build-етапі на JDK 25 і запускає його на JRE 25. Процес працює від системного користувача `orchestrate`, а `ENTRYPOINT` заданий у exec-формі, тому JVM отримує сигнал завершення напряму.
+`../../../Dockerfile` збирає виконуваний JAR в окремому build-етапі на JDK 25 і запускає його на JRE 25. Процес працює від системного користувача `orchestrate`, а `ENTRYPOINT` заданий у exec-формі, тому JVM отримує сигнал завершення напряму.
 
 У базовій конфігурації Spring увімкнено graceful shutdown:
 
@@ -90,11 +90,11 @@ server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=30s
 ```
 
-Для контейнера в `docker-compose.yml` задано `stop_grace_period: 40s`, щоб дати застосунку завершити активні запити в межах таймауту Spring.
+Для контейнера в `../../../docker-compose.yml` задано `stop_grace_period: 40s`, щоб дати застосунку завершити активні запити в межах таймауту Spring.
 
 ## 5. Автоматизована перевірка API
 
-`scripts/security-check.sh` перевіряє базовий сценарій авторизації та доступу до домогосподарства:
+`../../../scripts/security-check.sh` перевіряє базовий сценарій авторизації та доступу до домогосподарства:
 
 1. Запит до `/api/v1/users/me` без токена має повернути `401`.
 2. Скрипт реєструє тестових користувачів і отримує JWT через login.

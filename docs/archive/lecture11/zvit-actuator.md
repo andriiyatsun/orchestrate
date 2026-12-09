@@ -7,13 +7,13 @@
 
 ## 2. Конфігурація Actuator
 
-Залежність `build.gradle.kts`:
+Залежність `../../../build.gradle.kts`:
 
 ```kotlin
 implementation("org.springframework.boot:spring-boot-starter-actuator")
 ```
 
-`src/main/resources/application.properties`:
+`../../../src/main/resources/application.properties`:
 
 ```properties
 management.endpoints.web.exposure.include=health,info,metrics,loggers
@@ -98,7 +98,7 @@ $env:SPRING_PROFILES_ACTIVE = "dev"
 | `dev.resident@orchestrate.test` | `USER` | перевірка заборони доступу (`403`) |
 | `dev.owner@orchestrate.test` | `USER` | бізнес-операція зі створення дому (JWT) |
 
-Усі кроки автоматизовано скриптом `scripts/actuator-check.sh`; повний вивід — `evidence/01-actuator-check.txt`.
+Усі кроки автоматизовано скриптом `../../../scripts/actuator-check.sh`; повний вивід — `evidence/01-actuator-check.txt`.
 
 ```sh
 sh scripts/actuator-check.sh
@@ -232,7 +232,7 @@ curl.exe -X POST -u dev.admin@orchestrate.test:dev-password-123 `
 
 Після `{"configuredLevel":null}` налаштований рівень пакета видаляється, і пакет успадковує рівень батьківського
 логера: `GET` повертає `{"effectiveLevel":"DEBUG"}` без `configuredLevel`. Батьківський логер
-`genius.project.orchestrate` має рівень `DEBUG` у `logback-test.xml`, який лежить у `src/main/resources` і тому діє
+`genius.project.orchestrate` має рівень `DEBUG` у `logback-test.xml`, який лежить у `../../../src/main/resources` і тому діє
 в усіх профілях, отже скидання повертає пакет до `DEBUG`, а не до `INFO` із `application.properties`. Щоб повернути
 `INFO`, надішліть `{"configuredLevel":"INFO"}`.
 
