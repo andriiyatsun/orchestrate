@@ -4,6 +4,9 @@ import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ChoreProposalService;
+import genius.project.orchestrate.chore.ChoreProposalStatus;
+import genius.project.orchestrate.chore.dto.ChoreProposalResponse;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
@@ -75,6 +78,9 @@ class ChoreBoardWebControllerTest {
 
     @MockitoBean
     private HouseholdService householdService;
+
+    @MockitoBean
+    private ChoreProposalService choreProposalService;
 
     @MockitoBean
     private UserClient userClient;
@@ -325,5 +331,44 @@ class ChoreBoardWebControllerTest {
     private static ChoreResponse chore(UUID householdId) {
         return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now(),
                 null, 0, false, false, ChoreDifficulty.MEDIUM);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник без права MANAGE_CHORES бачить кнопку пропозиції та статус своїх пропозицій")
+    void board_WithoutManageChores_ShowsProposeButtonAndOwnProposals() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(false);
+        when(choreProposalService.listOwn(HOUSEHOLD_ID)).thenReturn(List.of(proposal(ChoreProposalStatus.PENDING)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Запропонувати обов’язок")))
+                .andExpect(content().string(containsString("Мої пропозиції")))
+                .andExpect(content().string(containsString("На розгляді")));
+        verify(choreProposalService, never()).listPending(HOUSEHOLD_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник з правом MANAGE_CHORES бачить пропозиції мешканців з кнопками рішення")
+    void board_WithManageChores_ShowsPendingProposals() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(true);
+        when(choreProposalService.listPending(HOUSEHOLD_ID)).thenReturn(List.of(proposal(ChoreProposalStatus.PENDING)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Пропозиції мешканців")))
+                .andExpect(content().string(containsString("Помити вікна")))
+                .andExpect(content().string(containsString("Від: Олег")))
+                .andExpect(content().string(containsString("/chore-proposals/")))
+                .andExpect(content().string(not(containsString("Запропонувати обов’язок"))));
+    }
+
+    private static ChoreProposalResponse proposal(ChoreProposalStatus status) {
+        return new ChoreProposalResponse(UUID.randomUUID(), HOUSEHOLD_ID,
+                new UserSummary(UUID.randomUUID(), "Олег"), "Помити вікна", null, 30, false,
+                ChoreDifficulty.HARD, status, Instant.now(), null, null, null);
     }
 }

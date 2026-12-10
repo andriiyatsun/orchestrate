@@ -10,6 +10,7 @@ DELETE FROM user_notifications;
 DELETE FROM image_analyses;
 DELETE FROM scheduled_swaps;
 DELETE FROM swap_requests;
+DELETE FROM chore_proposals;
 DELETE FROM chore_completions;
 DELETE FROM rotation_order;
 DELETE FROM rotation_schedules;

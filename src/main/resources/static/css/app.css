@@ -652,3 +652,10 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .history-link { display: grid; gap: .15rem; color: inherit; }
 .history-link:hover .history-more { text-decoration: underline; }
 .history-more { color: var(--primary); font-size: .8rem; font-weight: 600; }
+
+.proposal-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
+.proposal { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.proposal:first-child { padding-top: 0; border-top: 0; }
+.proposal-main { display: grid; gap: .2rem; min-width: 0; }
+.proposal-main p { margin: 0; }
+.proposal .row-actions { flex-direction: column; align-items: stretch; }
