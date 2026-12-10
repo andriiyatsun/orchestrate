@@ -372,3 +372,32 @@ p:last-child { margin-bottom: 0; }
     .auth { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-top: 1.5rem; }
     .auth-intro { display: none; }
 }
+
+.back-link { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1rem; color: var(--muted); font-size: .9rem; font-weight: 550; }
+.back-link:hover { color: var(--fg); text-decoration: none; }
+
+.household-card { display: flex; flex-direction: column; gap: .35rem; min-height: 11rem; }
+.household-card h2 { font-size: 1.2rem; margin-top: .5rem; }
+.household-card-top { display: flex; align-items: center; justify-content: space-between; }
+.household-icon { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.household-card-meta { display: flex; justify-content: space-between; gap: .5rem; margin: auto 0 0; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+.household-card-open { color: var(--primary); font-weight: 600; }
+.input-code { font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+
+.subnav { background: var(--surface); border-bottom: 1px solid var(--line); }
+.subnav-inner { display: flex; align-items: center; gap: .15rem; max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; overflow-x: auto; scrollbar-width: thin; }
+.subnav-back { display: inline-grid; place-items: center; width: 2rem; height: 2rem; margin-right: .5rem; border-radius: var(--radius-sm); color: var(--muted); flex: none; }
+.subnav-back:hover { background: var(--surface-2); color: var(--fg); }
+.subnav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .8rem .75rem .7rem;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-size: .9rem;
+    font-weight: 550;
+    white-space: nowrap;
+}
+.subnav-link:hover { color: var(--fg); text-decoration: none; }
+.subnav-link.is-active { border-bottom-color: var(--primary); color: var(--primary); }
