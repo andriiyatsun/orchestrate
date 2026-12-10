@@ -41,11 +41,11 @@ class SecurityEventAuditListenerTest {
     void success_RecordsUser() {
         listener.onSuccess(new AuthenticationSuccessEvent(authenticated()));
 
-        AuditRecord record = recorded();
-        assertThat(record.action()).isEqualTo(SecurityEventAuditListener.LOGIN_SUCCEEDED);
-        assertThat(record.userId()).isEqualTo(USER_ID);
-        assertThat(record.success()).isTrue();
-        assertThat(record.occurredAt()).isEqualTo(NOW);
+        AuditRecord entry = recorded();
+        assertThat(entry.action()).isEqualTo(SecurityEventAuditListener.LOGIN_SUCCEEDED);
+        assertThat(entry.userId()).isEqualTo(USER_ID);
+        assertThat(entry.success()).isTrue();
+        assertThat(entry.occurredAt()).isEqualTo(NOW);
     }
 
     @Test
@@ -55,12 +55,12 @@ class SecurityEventAuditListenerTest {
 
         listener.onFailure(new AuthenticationFailureBadCredentialsEvent(attempt, new BadCredentialsException("bad")));
 
-        AuditRecord record = recorded();
-        assertThat(record.action()).isEqualTo(SecurityEventAuditListener.LOGIN_FAILED);
-        assertThat(record.success()).isFalse();
-        assertThat(record.arguments()).isEqualTo("username=eve@example.com");
-        assertThat(record.errorType()).isEqualTo(BadCredentialsException.class.getName());
-        assertThat(record.toString()).doesNotContain("s3cret!");
+        AuditRecord entry = recorded();
+        assertThat(entry.action()).isEqualTo(SecurityEventAuditListener.LOGIN_FAILED);
+        assertThat(entry.success()).isFalse();
+        assertThat(entry.arguments()).isEqualTo("username=eve@example.com");
+        assertThat(entry.errorType()).isEqualTo(BadCredentialsException.class.getName());
+        assertThat(entry.toString()).doesNotContain("s3cret!");
     }
 
     @Test
@@ -70,10 +70,10 @@ class SecurityEventAuditListenerTest {
 
         listener.onDenied(new AuthorizationDeniedEvent<>(this::authenticated, request, new AuthorizationDecision(false)));
 
-        AuditRecord record = recorded();
-        assertThat(record.action()).isEqualTo(SecurityEventAuditListener.ACCESS_DENIED);
-        assertThat(record.userId()).isEqualTo(USER_ID);
-        assertThat(record.methodName()).isEqualTo("GET /api/v1/users");
+        AuditRecord entry = recorded();
+        assertThat(entry.action()).isEqualTo(SecurityEventAuditListener.ACCESS_DENIED);
+        assertThat(entry.userId()).isEqualTo(USER_ID);
+        assertThat(entry.methodName()).isEqualTo("GET /api/v1/users");
     }
 
     @Test

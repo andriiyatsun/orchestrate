@@ -110,7 +110,7 @@ class HouseholdCreateWebControllerTest {
                         .param("name", "Квартира"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", endsWith("/households/" + HOUSEHOLD_ID + "/board")));
-        verify(householdService).createHousehold(eq("Квартира"));
+        verify(householdService).createHousehold("Квартира");
     }
 
     @Test
@@ -125,7 +125,7 @@ class HouseholdCreateWebControllerTest {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("name", "   Квартира  "))
                 .andExpect(status().is3xxRedirection());
-        verify(householdService).createHousehold(eq("Квартира"));
+        verify(householdService).createHousehold("Квартира");
     }
 
     @Test

@@ -88,7 +88,7 @@ class EntityEqualityTest extends IntegrationTestBase {
             assertThat(proxy).isNotSameAs(loaded);
             assertThat(proxy).isEqualTo(loaded);
             assertThat(loaded).isEqualTo(proxy);
-            assertThat(proxy.hashCode()).isEqualTo(loaded.hashCode());
+            assertThat(proxy).hasSameHashCodeAs(loaded);
             return null;
         });
     }

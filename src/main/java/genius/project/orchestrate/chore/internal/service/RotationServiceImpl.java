@@ -222,8 +222,8 @@ class RotationServiceImpl implements RotationService {
 
     private void apply(SwapOutcome outcome) {
         switch (outcome) {
-            case SwapOutcome.ApplyNow an -> rotationRepository.save(an.schedule());
-            case SwapOutcome.ScheduleForCycle sc -> scheduledSwapRepository.save(sc.scheduled());
+            case SwapOutcome.ApplyNow(var schedule) -> rotationRepository.save(schedule);
+            case SwapOutcome.ScheduleForCycle(var scheduled) -> scheduledSwapRepository.save(scheduled);
         }
     }
 
