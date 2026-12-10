@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Журнал аудиту')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/admin :: nav('audit')}"></nav>
+<main class="container medium">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Адміністрування</span>
+            <h1>Журнал аудиту</h1>
+            <p>Старі записи журналу можна вивантажити у CSV-файл на сервері й видалити з бази.</p>
+        </div>
+    </div>
+
+    <section th:if="${report}" class="card">
+        <div class="card-head">
+            <h2>Результат експорту</h2>
+            <span class="badge badge-ok" th:text="${report.status == 'COMPLETED'} ? 'Завершено' : ${report.status}">Завершено</span>
+        </div>
+        <div class="stats report-stats-plain">
+            <div class="stat">
+                <span class="stat-label">Прочитано</span>
+                <span class="stat-value" th:text="${report.read}">120</span>
+            </div>
+            <div class="stat stat-ok">
+                <span class="stat-label">Експортовано</span>
+                <span class="stat-value" th:text="${report.exported}">120</span>
+            </div>
+            <div class="stat stat-danger">
+                <span class="stat-label">Видалено</span>
+                <span class="stat-value" th:text="${report.deleted}">120</span>
+            </div>
+            <div class="stat stat-warning">
+                <span class="stat-label">Пропущено</span>
+                <span class="stat-value" th:text="${report.skipped}">0</span>
+            </div>
+        </div>
+        <p th:if="${report.fileName != null}" class="hint">Файл на сервері: <code th:text="${report.fileName}">audit-2026-09-01.csv</code></p>
+    </section>
+
+    <form th:action="@{/admin/audit}" method="post" class="form"
+          data-confirm="Експортувати й видалити записи, старші за вказану межу?">
+        <h2>Експорт і очищення</h2>
+        <div class="field">
+            <label for="before">Експортувати записи, старші за</label>
+            <input type="datetime-local" id="before" name="before" class="input-medium" required
+                   th:value="${#temporals.format(before, 'yyyy-MM-dd''T''HH:mm')}"/>
+            <p class="hint">Час київський. Експортовані записи буде видалено з бази, повторно ту саму межу експортувати не можна.</p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">
+                <svg th:replace="~{fragments/icons :: icon('download')}"></svg>
+                <span>Експортувати</span>
+            </button>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

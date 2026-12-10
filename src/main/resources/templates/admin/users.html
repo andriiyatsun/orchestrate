@@ -3,8 +3,15 @@
 <head th:replace="~{fragments/layout :: head('Користувачі')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/admin :: nav('users')}"></nav>
 <main class="container">
-    <h1>Користувачі</h1>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Адміністрування</span>
+            <h1>Користувачі</h1>
+            <p th:text="|Зареєстровано: ${#lists.size(users)}, з них адміністраторів: ${#lists.size(users.?[role.name() == 'ADMIN'])}.|">Зареєстровано: 12</p>
+        </div>
+    </div>
 
     <div class="table-wrap">
         <table class="table">
@@ -17,10 +24,15 @@
             </thead>
             <tbody>
             <tr th:each="user : ${users}">
-                <td th:text="${user.displayName}">Ім’я</td>
-                <td th:text="${user.email}">user@example.com</td>
                 <td>
-                    <span th:if="${user.role.name() == 'ADMIN'}" class="badge badge-ok">Адміністратор</span>
+                    <span class="person">
+                        <span th:replace="~{fragments/ui :: avatar(${user.displayName})}"></span>
+                        <span th:text="${user.displayName}">Ім’я</span>
+                    </span>
+                </td>
+                <td class="muted" th:text="${user.email}">user@example.com</td>
+                <td>
+                    <span th:if="${user.role.name() == 'ADMIN'}" class="badge badge-primary">Адміністратор</span>
                     <span th:unless="${user.role.name() == 'ADMIN'}" class="badge">Користувач</span>
                 </td>
             </tr>
@@ -28,5 +40,6 @@
         </table>
     </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

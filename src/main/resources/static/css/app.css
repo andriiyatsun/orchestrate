@@ -557,3 +557,6 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 
 .profile-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
 .profile-head .muted { margin: .2rem 0 0; }
+
+.input-medium { max-width: 16rem; }
+.report-stats-plain { margin-bottom: .75rem; }
