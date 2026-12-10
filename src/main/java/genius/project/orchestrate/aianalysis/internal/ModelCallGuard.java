@@ -47,7 +47,7 @@ class ModelCallGuard {
                 T value = modelCall.get();
                 permits.release();
                 outcome.complete(value);
-            } catch (Exception ex) {
+            } catch (Throwable ex) { // NOSONAR java:S1181 - the guard must observe Errors to release the slot and rethrow them unchanged
                 permits.release();
                 outcome.completeExceptionally(ex);
             }
