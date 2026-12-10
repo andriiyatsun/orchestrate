@@ -2,7 +2,6 @@ package genius.project.orchestrate.chore.internal;
 
 import genius.project.orchestrate.audit.AuditLogService;
 import genius.project.orchestrate.audit.AuditRecord;
-import genius.project.orchestrate.chore.ChoreParticipantService;
 import genius.project.orchestrate.chore.internal.service.FormerMemberCleanup;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;

@@ -38,7 +38,7 @@ class PermanentSwapStrategyTest {
 
         RotationSchedule result = ((SwapOutcome.ApplyNow) outcome).schedule();
         assertThat(result.baseOrder()).containsExactly(USER_A, USER_C, USER_B);
-        assertThat(result.currentIndex()).isEqualTo(0);
+        assertThat(result.currentIndex()).isZero();
         assertThat(result.currentResponsible()).isEqualTo(USER_A);
     }
 

@@ -222,7 +222,7 @@ class RotationServiceImplTest {
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
             assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B);
-            assertThat(captor.getValue().currentIndex()).isEqualTo(0);
+            assertThat(captor.getValue().currentIndex()).isZero();
             assertThat(captor.getValue().currentCycleNumber()).isEqualTo(2);
         }
 
@@ -358,7 +358,7 @@ class RotationServiceImplTest {
 
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
-            assertThat(captor.getValue().currentIndex()).isEqualTo(0);
+            assertThat(captor.getValue().currentIndex()).isZero();
         }
 
         @Test
