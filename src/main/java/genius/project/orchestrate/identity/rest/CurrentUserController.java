@@ -5,7 +5,6 @@ import genius.project.orchestrate.user.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,11 +17,9 @@ public class CurrentUserController {
 
     @Operation(summary = "Отримати поточного користувача",
             description = "Повертає користувача, якому належить переданий токен доступу.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Поточний користувач"),
-            @ApiResponse(responseCode = "401", description = "Токен відсутній або недійсний "
-                    + "(AUTHENTICATION_REQUIRED / INVALID_TOKEN)")
-    })
+        @ApiResponse(responseCode = "200", description = "Поточний користувач")
+    @ApiResponse(responseCode = "401", description = "Токен відсутній або недійсний "
+    + "(AUTHENTICATION_REQUIRED / INVALID_TOKEN)")
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/v1/users/me")
     public CurrentUserResponse me(@Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal) {

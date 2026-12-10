@@ -6,7 +6,6 @@ import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,11 +29,9 @@ public class UserHouseholdController {
 
     @Operation(summary = "Отримати домогосподарства користувача",
             description = "Користувач може бути власником одного дому та мешканцем інших одночасно.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Список домогосподарств, відсортований за часом приєднання"),
-            @ApiResponse(responseCode = "403", description = "Чужі домогосподарства без ролі ADMIN (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Користувача не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Список домогосподарств, відсортований за часом приєднання")
+    @ApiResponse(responseCode = "403", description = "Чужі домогосподарства без ролі ADMIN (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Користувача не знайдено (RESOURCE_NOT_FOUND)")
     @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     @GetMapping
     public List<UserHouseholdResponse> list(@Parameter(description = "Ідентифікатор користувача", example = "5d1c0e7a-2b3f-4c8d-9e6a-7f8b9c0d1e2f")

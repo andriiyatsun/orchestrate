@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -46,18 +45,16 @@ public class ImageAnalysisController {
     @Operation(summary = "Проаналізувати фото кімнати",
             description = "Приймає JPEG, PNG або WebP. Тип визначається за вмістом файлу, а не за заголовком. "
                     + "Якщо модель недоступна, результат зберігається з fallback = true.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Аналіз виконано і збережено в історії"),
-            @ApiResponse(responseCode = "400", description = "Порожній файл або непідтримуваний формат "
-                    + "(UNSUPPORTED_IMAGE_TYPE, EMPTY_FILE)",
-                    content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
-                    content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "413", description = "Файл більший за дозволений розмір (PAYLOAD_TOO_LARGE)",
-                    content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "503", description = "Забагато одночасних аналізів (AI_ANALYSIS_BUSY)",
-                    content = @Content(mediaType = "application/problem+json"))
-    })
+        @ApiResponse(responseCode = "201", description = "Аналіз виконано і збережено в історії")
+    @ApiResponse(responseCode = "400", description = "Порожній файл або непідтримуваний формат "
+    + "(UNSUPPORTED_IMAGE_TYPE, EMPTY_FILE)",
+    content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "403", description = "Користувач не є учасником дому (ACCESS_DENIED)",
+    content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "413", description = "Файл більший за дозволений розмір (PAYLOAD_TOO_LARGE)",
+    content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "503", description = "Забагато одночасних аналізів (AI_ANALYSIS_BUSY)",
+    content = @Content(mediaType = "application/problem+json"))
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageAnalysisResponse> analyzePhoto(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")

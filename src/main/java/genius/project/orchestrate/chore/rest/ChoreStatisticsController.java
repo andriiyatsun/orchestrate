@@ -7,7 +7,6 @@ import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,11 +36,9 @@ public class ChoreStatisticsController {
     @Operation(summary = "Статистика виконань за період",
             description = "Враховуються лише підтверджені виконання та виконання без підтвердження; "
                     + "у відповіді всі поточні мешканці, навіть із нульовою кількістю.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Статистика обчислена"),
-            @ApiResponse(responseCode = "400", description = "Некоректний період (INVALID_PERIOD) або параметр"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є мешканцем дому (ACCESS_DENIED)")
-    })
+        @ApiResponse(responseCode = "200", description = "Статистика обчислена")
+    @ApiResponse(responseCode = "400", description = "Некоректний період (INVALID_PERIOD) або параметр")
+    @ApiResponse(responseCode = "403", description = "Користувач не є мешканцем дому (ACCESS_DENIED)")
     @RequireMember
     @GetMapping
     public ChoreStatisticsDto statistics(

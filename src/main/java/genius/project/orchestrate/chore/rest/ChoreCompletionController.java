@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -40,14 +39,12 @@ public class ChoreCompletionController {
     @Operation(summary = "Відмітити обов'язок виконаним",
             description = "Може лише поточний відповідальний. Якщо обов'язок потребує підтвердження — запис отримує "
                     + "статус PENDING; інакше NOT_REQUIRED, а ротація одразу переходить до наступного циклу.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Виконання зафіксовано",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = CompletionResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Користувач не є поточним відповідальним або група порожня "
-                    + "(NOT_CURRENT_RESPONSIBLE / NO_ACTIVE_ASSIGNMENT) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "201", description = "Виконання зафіксовано",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = CompletionResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Користувач не є поточним відповідальним або група порожня "
+    + "(NOT_CURRENT_RESPONSIBLE / NO_ACTIVE_ASSIGNMENT) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @PostMapping
     public ResponseEntity<CompletionResponse> markCompleted(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                             @PathVariable UUID householdId,
@@ -63,10 +60,8 @@ public class ChoreCompletionController {
     }
 
     @Operation(summary = "Отримати історію виконань", description = "Відсортована за часом виконання.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Список записів про виконання"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Список записів про виконання")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
     @GetMapping
     public List<CompletionResponse> list(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                          @PathVariable UUID householdId,
@@ -76,10 +71,8 @@ public class ChoreCompletionController {
     }
 
     @Operation(summary = "Отримати запис про виконання за ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Запис знайдено"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Запис знайдено")
+    @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)")
     @GetMapping("/{completionId}")
     public CompletionResponse get(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                   @PathVariable UUID householdId,
@@ -93,14 +86,12 @@ public class ChoreCompletionController {
     @Operation(summary = "Підтвердити або відхилити виконання",
             description = "Рішення ухвалює учасник дому, відмінний від виконавця. Підтвердження переводить ротацію "
                     + "до наступного циклу. Запис має бути у статусі PENDING.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Рішення збережено"),
-            @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Виконавець не може підтверджувати власне виконання "
-                    + "(SELF_CONFIRMATION_NOT_ALLOWED), виконання вже розглянуто (INVALID_CONFIRMATION_STATUS)"
-                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "200", description = "Рішення збережено")
+    @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Виконавець не може підтверджувати власне виконання "
+    + "(SELF_CONFIRMATION_NOT_ALLOWED), виконання вже розглянуто (INVALID_CONFIRMATION_STATUS)"
+    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @PostMapping("/{completionId}/confirmation")
     public CompletionResponse decideConfirmation(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                  @PathVariable UUID householdId,
@@ -115,14 +106,12 @@ public class ChoreCompletionController {
     @Operation(summary = "Видалити запис про виконання",
             description = "Дозволено виконавцю або учаснику з правом MANAGE_CHORES і лише для записів "
                     + "у статусах PENDING або REJECTED.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Запис видалено"),
-            @ApiResponse(responseCode = "403", description = "Не виконавець і без MANAGE_CHORES "
-                    + "(COMPLETION_DELETE_FORBIDDEN) або не учасник (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запис уже не можна видалити (COMPLETION_NOT_DELETABLE)"
-                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "204", description = "Запис видалено")
+    @ApiResponse(responseCode = "403", description = "Не виконавець і без MANAGE_CHORES "
+    + "(COMPLETION_DELETE_FORBIDDEN) або не учасник (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок або запис не знайдено (RESOURCE_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Запис уже не можна видалити (COMPLETION_NOT_DELETABLE)"
+    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @DeleteMapping("/{completionId}")
     public ResponseEntity<Void> delete(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                        @PathVariable UUID householdId,
