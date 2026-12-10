@@ -12,8 +12,8 @@
 
     <div class="page-head">
         <div>
-            <span class="eyebrow">Обов’язки дому</span>
-            <h1 th:text="${household != null ? household.name : 'Обов’язки дому'}">Квартира</h1>
+            <span class="eyebrow" th:if="${household != null}" th:text="${household.name}">Квартира</span>
+            <h1>Обов’язки дому</h1>
             <p th:if="${household != null and household.owner != null}"
                th:text="|Власник: ${household.owner.displayName}|">Власник: Анна</p>
         </div>
