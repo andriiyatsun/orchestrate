@@ -1,6 +1,5 @@
 package genius.project.orchestrate.integration;
 
-import genius.project.orchestrate.chore.internal.persistence.ChoreCompletionEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
