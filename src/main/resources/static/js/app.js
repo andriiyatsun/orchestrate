@@ -93,6 +93,37 @@
         }
     });
 
+    function currentValue(form, name) {
+        var checked = form.querySelector('input[name="' + name + '"]:checked');
+        if (checked) {
+            return checked.value;
+        }
+        var field = form.querySelector('select[name="' + name + '"], input[name="' + name + '"]:not([type="radio"]):not([type="checkbox"])');
+        return field ? field.value : null;
+    }
+
+    function syncConditional(scope) {
+        scope.querySelectorAll('[data-show-if]').forEach(function (element) {
+            var form = element.closest('form');
+            if (!form) {
+                return;
+            }
+            var rule = element.getAttribute('data-show-if').split(':');
+            var visible = currentValue(form, rule[0]) === rule[1];
+            element.hidden = !visible;
+            element.querySelectorAll('input, select, textarea').forEach(function (field) {
+                field.disabled = !visible;
+            });
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        var form = event.target instanceof Element ? event.target.closest('form') : null;
+        if (form) {
+            syncConditional(form);
+        }
+    });
+
     function syncPresets(input) {
         document.querySelectorAll('[data-fill="' + input.id + '"]').forEach(function (chip) {
             chip.classList.toggle('is-active', chip.getAttribute('data-value') === input.value.trim());
@@ -107,6 +138,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         initDismissibleAlerts();
+        syncConditional(document);
         document.querySelectorAll('[data-fill]').forEach(function (chip) {
             var input = document.getElementById(chip.getAttribute('data-fill'));
             if (input) {

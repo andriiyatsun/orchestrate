@@ -475,3 +475,16 @@ p:last-child { margin-bottom: 0; }
 .add-member { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .input-group { display: flex; gap: .5rem; }
 .input-group > :first-child { flex: 1; min-width: 0; }
+
+.request-list { margin: 0; padding: 0; list-style: none; }
+.request-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1.35rem; border-top: 1px solid var(--line); }
+.request-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .15rem; color: var(--muted); font-size: .85rem; }
+
+.choice-group { margin: 0 0 1rem; padding: 0; border: 0; }
+.choice-group legend { padding: 0; }
+.choice { display: flex; gap: .65rem; align-items: flex-start; padding: .7rem .85rem; border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.choice + .choice { margin-top: .5rem; }
+.choice input { margin-top: .25rem; accent-color: var(--primary); }
+.choice .hint { display: block; }
+.choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+[hidden] { display: none !important; }
