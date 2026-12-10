@@ -124,6 +124,50 @@
         }
     });
 
+    document.addEventListener('change', function (event) {
+        var input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== 'file') {
+            return;
+        }
+        var zone = input.closest('.dropzone');
+        var label = zone ? zone.querySelector('[data-file-name]') : null;
+        if (!zone || !label) {
+            return;
+        }
+        if (!label.hasAttribute('data-default')) {
+            label.setAttribute('data-default', label.textContent);
+        }
+        var file = input.files && input.files[0];
+        zone.classList.toggle('has-file', Boolean(file));
+        label.textContent = file
+            ? file.name + ' · ' + Math.max(1, Math.round(file.size / 1024)) + ' КБ'
+            : label.getAttribute('data-default');
+    });
+
+    ['dragenter', 'dragover'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var zone = closest(event.target, '.dropzone');
+            if (zone) {
+                zone.classList.add('is-dragover');
+            }
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var zone = closest(event.target, '.dropzone');
+            if (zone) {
+                zone.classList.remove('is-dragover');
+            }
+        });
+    });
+
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('button[type="submit"][disabled]').forEach(function (button) {
+            button.disabled = false;
+        });
+    });
+
     function syncPresets(input) {
         document.querySelectorAll('[data-fill="' + input.id + '"]').forEach(function (chip) {
             chip.classList.toggle('is-active', chip.getAttribute('data-value') === input.value.trim());
