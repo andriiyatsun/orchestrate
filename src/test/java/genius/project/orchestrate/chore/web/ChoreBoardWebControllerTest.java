@@ -193,7 +193,7 @@ class ChoreBoardWebControllerTest {
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Після вечері")))
-                .andExpect(content().string(containsString("Інтервал (дн.)")))
+                .andExpect(content().string(containsString("кожні 3 дн.")))
                 .andExpect(content().string(containsString("needs-attention")))
                 .andExpect(content().string(containsString("Потребує уваги")))
                 .andExpect(content().string(containsString("site-header")));

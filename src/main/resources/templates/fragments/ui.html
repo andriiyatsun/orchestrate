@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<span th:fragment="avatar(name)" class="avatar" aria-hidden="true"
+      th:text="${name != null and !#strings.isEmpty(name)} ? ${#strings.toUpperCase(#strings.substring(name, 0, 1))} : '?'">А</span>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<nav th:fragment="nav(householdId, active)" class="subnav" aria-label="Розділи домогосподарства">
+    <div class="subnav-inner">
+        <a class="subnav-back" th:href="@{/households}" title="Усі домогосподарства">
+            <svg th:replace="~{fragments/icons :: icon('back')}"></svg>
+            <span class="sr-only">Усі домогосподарства</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'board'} ? 'is-active'"
+           th:attr="aria-current=${active == 'board'} ? 'page' : null"
+           th:href="@{/households/{id}/board(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('list')}"></svg><span>Обов’язки</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'confirmations'} ? 'is-active'"
+           th:attr="aria-current=${active == 'confirmations'} ? 'page' : null"
+           th:href="@{/households/{id}/confirmations(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('check')}"></svg><span>Підтвердження виконань</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'statistics'} ? 'is-active'"
+           th:attr="aria-current=${active == 'statistics'} ? 'page' : null"
+           th:href="@{/households/{id}/statistics(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('chart')}"></svg><span>Статистика</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'photos'} ? 'is-active'"
+           th:attr="aria-current=${active == 'photos'} ? 'page' : null"
+           th:href="@{/households/{id}/photos(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('camera')}"></svg><span>Аналіз фото</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'members'} ? 'is-active'"
+           th:attr="aria-current=${active == 'members'} ? 'page' : null"
+           th:href="@{/households/{id}/members(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('users')}"></svg><span>Мешканці</span>
+        </a>
+    </div>
+</nav>
+</body>
+</html>

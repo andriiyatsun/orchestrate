@@ -50,6 +50,7 @@ class ChoreBoardWebController {
                      Model model) {
         UUID userId = principal.getId();
         model.addAttribute("householdId", householdId);
+        model.addAttribute("household", householdService.getHousehold(householdId));
         model.addAttribute("currentUserId", userId);
         model.addAttribute("canManageChores", canManageChores(householdId, userId));
         model.addAttribute("chores", choreLifecycleService.listChores(householdId));
