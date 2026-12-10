@@ -29,30 +29,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Chromium system libraries
-        run: |
-          sudo apt-get update
-          # Debian renamed several libraries with the t64 transition, so the same
-          # package has different names on different Ubuntu releases. Pick whichever
-          # name the current image provides instead of pinning a release.
-          pick() {
-            for candidate in "$@"; do
-              if apt-cache show "$candidate" > /dev/null 2>&1; then
-                echo "$candidate"
-                return
-              fi
-            done
-            echo "No package found among: $*" >&2
-            return 1
-          }
-          sudo apt-get install -y --no-install-recommends \
-            libnss3 libnspr4 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
-            libxfixes3 libxrandr2 libgbm1 libcairo2 libpango-1.0-0 \
-            "$(pick libatk1.0-0t64 libatk1.0-0)" \
-            "$(pick libatk-bridge2.0-0t64 libatk-bridge2.0-0)" \
-            "$(pick libcups2t64 libcups2)" \
-            "$(pick libasound2t64 libasound2)"
-
       - name: Install Playwright Chromium
         run: ./gradlew installPlaywright
 
