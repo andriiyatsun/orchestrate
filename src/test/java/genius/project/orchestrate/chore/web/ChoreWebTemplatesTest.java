@@ -54,7 +54,7 @@ class ChoreWebTemplatesTest {
         mockMvc.perform(get(BASE_URL + "/new", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("site-header")))
-                .andExpect(content().string(containsString("/css/ui.css")))
+                .andExpect(content().string(containsString("/css/app.css")))
                 .andExpect(content().string(containsString("href=\"/households/" + HOUSEHOLD_ID + "/board\"")));
     }
 
