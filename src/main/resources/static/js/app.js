@@ -53,6 +53,17 @@
             return;
         }
 
+        var fill = closest(event.target, '[data-fill]');
+        if (fill) {
+            var input = document.getElementById(fill.getAttribute('data-fill'));
+            if (input) {
+                input.value = fill.getAttribute('data-value');
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+                input.focus();
+            }
+            return;
+        }
+
         var copy = closest(event.target, '[data-copy]');
         if (copy) {
             copyText(copy.getAttribute('data-copy')).then(function () {
@@ -82,7 +93,25 @@
         }
     });
 
+    function syncPresets(input) {
+        document.querySelectorAll('[data-fill="' + input.id + '"]').forEach(function (chip) {
+            chip.classList.toggle('is-active', chip.getAttribute('data-value') === input.value.trim());
+        });
+    }
+
+    document.addEventListener('input', function (event) {
+        if (event.target instanceof HTMLInputElement && event.target.id) {
+            syncPresets(event.target);
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         initDismissibleAlerts();
+        document.querySelectorAll('[data-fill]').forEach(function (chip) {
+            var input = document.getElementById(chip.getAttribute('data-fill'));
+            if (input) {
+                syncPresets(input);
+            }
+        });
     });
 })();
