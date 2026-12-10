@@ -113,7 +113,7 @@ Access-токен діє 5 хвилин. Нову пару токенів вид
 | `POST {c}/completions` | поточний відповідальний | відмітити виконання |
 | `GET {c}/completions` | учасник | історія |
 | `GET {c}/completions/{completionId}` | учасник | один запис |
-| `POST {c}/completions/{completionId}/confirmation` | `CONFIRM_COMPLETIONS`, не виконавець | підтвердити або відхилити (`approved`) |
+| `POST {c}/completions/{completionId}/confirmation` | `CONFIRM_COMPLETIONS`, не виконавець | підтвердити або відхилити (`approved`, необов'язковий `comment` для відхилення) |
 | `DELETE {c}/completions/{completionId}` | виконавець або `MANAGE_CHORES` | видалити непереглянутий запис |
 
 ### Обміни
@@ -145,12 +145,14 @@ Access-токен діє 5 хвилин. Нову пару токенів вид
 |---|---|
 | `displayName` | обов'язкове, до 100 символів |
 | `email` | коректний email, до 254 символів |
-| `password`, `newPassword` | 12–128 символів |
+| `password`, `newPassword` | 8–64 символи, літера, цифра та спеціальний символ |
 | назва домівки | обов'язкова, до 120 символів |
 | назва обов'язку | обов'язкова, до 120 символів |
 | опис обов'язку | до 1000 символів |
 | `recurrenceDays` | від 1 до 365 |
 | `requiresConfirmation` | обов'язкове |
+| `difficulty` | необов'язкове: `EASY`, `MEDIUM` (за замовчуванням), `HARD` |
+| `comment` у рішенні щодо виконання | до 500 символів |
 
 Перший рядок CSV для імпорту: `name,description,recurrenceDays,requiresConfirmation`.
 
@@ -202,7 +204,7 @@ Access-токен діє 5 хвилин. Нову пару токенів вид
 
 | HTTP | `code` |
 |:-:|---|
-| 400 | `EMPTY_FILE`, `INVALID_IMPORT_HEADER`, `INVALID_PERIOD` |
+| 400 | `EMPTY_FILE`, `INVALID_IMPORT_HEADER`, `INVALID_PERIOD`, `REJECTION_COMMENT_TOO_LONG` |
 | 403 | `COMPLETION_DELETE_FORBIDDEN` |
 | 404 | `CHORE_NOT_FOUND`, `COMPLETION_NOT_FOUND`, `PARTICIPANT_NOT_FOUND`, `ROTATIONSCHEDULE_NOT_FOUND`, `NO_ROTATION_SCHEDULE` |
 | 409 | `ALREADY_PARTICIPANT`, `NOT_HOUSEHOLD_MEMBER`, `NO_ACTIVE_ASSIGNMENT`, `NOT_CURRENT_RESPONSIBLE` |

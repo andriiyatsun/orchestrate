@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Сповіщення')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container medium">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-head">
+        <div>
+            <h1>Сповіщення</h1>
+            <p>Відхилені виконання, пропозиції обов’язків та рішення щодо них.</p>
+        </div>
+        <form th:if="${notifications.?[!read].size() > 0}" th:action="@{/notifications/read-all}" method="post">
+            <button type="submit" class="btn">Позначити всі прочитаними</button>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(notifications)}" class="card empty-state">
+        <svg th:replace="~{fragments/icons :: icon('bell')}"></svg>
+        <h2>Сповіщень немає</h2>
+        <p>Тут з’являться повідомлення, коли ваше виконання відхилять або запропонують новий обов’язок.</p>
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(notifications)}" class="notification-list">
+        <li th:each="notification : ${notifications}" class="card notification"
+            th:classappend="${(notification.read ? 'is-read' : 'is-unread') + ' notification-' + #strings.toLowerCase(notification.type.name())}">
+            <a class="notification-link" th:href="@{/notifications/{id}(id=${notification.id})}">
+                <span class="notification-icon">
+                    <svg th:replace="~{fragments/icons :: icon(${notification.type.name() == 'COMPLETION_REJECTED'} ? 'alert' : 'list')}"></svg>
+                </span>
+                <span class="notification-body">
+                    <strong th:text="${notification.title}">Потрібно переробити: Посуд</strong>
+                    <span class="notification-message" th:if="${notification.message}" th:text="${notification.message}">Анна: «Лишився посуд»</span>
+                    <span class="hint" th:text="${#temporals.format(notification.createdAt, 'dd.MM.yyyy HH:mm')}">10.12.2026 18:24</span>
+                </span>
+                <span th:unless="${notification.read}" class="badge badge-primary">Нове</span>
+            </a>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

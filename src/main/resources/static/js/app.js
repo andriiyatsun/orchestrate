@@ -64,6 +64,26 @@
             return;
         }
 
+        var rejectOpen = closest(event.target, '[data-reject-open]');
+        if (rejectOpen) {
+            openRejectDialog(rejectOpen);
+            return;
+        }
+
+        var modalClose = closest(event.target, '[data-modal-close]');
+        if (modalClose) {
+            var dialog = modalClose.closest('dialog');
+            if (dialog) {
+                dialog.close();
+            }
+            return;
+        }
+
+        if (event.target instanceof HTMLDialogElement && event.target.open) {
+            event.target.close();
+            return;
+        }
+
         var copy = closest(event.target, '[data-copy]');
         if (copy) {
             copyText(copy.getAttribute('data-copy')).then(function () {
@@ -75,6 +95,37 @@
                     copy.setAttribute('title', 'Скопіювати код');
                 }, 1500);
             });
+        }
+    });
+
+    function openRejectDialog(trigger) {
+        var dialog = document.getElementById('reject-dialog');
+        if (!dialog) {
+            return;
+        }
+        var form = dialog.querySelector('[data-reject-form]');
+        form.setAttribute('action', trigger.getAttribute('data-action'));
+        dialog.querySelector('[data-reject-chore]').textContent = trigger.getAttribute('data-chore') || '';
+        dialog.querySelector('[data-reject-executor]').textContent = trigger.getAttribute('data-executor') || '';
+        var comment = form.querySelector('textarea[name="comment"]');
+        comment.value = '';
+        form.querySelector('[data-reject-counter]').textContent = '0';
+        form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+            button.disabled = false;
+        });
+        if (typeof dialog.showModal === 'function') {
+            dialog.showModal();
+        } else {
+            dialog.setAttribute('open', '');
+        }
+        comment.focus();
+    }
+
+    document.addEventListener('input', function (event) {
+        var field = event.target;
+        if (field instanceof HTMLTextAreaElement && field.closest('[data-reject-form]')) {
+            field.closest('[data-reject-form]').querySelector('[data-reject-counter]').textContent =
+                String(field.value.length);
         }
     });
 
@@ -174,15 +225,62 @@
         });
     }
 
+    var PASSWORD_RULES = {
+        length: function (value) {
+            var length = Array.from(value).length;
+            return length >= 8 && length <= 64;
+        },
+        letter: function (value) {
+            return /\p{L}/u.test(value);
+        },
+        digit: function (value) {
+            return /\p{Nd}/u.test(value);
+        },
+        special: function (value) {
+            return /[^\p{L}\p{Nd}\s]/u.test(value);
+        }
+    };
+
+    function syncPasswordRules(input) {
+        var panel = document.querySelector('[data-password-rules="' + input.id + '"]');
+        if (!panel) {
+            return;
+        }
+        var items = panel.querySelectorAll('[data-rule]');
+        var met = 0;
+        items.forEach(function (item) {
+            var check = PASSWORD_RULES[item.getAttribute('data-rule')];
+            var ok = Boolean(check && check(input.value));
+            item.classList.toggle('is-met', ok);
+            if (ok) {
+                met += 1;
+            }
+        });
+        var total = items.length;
+        panel.querySelector('[data-rules-count]').textContent = String(met);
+        panel.querySelector('[data-rules-total]').textContent = String(total);
+        var meter = panel.querySelector('[data-rules-meter]');
+        meter.style.width = (total ? Math.round(met * 100 / total) : 0) + '%';
+        panel.classList.toggle('is-complete', met === total);
+        panel.setAttribute('data-level', String(met));
+    }
+
     document.addEventListener('input', function (event) {
         if (event.target instanceof HTMLInputElement && event.target.id) {
             syncPresets(event.target);
+            syncPasswordRules(event.target);
         }
     });
 
     document.addEventListener('DOMContentLoaded', function () {
         initDismissibleAlerts();
         syncConditional(document);
+        document.querySelectorAll('[data-password-rules]').forEach(function (panel) {
+            var input = document.getElementById(panel.getAttribute('data-password-rules'));
+            if (input) {
+                syncPasswordRules(input);
+            }
+        });
         document.querySelectorAll('[data-fill]').forEach(function (chip) {
             var input = document.getElementById(chip.getAttribute('data-fill'));
             if (input) {

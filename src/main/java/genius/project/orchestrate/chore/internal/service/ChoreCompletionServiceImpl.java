@@ -2,6 +2,7 @@ package genius.project.orchestrate.chore.internal.service;
 
 import genius.project.orchestrate.audit.AuditAction;
 import genius.project.orchestrate.chore.ChoreCompletionService;
+import genius.project.orchestrate.chore.CompletionRejectedEvent;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
@@ -21,6 +22,7 @@ import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepos
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
+import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.RequireMember;
 import genius.project.orchestrate.household.client.HouseholdClient;
@@ -28,6 +30,7 @@ import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.client.UserClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +65,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     private final Clock clock;
     private final CurrentUserProvider currentUserProvider;
     private final UserClient userClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     ChoreCompletionServiceImpl(ChoreRepository ChoreRepository,
                                ChoreCompletionRepository completionStore,
@@ -69,7 +73,8 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
                                HouseholdClient householdClient,
                                Clock clock,
                                CurrentUserProvider currentUserProvider,
-                               UserClient userClient) {
+                               UserClient userClient,
+                               ApplicationEventPublisher eventPublisher) {
         this.ChoreRepository = ChoreRepository;
         this.completionStore = completionStore;
         this.rotationService = rotationService;
@@ -77,6 +82,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         this.clock = clock;
         this.currentUserProvider = currentUserProvider;
         this.userClient = userClient;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -111,7 +117,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
                 : ConfirmationStatus.NOT_REQUIRED;
 
         ChoreCompletion completion = completionStore.save(new ChoreCompletion(
-                UUID.randomUUID(), choreId, userId, clock.instant(), status, null, null, cycleNumber, null));
+                UUID.randomUUID(), choreId, userId, clock.instant(), status, null, null, cycleNumber, null, null));
 
         if (status == ConfirmationStatus.NOT_REQUIRED) {
             rotationService.advance(choreId);
@@ -159,7 +165,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
     @RequireMember
     @Transactional
     public CompletionResponse decideConfirmation(UUID householdId, UUID choreId, UUID completionId,
-                                                 boolean approved) {
+                                                 boolean approved, String comment) {
         UUID confirmedByUserId = currentUserProvider.getUserId();
         Chore chore = getChoreOrThrow(householdId, choreId);
 
@@ -178,6 +184,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         }
 
         requireConfirmationRight(chore.householdId(), confirmedByUserId);
+        String rejectionComment = approved ? null : normalizeComment(comment);
 
         ChoreCompletion resolved = completionStore.save(new ChoreCompletion(
                 completion.id(),
@@ -188,10 +195,18 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
                 confirmedByUserId,
                 clock.instant(),
                 completion.cycleNumber(),
-                completion.version()));
+                completion.version(),
+                rejectionComment));
 
         if (approved && shouldAdvance(choreId, completion)) {
             rotationService.advance(choreId);
+        }
+        if (!approved) {
+            eventPublisher.publishEvent(new CompletionRejectedEvent(
+                    householdId, choreId, chore.name(), completionId, completion.completedByUserId(),
+                    confirmedByUserId,
+                    userClient.displayNamesOf(Set.of(confirmedByUserId)).get(confirmedByUserId),
+                    rejectionComment));
         }
 
         log.info("Completion {}: completionId={}, choreId={}, by={}, cycleNumber={}",
@@ -253,6 +268,18 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         if (!householdClient.hasPermission(householdId, userId, MembershipPermission.CONFIRM_COMPLETIONS)) {
             throw new ConfirmerLacksPermissionException(userId, householdId);
         }
+    }
+
+    private static String normalizeComment(String comment) {
+        if (comment == null || comment.isBlank()) {
+            return null;
+        }
+        String trimmed = comment.strip();
+        if (trimmed.length() > MAX_REJECTION_COMMENT_LENGTH) {
+            throw new ValidationException("REJECTION_COMMENT_TOO_LONG",
+                    "Rejection comment must be at most " + MAX_REJECTION_COMMENT_LENGTH + " characters.");
+        }
+        return trimmed;
     }
 
     private Chore getChoreOrThrow(UUID householdId, UUID choreId) {

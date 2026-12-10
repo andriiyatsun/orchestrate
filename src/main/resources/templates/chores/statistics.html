@@ -15,9 +15,12 @@
     <section class="card period-card">
         <div class="presets" aria-label="Швидкий вибір періоду">
             <a th:each="preset : ${presets}" class="chip"
-               th:classappend="${preset.from == from and preset.to == to} ? 'is-active'"
+               th:classappend="${!allTime and preset.from == from and preset.to == to} ? 'is-active'"
                th:href="@{/households/{id}/statistics(id=${householdId},from=${preset.from},to=${preset.to})}"
                th:text="${preset.label}">Цей місяць</a>
+            <a class="chip" th:classappend="${allTime} ? 'is-active'"
+               th:attr="aria-current=${allTime} ? 'true' : null"
+               th:href="@{/households/{id}/statistics(id=${householdId},period='all')}">За весь час</a>
         </div>
         <form th:action="@{/households/{id}/statistics(id=${householdId})}" method="get" class="period">
             <div class="field">
@@ -39,15 +42,19 @@
 
     <div th:unless="${errorMessage}" class="stats">
         <div class="stat stat-primary">
-            <span class="stat-label">Усього зараховано виконань за період</span>
+            <span class="stat-label" th:text="${allTime} ? 'Усього зараховано виконань за весь час' : 'Усього зараховано виконань за період'">Усього зараховано виконань за період</span>
             <span class="stat-value"><strong th:text="${total}">12</strong></span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Бали з урахуванням складності</span>
+            <span class="stat-value" th:text="${totalPoints}">24</span>
         </div>
         <div class="stat">
             <span class="stat-label">Мешканців із виконаннями</span>
             <span class="stat-value" th:text="${#lists.size(members.?[totalCount > 0])}">3</span>
         </div>
         <div class="stat stat-ok" th:if="${!#lists.isEmpty(members) and members[0].totalCount > 0}">
-            <span class="stat-label">Найактивніше</span>
+            <span class="stat-label">Найбільше залучений</span>
             <span class="stat-value stat-text" th:text="${members[0].user.displayName}">Анна</span>
         </div>
     </div>
@@ -58,14 +65,23 @@
     </div>
 
     <section th:unless="${#lists.isEmpty(members)}" class="card card-flush">
-        <div class="card-head"><h2>Мешканці</h2></div>
+        <div class="card-head">
+            <div>
+                <h2>Мешканці</h2>
+                <p class="hint">Бали: кожне виконання множиться на складність обов’язку (легка 1, середня 2, складна 3).
+                    Залученість показує частку мешканця в балах дому.</p>
+            </div>
+        </div>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table stats-table">
                 <thead>
                 <tr>
                     <th>Мешканець</th>
-                    <th class="num">Усього</th>
-                    <th>Частка</th>
+                    <th class="num" title="Обов’язки, до груп виконання яких додався мешканець">Обов’язків</th>
+                    <th class="num" title="Сума складності обов’язків, у яких бере участь мешканець">Навантаження</th>
+                    <th class="num">Виконань</th>
+                    <th class="num">Бали</th>
+                    <th>Залученість</th>
                     <th>За обов’язками</th>
                 </tr>
                 </thead>
@@ -77,15 +93,23 @@
                             <span th:text="${member.user.displayName}">Анна</span>
                         </span>
                     </td>
+                    <td class="num" th:text="${member.participations}">3</td>
+                    <td class="num">
+                        <span class="load-chip" th:classappend="${member.assignedLoad >= 8} ? 'is-high' : (${member.assignedLoad >= 4} ? 'is-medium' : '')"
+                              th:text="${member.assignedLoad}">6</span>
+                    </td>
                     <td class="num" th:text="${member.totalCount}">5</td>
+                    <td class="num" th:text="${member.loadPoints}">9</td>
                     <td class="share">
-                        <progress class="bar" th:max="${total > 0 ? total : 1}" th:value="${member.totalCount}">5</progress>
-                        <span class="hint" th:text="${total > 0} ? |${member.totalCount * 100 / total}%| : '0%'">40%</span>
+                        <progress class="bar" max="100" th:value="${member.engagementPercent}">40</progress>
+                        <span class="hint" th:text="|${member.engagementPercent}%|">40%</span>
                     </td>
                     <td>
                         <span th:if="${#lists.isEmpty(member.byChore)}" class="muted">—</span>
                         <div th:unless="${#lists.isEmpty(member.byChore)}" class="badges">
                             <span th:each="count : ${member.byChore}" class="badge"
+                                  th:classappend="|difficulty-${#strings.toLowerCase(count.difficulty.name())}|"
+                                  th:title="${count.difficulty.label()}"
                                   th:text="|${count.choreName}: ${count.count}|">Посуд: 3</span>
                         </div>
                     </td>

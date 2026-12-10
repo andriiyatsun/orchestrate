@@ -133,7 +133,7 @@ class WebUiIntegrationTest {
 
     private UserPrincipal newPrincipal() {
         String email = "web." + System.nanoTime() + "@orchestrate.test";
-        UserResponse user = userService.createUser("Web User", email, "correct-horse-battery");
+        UserResponse user = userService.createUser("Web User", email, "correct-horse-battery-7");
         return new UserPrincipal(user.id(), email, "Web User", "{argon2}hash", true);
     }
 }

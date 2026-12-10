@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
@@ -99,9 +100,9 @@ class ChoreServiceMethodSecurityTest {
     void withoutManageChores_CannotChangeChores() {
         SecurityContexts.signInAsMember(USER_ID, HOUSEHOLD_ID, "CONFIRM_COMPLETIONS");
 
-        assertThatThrownBy(() -> lifecycleService.createChore(HOUSEHOLD_ID, "Посуд", null, 3, false))
+        assertThatThrownBy(() -> lifecycleService.createChore(HOUSEHOLD_ID, "Посуд", null, 3, false, ChoreDifficulty.MEDIUM))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> lifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Посуд", null, 3, false))
+        assertThatThrownBy(() -> lifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Посуд", null, 3, false, ChoreDifficulty.MEDIUM))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> lifecycleService.deleteChore(HOUSEHOLD_ID, CHORE_ID))
                 .isInstanceOf(AccessDeniedException.class);
@@ -113,7 +114,7 @@ class ChoreServiceMethodSecurityTest {
     void member_ChoreOfOtherHousehold_NotFound() {
         SecurityContexts.signInAsMember(USER_ID, HOUSEHOLD_ID);
         when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(
-                new Chore(CHORE_ID, OTHER_HOUSEHOLD_ID, "Посуд", null, 3, false, Instant.now())));
+                new Chore(CHORE_ID, OTHER_HOUSEHOLD_ID, "Посуд", null, 3, false, ChoreDifficulty.MEDIUM, Instant.now())));
 
         assertThatThrownBy(() -> lifecycleService.getChore(HOUSEHOLD_ID, CHORE_ID))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -190,7 +191,8 @@ class ChoreServiceMethodSecurityTest {
                                                           HouseholdClient householdClient,
                                                           CurrentUserProvider currentUserProvider) {
             return new ChoreCompletionServiceImpl(choreRepository, completionRepository, rotationService,
-                    householdClient, Clock.systemUTC(), currentUserProvider, mock(UserClient.class));
+                    householdClient, Clock.systemUTC(), currentUserProvider, mock(UserClient.class),
+                    mock(org.springframework.context.ApplicationEventPublisher.class));
         }
 
         @Bean

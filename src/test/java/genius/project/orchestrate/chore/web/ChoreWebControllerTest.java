@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import org.junit.jupiter.api.DisplayName;
@@ -97,7 +98,30 @@ class ChoreWebControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/board"));
 
-        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Винести сміття", "До 20:00", 3, true);
+        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Винести сміття", "До 20:00", 3, true, ChoreDifficulty.MEDIUM);
+    }
+
+    @Test
+    @DisplayName("POST передає обрану складність обов'язку")
+    void createChore_WithDifficulty_PassesIt() throws Exception {
+        mockMvc.perform(post(BASE_URL, HOUSEHOLD_ID)
+                        .param("name", "Помити вікна")
+                        .param("recurrenceDays", "30")
+                        .param("difficulty", "HARD"))
+                .andExpect(status().isFound());
+
+        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Помити вікна", null, 30, false, ChoreDifficulty.HARD);
+    }
+
+    @Test
+    @DisplayName("форма створення показує вибір складності")
+    void showCreateForm_ShowsDifficultyOptions() throws Exception {
+        mockMvc.perform(get(BASE_URL + "/new", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"difficulty\"")))
+                .andExpect(content().string(containsString("value=\"EASY\"")))
+                .andExpect(content().string(containsString("value=\"HARD\"")))
+                .andExpect(content().string(containsString("Складна")));
     }
 
     @Test
@@ -129,7 +153,7 @@ class ChoreWebControllerTest {
                         .param("recurrenceDays", "1"))
                 .andExpect(status().isFound());
 
-        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Посуд", null, 1, false);
+        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Посуд", null, 1, false, ChoreDifficulty.MEDIUM);
     }
 
     @Test
@@ -141,7 +165,7 @@ class ChoreWebControllerTest {
                         .param("recurrenceDays", "7"))
                 .andExpect(status().isFound());
 
-        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Прибирання", null, 7, false);
+        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Прибирання", null, 7, false, ChoreDifficulty.MEDIUM);
     }
 
     @Test
@@ -169,7 +193,7 @@ class ChoreWebControllerTest {
                 .andExpect(view().name("chores/create-form"))
                 .andExpect(model().attributeHasFieldErrors("form", "recurrenceDays"));
 
-        verify(choreLifecycleService, never()).createChore(any(), anyString(), any(), anyInt(), anyBoolean());
+        verify(choreLifecycleService, never()).createChore(any(), anyString(), any(), anyInt(), anyBoolean(), any());
     }
 
     @Test
@@ -194,7 +218,7 @@ class ChoreWebControllerTest {
                         .param("requiresConfirmation", "true"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("form",
-                        new CreateChoreForm("Прибирання", "Підлога", "999", true)));
+                        new CreateChoreForm("Прибирання", "Підлога", "999", true, null)));
     }
 
     @Test
@@ -202,12 +226,12 @@ class ChoreWebControllerTest {
     void showEditForm_PrefillsCurrentValues() throws Exception {
         UUID choreId = UUID.randomUUID();
         when(choreLifecycleService.getChore(HOUSEHOLD_ID, choreId)).thenReturn(new ChoreResponse(
-                choreId, HOUSEHOLD_ID, "Посуд", "Ввечері", 2, true, false, Instant.now(), null, 0, false, false));
+                choreId, HOUSEHOLD_ID, "Посуд", "Ввечері", 2, true, false, Instant.now(), null, 0, false, false, ChoreDifficulty.MEDIUM));
 
         mockMvc.perform(get(BASE_URL + "/{c}/edit", HOUSEHOLD_ID, choreId))
                 .andExpect(status().isOk())
                 .andExpect(view().name("chores/edit-form"))
-                .andExpect(model().attribute("form", new CreateChoreForm("Посуд", "Ввечері", "2", true)))
+                .andExpect(model().attribute("form", new CreateChoreForm("Посуд", "Ввечері", "2", true, null)))
                 .andExpect(content().string(containsString(
                         "action=\"/households/" + HOUSEHOLD_ID + "/chores/" + choreId + "/edit\"")))
                 .andExpect(content().string(containsString("Видалити обов’язок")));
@@ -226,7 +250,7 @@ class ChoreWebControllerTest {
                 .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/chores/" + choreId))
                 .andExpect(flash().attribute("successMessage", "Зміни збережено."));
 
-        verify(choreLifecycleService).updateChore(HOUSEHOLD_ID, choreId, "Посуд", null, 4, false);
+        verify(choreLifecycleService).updateChore(HOUSEHOLD_ID, choreId, "Посуд", null, 4, false, ChoreDifficulty.MEDIUM);
     }
 
     @Test
@@ -242,7 +266,7 @@ class ChoreWebControllerTest {
                 .andExpect(model().attribute("choreId", choreId))
                 .andExpect(model().attributeHasFieldErrors("form", "name", "recurrenceDays"));
 
-        verify(choreLifecycleService, never()).updateChore(any(), any(), anyString(), any(), anyInt(), anyBoolean());
+        verify(choreLifecycleService, never()).updateChore(any(), any(), anyString(), any(), anyInt(), anyBoolean(), any());
     }
 
     @Test

@@ -25,7 +25,10 @@ public record CompletionResponse(
         UserSummary confirmedBy,
         @Schema(description = "Момент рішення; null, доки рішення немає",
                 example = "2026-10-05T18:30:00Z", nullable = true)
-        Instant confirmedAt
+        Instant confirmedAt,
+        @Schema(description = "Коментар перевіряючого до відхиленого виконання", nullable = true,
+                example = "Під раковиною лишився брудний посуд")
+        String rejectionComment
 ) {
 
     public static CompletionResponse from(ChoreCompletion completion, Map<UUID, String> displayNames) {
@@ -36,6 +39,7 @@ public record CompletionResponse(
                 completion.completedAt(),
                 completion.status(),
                 UserSummary.of(completion.confirmedByUserId(), displayNames),
-                completion.confirmedAt());
+                completion.confirmedAt(),
+                completion.rejectionComment());
     }
 }

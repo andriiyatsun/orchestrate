@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -18,17 +19,20 @@ public record CreateChoreForm(
                 message = "Інтервал має бути цілим числом від 1 до 365")
         String recurrenceDays,
 
-        Boolean requiresConfirmation
+        Boolean requiresConfirmation,
+
+        ChoreDifficulty difficulty
 ) {
 
     public CreateChoreForm {
         requiresConfirmation = Boolean.TRUE.equals(requiresConfirmation);
+        difficulty = ChoreDifficulty.orDefault(difficulty);
     }
 
     static final String RECURRENCE_DAYS_REGEXP = "^([1-9]|[1-9]\\d|[12]\\d\\d|3[0-5]\\d|36[0-5])$";
 
     public static CreateChoreForm empty() {
-        return new CreateChoreForm("", "", "7", false);
+        return new CreateChoreForm("", "", "7", false, ChoreDifficulty.MEDIUM);
     }
 
     public int recurrenceDaysValue() {

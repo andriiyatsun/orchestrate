@@ -48,8 +48,8 @@
             <label for="newPassword">Новий пароль</label>
             <input type="password" id="newPassword" name="newPassword"
                    th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"
-                   maxlength="128" autocomplete="new-password"/>
-            <p class="hint">Від 12 до 128 символів.</p>
+                   maxlength="64" autocomplete="new-password" aria-describedby="newPassword-rules"/>
+            <div th:replace="~{fragments/ui :: passwordRules('newPassword')}"></div>
             <div class="field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}">Помилка</div>
         </div>
         <div class="actions">

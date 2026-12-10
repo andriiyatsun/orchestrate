@@ -31,6 +31,22 @@
         <div class="field-error" th:if="${#fields.hasErrors('recurrenceDays')}" th:errors="*{recurrenceDays}">Помилка інтервалу</div>
     </div>
 
+    <fieldset class="field difficulty-field">
+        <legend>Складність</legend>
+        <div class="difficulty-options">
+            <label th:each="level : ${difficulties}" class="difficulty-option" th:classappend="|difficulty-${#strings.toLowerCase(level.name())}|">
+                <input type="radio" th:field="*{difficulty}" th:value="${level}"/>
+                <span class="difficulty-option-body">
+                    <span class="difficulty-dots" aria-hidden="true">
+                        <span th:each="i : ${#numbers.sequence(1, 3)}" class="dot" th:classappend="${i <= level.weight()} ? 'is-on'"></span>
+                    </span>
+                    <span th:text="${level.label()}">Середня</span>
+                </span>
+            </label>
+        </div>
+        <p class="hint">Складність враховується в статистиці навантаження мешканців.</p>
+    </fieldset>
+
     <div class="field field-checkbox option-card">
         <input type="checkbox" id="requiresConfirmation" th:field="*{requiresConfirmation}"/>
         <div>

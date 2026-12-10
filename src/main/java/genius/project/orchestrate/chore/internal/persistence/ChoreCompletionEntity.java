@@ -45,6 +45,9 @@ public class ChoreCompletionEntity {
     @Column(name = "cycle_number", updatable = false)
     private Integer cycleNumber;
 
+    @Column(name = "rejection_comment", length = 500)
+    private String rejectionComment;
+
     protected ChoreCompletionEntity() {}
 
     public ChoreCompletionEntity(UUID id, ChoreEntity chore, UUID completedByUserId, Instant completedAt,
@@ -61,6 +64,13 @@ public class ChoreCompletionEntity {
         this.version = version;
     }
 
+    public ChoreCompletionEntity(UUID id, ChoreEntity chore, UUID completedByUserId, Instant completedAt,
+                                 ConfirmationStatus status, UUID confirmedByUserId, Instant confirmedAt,
+                                 Integer cycleNumber, Long version, String rejectionComment) {
+        this(id, chore, completedByUserId, completedAt, status, confirmedByUserId, confirmedAt, cycleNumber, version);
+        this.rejectionComment = rejectionComment;
+    }
+
     public UUID getId() { return id; }
     public Long getVersion() { return version; }
     public ChoreEntity getChore() { return chore; }
@@ -70,6 +80,7 @@ public class ChoreCompletionEntity {
     public UUID getConfirmedByUserId() { return confirmedByUserId; }
     public Instant getConfirmedAt() { return confirmedAt; }
     public Integer getCycleNumber() { return cycleNumber; }
+    public String getRejectionComment() { return rejectionComment; }
 
     @Override
     public boolean equals(Object other) {

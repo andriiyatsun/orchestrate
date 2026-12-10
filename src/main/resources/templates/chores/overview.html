@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<th:block th:fragment="household(overview)">
+    <div class="overview">
+        <div class="overview-stats">
+            <a class="overview-stat" th:href="@{/households/{id}/board(id=${overview.householdId})}">
+                <strong th:text="${#lists.size(overview.myChores)}">3</strong>
+                <span>мої обов’язки</span>
+            </a>
+            <a class="overview-stat" th:classappend="${!#lists.isEmpty(overview.awaitingConfirmation)} ? 'is-warning'"
+               th:href="@{/households/{id}/confirmations(id=${overview.householdId})}">
+                <strong th:text="${#lists.size(overview.awaitingConfirmation)}">1</strong>
+                <span>чекають підтвердження</span>
+            </a>
+        </div>
+
+        <p th:if="${#lists.isEmpty(overview.myChores)}" class="hint">Ви ще не берете участі в жодному обов’язку цього дому.</p>
+
+        <th:block th:unless="${#lists.isEmpty(overview.upcomingTurns)}">
+            <h3 class="overview-title">Мої наступні черги</h3>
+            <ul class="overview-list">
+                <li th:each="turn, iter : ${overview.upcomingTurns}" th:if="${iter.index < 4}">
+                    <a th:href="@{/households/{h}/chores/{c}(h=${overview.householdId},c=${turn.choreId})}"
+                       th:text="${turn.choreName}">Винести сміття</a>
+                    <span th:if="${turn.now}" class="badge badge-primary">Ваша черга зараз</span>
+                    <span th:unless="${turn.now}" class="overview-when"
+                          th:text="|${turn.position}-й у черзі з ${turn.queueSize} · ≈ ${#temporals.format(turn.expectedAt, 'dd.MM')}|">2-й у черзі з 4 · ≈ 14.12</span>
+                </li>
+            </ul>
+            <p th:if="${#lists.size(overview.upcomingTurns) > 4}" class="hint"
+               th:text="|І ще ${#lists.size(overview.upcomingTurns) - 4}…|">І ще 2…</p>
+        </th:block>
+
+        <th:block th:unless="${#lists.isEmpty(overview.awaitingConfirmation)}">
+            <h3 class="overview-title">Очікують підтвердження</h3>
+            <ul class="overview-list">
+                <li th:each="item : ${overview.awaitingConfirmation}">
+                    <a th:href="@{/households/{h}/chores/{c}(h=${overview.householdId},c=${item.choreId})}"
+                       th:text="${item.choreName}">Посуд</a>
+                    <span class="overview-when" th:text="|виконано ${#temporals.format(item.completedAt, 'dd.MM HH:mm')}|">виконано 10.12 18:00</span>
+                </li>
+            </ul>
+        </th:block>
+    </div>
+</th:block>
+</body>
+</html>

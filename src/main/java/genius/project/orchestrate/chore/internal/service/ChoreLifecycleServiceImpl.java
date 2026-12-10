@@ -1,6 +1,7 @@
 package genius.project.orchestrate.chore.internal.service;
 
 import genius.project.orchestrate.audit.AuditAction;
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
@@ -71,11 +72,11 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     @AuditAction(action = "CREATE_CHORE")
     @Transactional
     public ChoreResponse createChore(UUID householdId, String name, String description,
-                                     int recurrenceDays, boolean requiresConfirmation) {
+                                     int recurrenceDays, boolean requiresConfirmation, ChoreDifficulty difficulty) {
         UUID actorId = currentUserProvider.getUserId();
         Chore chore = new Chore(
                 UUID.randomUUID(), householdId, name, description,
-                recurrenceDays, requiresConfirmation, clock.instant());
+                recurrenceDays, requiresConfirmation, ChoreDifficulty.orDefault(difficulty), clock.instant());
         Chore saved = choreRepository.save(chore);
         log.info("Chore created: choreId={}, householdId={}, by={}",
                 saved.id(), saved.householdId(), actorId);
@@ -101,14 +102,14 @@ class ChoreLifecycleServiceImpl implements ChoreLifecycleService {
     @RequirePermission(MembershipPermission.MANAGE_CHORES)
     @Transactional
     public ChoreResponse updateChore(UUID householdId, UUID choreId, String name, String description,
-                                     int recurrenceDays, boolean requiresConfirmation) {
+                                     int recurrenceDays, boolean requiresConfirmation, ChoreDifficulty difficulty) {
         ChoreWithParticipants found = getOrThrow(householdId, choreId);
         UUID actorId = currentUserProvider.getUserId();
         Chore current = found.chore();
 
         Chore updated = new Chore(
                 current.id(), current.householdId(), name, description,
-                recurrenceDays, requiresConfirmation, current.createdAt());
+                recurrenceDays, requiresConfirmation, ChoreDifficulty.orDefault(difficulty), current.createdAt());
         Chore saved = choreRepository.save(updated);
         log.info("Chore updated: choreId={}, householdId={}, by={}",
                 saved.id(), saved.householdId(), actorId);

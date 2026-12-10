@@ -22,6 +22,7 @@ public record ChoreCompletion(
     UUID confirmedByUserId,
     Instant confirmedAt,
     Integer cycleNumber,
-    Long version
+    Long version,
+    String rejectionComment
 ) {
 }

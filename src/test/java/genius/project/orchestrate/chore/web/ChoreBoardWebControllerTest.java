@@ -1,8 +1,12 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ChoreProposalService;
+import genius.project.orchestrate.chore.ChoreProposalStatus;
+import genius.project.orchestrate.chore.dto.ChoreProposalResponse;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
@@ -74,6 +78,9 @@ class ChoreBoardWebControllerTest {
 
     @MockitoBean
     private HouseholdService householdService;
+
+    @MockitoBean
+    private ChoreProposalService choreProposalService;
 
     @MockitoBean
     private UserClient userClient;
@@ -157,7 +164,7 @@ class ChoreBoardWebControllerTest {
     void board_UsesStateFromChoreList() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
-                new UserSummary(USER_ID, "Анна Петренко"), 2, true, false)));
+                new UserSummary(USER_ID, "Анна Петренко"), 2, true, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -174,7 +181,7 @@ class ChoreBoardWebControllerTest {
     void board_PendingCompletion_HidesMarkButton() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
-                new UserSummary(USER_ID, "Анна Петренко"), 1, true, true)));
+                new UserSummary(USER_ID, "Анна Петренко"), 1, true, true, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -188,7 +195,7 @@ class ChoreBoardWebControllerTest {
     void board_ShowsDescriptionIntervalAndAttention() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Посуд", "Після вечері", 3, false, true, Instant.now(),
-                null, 0, false, false)));
+                null, 0, false, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -227,7 +234,7 @@ class ChoreBoardWebControllerTest {
     void board_EscapesUserProvidedText() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "<script>alert(1)</script>", null, 7, false, true, Instant.now(),
-                null, 0, false, false)));
+                null, 0, false, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
@@ -318,11 +325,50 @@ class ChoreBoardWebControllerTest {
 
     private static CompletionResponse completion(ConfirmationStatus status) {
         return new CompletionResponse(UUID.randomUUID(), CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                status, null, null);
+                status, null, null, null);
     }
 
     private static ChoreResponse chore(UUID householdId) {
         return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now(),
-                null, 0, false, false);
+                null, 0, false, false, ChoreDifficulty.MEDIUM);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник без права MANAGE_CHORES бачить кнопку пропозиції та статус своїх пропозицій")
+    void board_WithoutManageChores_ShowsProposeButtonAndOwnProposals() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(false);
+        when(choreProposalService.listOwn(HOUSEHOLD_ID)).thenReturn(List.of(proposal(ChoreProposalStatus.PENDING)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Запропонувати обов’язок")))
+                .andExpect(content().string(containsString("Мої пропозиції")))
+                .andExpect(content().string(containsString("На розгляді")));
+        verify(choreProposalService, never()).listPending(HOUSEHOLD_ID);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Учасник з правом MANAGE_CHORES бачить пропозиції мешканців з кнопками рішення")
+    void board_WithManageChores_ShowsPendingProposals() throws Exception {
+        when(householdService.hasPermission(HOUSEHOLD_ID, USER_ID, MembershipPermission.MANAGE_CHORES))
+                .thenReturn(true);
+        when(choreProposalService.listPending(HOUSEHOLD_ID)).thenReturn(List.of(proposal(ChoreProposalStatus.PENDING)));
+
+        mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Пропозиції мешканців")))
+                .andExpect(content().string(containsString("Помити вікна")))
+                .andExpect(content().string(containsString("Від: Олег")))
+                .andExpect(content().string(containsString("/chore-proposals/")))
+                .andExpect(content().string(not(containsString("Запропонувати обов’язок"))));
+    }
+
+    private static ChoreProposalResponse proposal(ChoreProposalStatus status) {
+        return new ChoreProposalResponse(UUID.randomUUID(), HOUSEHOLD_ID,
+                new UserSummary(UUID.randomUUID(), "Олег"), "Помити вікна", null, 30, false,
+                ChoreDifficulty.HARD, status, Instant.now(), null, null, null);
     }
 }

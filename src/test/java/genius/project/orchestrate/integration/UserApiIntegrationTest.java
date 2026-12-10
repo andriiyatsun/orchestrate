@@ -20,7 +20,7 @@ class UserApiIntegrationTest extends IntegrationTestBase {
     @DisplayName("POST /users створює рядок: email у нижньому регістрі, пароль лише як Argon2id-хеш")
     void createUser_ShouldInsertRow() throws Exception {
         call(post("/api/v1/users"), null, """
-                {"displayName":"Анна","email":"Anna@Example.com","password":"correct-horse-battery"}
+                {"displayName":"Анна","email":"Anna@Example.com","password":"correct-horse-battery-7"}
                 """)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("anna@example.com"));
@@ -29,14 +29,14 @@ class UserApiIntegrationTest extends IntegrationTestBase {
         assertThat(db.text("select display_name from users where email = ?", "anna@example.com"))
                 .isEqualTo("Анна");
         assertThat(db.text("select password_hash from users where email = ?", "anna@example.com"))
-                .startsWith("$argon2id$").doesNotContain("correct-horse-battery");
+                .startsWith("$argon2id$").doesNotContain("correct-horse-battery-7");
     }
 
     @Test
     @DisplayName("POST /users з некоректним email → 400, таблиця users порожня")
     void createUser_InvalidEmail_ShouldReturn400AndInsertNothing() throws Exception {
         call(post("/api/v1/users"), null, """
-                {"displayName":"Анна","email":"not-an-email","password":"correct-horse-battery"}
+                {"displayName":"Анна","email":"not-an-email","password":"correct-horse-battery-7"}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
@@ -63,7 +63,7 @@ class UserApiIntegrationTest extends IntegrationTestBase {
         db.user("dup@example.com");
 
         call(post("/api/v1/users"), null, """
-                {"displayName":"Інша","email":"DUP@example.com","password":"correct-horse-battery"}
+                {"displayName":"Інша","email":"DUP@example.com","password":"correct-horse-battery-7"}
                 """)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_TAKEN"));

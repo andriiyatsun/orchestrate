@@ -13,7 +13,10 @@ public interface ChoreCompletionService {
 
     CompletionResponse getCompletion(UUID householdId, UUID choreId, UUID completionId);
 
-    CompletionResponse decideConfirmation(UUID householdId, UUID choreId, UUID completionId, boolean approved);
+    int MAX_REJECTION_COMMENT_LENGTH = 500;
+
+    CompletionResponse decideConfirmation(UUID householdId, UUID choreId, UUID completionId, boolean approved,
+                                          String comment);
 
     void deleteCompletion(UUID householdId, UUID choreId, UUID completionId);
 }

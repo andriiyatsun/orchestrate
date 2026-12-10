@@ -56,7 +56,8 @@ public class ChoreController {
                 request.name(),
                 request.description(),
                 request.recurrenceDays(),
-                request.requiresConfirmation());
+                request.requiresConfirmation(),
+                request.difficulty());
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}")
@@ -103,7 +104,8 @@ public class ChoreController {
                 request.name(),
                 request.description(),
                 request.recurrenceDays(),
-                request.requiresConfirmation());
+                request.requiresConfirmation(),
+                request.difficulty());
     }
 
     @Operation(summary = "Видалити обов'язок")

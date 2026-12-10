@@ -3,10 +3,13 @@ package genius.project.orchestrate.household.web;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.common.web.WebErrorMessages;
+import genius.project.orchestrate.household.HouseholdOverviewContributor;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.dto.MembershipResponse;
+import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.user.UserPrincipal;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,7 +20,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/households")
@@ -29,9 +34,12 @@ class HouseholdWebController {
             "INVITATION_CODE_NOT_FOUND", "INVITATION_CODE_EXPIRED", "ALREADY_HOUSEHOLD_MEMBER", "HOUSEHOLD_LIMIT_REACHED");
 
     private final HouseholdService householdService;
+    private final ObjectProvider<HouseholdOverviewContributor> overviewContributors;
 
-    HouseholdWebController(HouseholdService householdService) {
+    HouseholdWebController(HouseholdService householdService,
+                           ObjectProvider<HouseholdOverviewContributor> overviewContributors) {
         this.householdService = householdService;
+        this.overviewContributors = overviewContributors;
     }
 
     @GetMapping
@@ -71,7 +79,11 @@ class HouseholdWebController {
     }
 
     private String listView(UserPrincipal principal, Model model) {
-        model.addAttribute("households", householdService.listHouseholdsOfUser(principal.getId()));
+        List<UserHouseholdResponse> households = householdService.listHouseholdsOfUser(principal.getId());
+        model.addAttribute("households", households);
+        List<UUID> householdIds = households.stream().map(UserHouseholdResponse::householdId).toList();
+        overviewContributors.orderedStream()
+                .forEach(contributor -> model.addAllAttributes(contributor.overviewAttributes(householdIds)));
         return LIST_VIEW;
     }
 }

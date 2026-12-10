@@ -1,5 +1,6 @@
 package genius.project.orchestrate.aianalysis.internal;
 
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.aianalysis.ImageAnalysisService;
 import genius.project.orchestrate.aianalysis.PhotoStatus;
 import genius.project.orchestrate.aianalysis.RoomZone;
@@ -144,6 +145,15 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 Instant.now(clock)));
 
         return toResponse(saved, result);
+    }
+
+    @Override
+    @RequireMember
+    public ImageAnalysisResponse findAnalysis(UUID householdId, UUID analysisId) {
+        return repository.findById(analysisId)
+                .filter(entity -> householdId.equals(entity.getHouseholdId()))
+                .map(this::toHistoryResponse)
+                .orElseThrow(() -> ResourceNotFoundException.of("image analysis", analysisId));
     }
 
     @Override
