@@ -433,3 +433,45 @@ p:last-child { margin-bottom: 0; }
 .chip:hover { border-color: var(--primary); color: var(--primary); }
 .chip.is-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 .option-card { padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+
+.chore-badges { margin-top: .6rem; }
+.chore-badges .icon { width: .9rem; height: .9rem; }
+
+.assignment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1.1rem 1.35rem;
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line));
+    border-radius: var(--radius-lg);
+    background: linear-gradient(120deg, var(--primary-soft), var(--surface) 70%);
+}
+.assignment.is-overdue { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: linear-gradient(120deg, var(--danger-soft), var(--surface) 70%); }
+.assignment-body { display: flex; align-items: center; gap: .9rem; }
+.assignment-body .avatar { width: 3rem; height: 3rem; font-size: 1.2rem; background: var(--surface); }
+.assignment-body .eyebrow { margin-bottom: .1rem; }
+.assignment-name { margin-right: .4rem; font-size: 1.2rem; }
+.assignment-dates { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 0; }
+.assignment-dates dt { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.assignment-dates dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.rotation { margin: 0; padding: 0; list-style: none; counter-reset: rotation; }
+.rotation li { position: relative; display: flex; align-items: center; gap: .6rem; padding: .45rem .5rem .45rem 2rem; border-radius: var(--radius-sm); counter-increment: rotation; }
+.rotation li::before { content: counter(rotation); position: absolute; left: .5rem; color: var(--subtle); font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rotation li + li { margin-top: .15rem; }
+.rotation li.current { background: var(--ok-soft); font-weight: 650; }
+.rotation-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rotation .avatar { width: 1.75rem; height: 1.75rem; font-size: .75rem; }
+
+.people { margin: 0; padding: 0; list-style: none; }
+.people li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.people li:last-child { border-bottom: 0; }
+.people form { margin: 0; }
+.person-note { display: block; font-size: .78rem; }
+
+.add-member { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.input-group { display: flex; gap: .5rem; }
+.input-group > :first-child { flex: 1; min-width: 0; }
