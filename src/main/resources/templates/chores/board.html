@@ -88,6 +88,7 @@
                                     <svg th:replace="~{fragments/icons :: icon('users')}"></svg>
                                     <span th:text="|учасників: ${chore.participantCount}|">учасників: 2</span>
                                 </span>
+                                <span th:replace="~{fragments/ui :: difficulty(${chore.difficulty})}"></span>
                             </p>
                         </td>
                         <td>

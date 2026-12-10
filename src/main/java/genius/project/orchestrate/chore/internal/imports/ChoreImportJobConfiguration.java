@@ -93,7 +93,7 @@ class ChoreImportJobConfiguration {
         return chunk -> chunk.getItems().forEach(item -> {
             ChoreCreateRequest request = item.request();
             choreLifecycleService.createChore(household, request.name(), request.description(),
-                    request.recurrenceDays(), request.requiresConfirmation());
+                    request.recurrenceDays(), request.requiresConfirmation(), request.difficulty());
         });
     }
 

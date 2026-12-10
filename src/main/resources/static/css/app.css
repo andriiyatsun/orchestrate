@@ -591,3 +591,18 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .password-rules-list li::before { content: "○"; position: absolute; left: 0; color: var(--subtle); }
 .password-rules-list li.is-met { color: var(--ok); }
 .password-rules-list li.is-met::before { content: "✓"; color: var(--ok); font-weight: 700; }
+
+.difficulty-dots { display: inline-flex; gap: 2px; }
+.difficulty-dots .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--line-strong); }
+.difficulty-easy .dot.is-on { background: var(--ok); }
+.difficulty-medium .dot.is-on { background: var(--warn); }
+.difficulty-hard .dot.is-on { background: var(--danger); }
+.difficulty-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.difficulty-field { border: 0; padding: 0; margin: 0 0 1rem; }
+.difficulty-field legend { font-weight: 600; margin-bottom: .4rem; }
+.difficulty-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.difficulty-option { position: relative; cursor: pointer; }
+.difficulty-option input { position: absolute; opacity: 0; inset: 0; }
+.difficulty-option-body { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .7rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); font-weight: 600; transition: border-color .15s, background-color .15s; }
+.difficulty-option input:checked + .difficulty-option-body { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.difficulty-option input:focus-visible + .difficulty-option-body { outline: 2px solid var(--focus); outline-offset: 2px; }

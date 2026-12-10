@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
@@ -99,7 +100,7 @@ class ChoreDetailWebControllerTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         when(choreLifecycleService.getChore(HOUSEHOLD_ID, CHORE_ID)).thenReturn(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Винести сміття", "До 20:00", 3, true, false, Instant.now(),
-                new UserSummary(OTHER_ID, "Богдан"), 1, false, false));
+                new UserSummary(OTHER_ID, "Богдан"), 1, false, false, ChoreDifficulty.MEDIUM));
         when(choreParticipantService.listParticipants(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(
                 new ParticipantResponse(CHORE_ID, new UserSummary(OTHER_ID, "Богдан"), false, Instant.now())));
         when(choreParticipantService.getCurrentAssignment(HOUSEHOLD_ID, CHORE_ID)).thenReturn(Optional.of(

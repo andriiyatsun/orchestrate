@@ -43,6 +43,7 @@ public interface ChorePersistenceMapper {
     @Mapping(target = "description", source = "description")
     @Mapping(target = "recurrenceDays", source = "recurrenceDays")
     @Mapping(target = "requiresConfirmation", source = "requiresConfirmation")
+    @Mapping(target = "difficulty", source = "difficulty")
     @Mapping(target = "householdId", source = "householdId")
     void copyScalarsInto(Chore source, @MappingTarget ChoreEntity target);
 

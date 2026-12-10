@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.dto;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.validation.ValidRecurrenceDays;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +28,9 @@ public record ChoreCreateRequest(
 
         @Schema(description = "Чи потребує виконання підтвердження іншим учасником", example = "true")
         @NotNull(message = "requiresConfirmation is required")
-        Boolean requiresConfirmation
+        Boolean requiresConfirmation,
+
+        @Schema(description = "Складність обов'язку; MEDIUM, якщо не вказано", example = "MEDIUM", nullable = true)
+        ChoreDifficulty difficulty
 ) {
 }

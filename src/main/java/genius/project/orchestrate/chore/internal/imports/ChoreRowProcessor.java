@@ -24,7 +24,8 @@ class ChoreRowProcessor implements ItemProcessor<ChoreRow, ImportedChore> {
                 row.name().strip(),
                 row.description().isBlank() ? null : row.description().strip(),
                 number(row),
-                flag(row));
+                flag(row),
+                null);
         Set<ConstraintViolation<ChoreCreateRequest>> violations = validator.validate(request);
         if (!violations.isEmpty()) {
             throw new RejectedRowException(row.line(), violations.stream()

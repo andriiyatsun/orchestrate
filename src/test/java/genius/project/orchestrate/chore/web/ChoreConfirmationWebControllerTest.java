@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
@@ -190,7 +191,7 @@ class ChoreConfirmationWebControllerTest {
 
     private static ChoreResponse chore(UUID id, String name, boolean pending) {
         return new ChoreResponse(id, HOUSEHOLD_ID, name, null, 7, true, false, Instant.now(),
-                new UserSummary(OTHER_ID, "Богдан"), 2, true, pending);
+                new UserSummary(OTHER_ID, "Богдан"), 2, true, pending, ChoreDifficulty.MEDIUM);
     }
 
     private static CompletionResponse completion(UUID id, UUID by, String name, ConfirmationStatus status) {

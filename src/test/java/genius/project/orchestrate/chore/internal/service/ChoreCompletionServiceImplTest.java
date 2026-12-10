@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
@@ -478,7 +479,7 @@ class ChoreCompletionServiceImplTest {
     // -------------------------------------------------------------------------
 
     private Chore chore(boolean requiresConfirmation) {
-        return new Chore(CHORE_ID, HOUSEHOLD_ID, "Dishes", null, 7, requiresConfirmation, Instant.now());
+        return new Chore(CHORE_ID, HOUSEHOLD_ID, "Dishes", null, 7, requiresConfirmation, ChoreDifficulty.MEDIUM, Instant.now());
     }
 
     private ChoreCompletion completion(UUID id, UUID completedBy, ConfirmationStatus status) {

@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
@@ -157,7 +158,7 @@ class ChoreBoardWebControllerTest {
     void board_UsesStateFromChoreList() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
-                new UserSummary(USER_ID, "Анна Петренко"), 2, true, false)));
+                new UserSummary(USER_ID, "Анна Петренко"), 2, true, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -174,7 +175,7 @@ class ChoreBoardWebControllerTest {
     void board_PendingCompletion_HidesMarkButton() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Винести сміття", null, 7, true, false, Instant.now(),
-                new UserSummary(USER_ID, "Анна Петренко"), 1, true, true)));
+                new UserSummary(USER_ID, "Анна Петренко"), 1, true, true, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -188,7 +189,7 @@ class ChoreBoardWebControllerTest {
     void board_ShowsDescriptionIntervalAndAttention() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "Посуд", "Після вечері", 3, false, true, Instant.now(),
-                null, 0, false, false)));
+                null, 0, false, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
@@ -227,7 +228,7 @@ class ChoreBoardWebControllerTest {
     void board_EscapesUserProvidedText() throws Exception {
         when(choreLifecycleService.listChores(HOUSEHOLD_ID)).thenReturn(List.of(new ChoreResponse(
                 CHORE_ID, HOUSEHOLD_ID, "<script>alert(1)</script>", null, 7, false, true, Instant.now(),
-                null, 0, false, false)));
+                null, 0, false, false, ChoreDifficulty.MEDIUM)));
 
         mockMvc.perform(get("/households/{id}/board", HOUSEHOLD_ID))
                 .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
@@ -323,6 +324,6 @@ class ChoreBoardWebControllerTest {
 
     private static ChoreResponse chore(UUID householdId) {
         return new ChoreResponse(CHORE_ID, householdId, "Винести сміття", null, 7, false, true, Instant.now(),
-                null, 0, false, false);
+                null, 0, false, false, ChoreDifficulty.MEDIUM);
     }
 }

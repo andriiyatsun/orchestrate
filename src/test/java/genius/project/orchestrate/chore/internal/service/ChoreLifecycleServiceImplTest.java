@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
@@ -82,7 +83,7 @@ class ChoreLifecycleServiceImplTest {
         Chore saved = chore(CHORE_ID, HOUSEHOLD_ID);
         when(choreRepository.save(any())).thenReturn(saved);
 
-        ChoreResponse result = service.createChore(HOUSEHOLD_ID, "Dishes", "Wash dishes", 3, true);
+        ChoreResponse result = service.createChore(HOUSEHOLD_ID, "Dishes", "Wash dishes", 3, true, ChoreDifficulty.MEDIUM);
 
         ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
         verify(choreRepository).save(captor.capture());
@@ -93,6 +94,30 @@ class ChoreLifecycleServiceImplTest {
 
         assertThat(result.id()).isEqualTo(CHORE_ID);
         assertThat(result.needsAttention()).isTrue();
+    }
+
+    @Test
+    @DisplayName("createChore без складності зберігає середню складність")
+    void createChore_WithoutDifficulty_UsesMedium() {
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(choreRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ChoreResponse result = service.createChore(HOUSEHOLD_ID, "Dishes", null, 3, false, null);
+
+        assertThat(result.difficulty()).isEqualTo(ChoreDifficulty.MEDIUM);
+    }
+
+    @Test
+    @DisplayName("createChore зберігає вказану складність")
+    void createChore_WithHardDifficulty_StoresIt() {
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(choreRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.createChore(HOUSEHOLD_ID, "Генеральне прибирання", null, 30, true, ChoreDifficulty.HARD);
+
+        ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
+        verify(choreRepository).save(captor.capture());
+        assertThat(captor.getValue().difficulty()).isEqualTo(ChoreDifficulty.HARD);
     }
 
     @Nested
@@ -226,7 +251,7 @@ class ChoreLifecycleServiceImplTest {
                     .thenReturn(Optional.of(new ChoreWithParticipants(existing, List.of(participant()))));
             when(choreRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            ChoreResponse result = service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", "Living room", 14, false);
+            ChoreResponse result = service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", "Living room", 14, false, ChoreDifficulty.MEDIUM);
 
             ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
             verify(choreRepository).save(captor.capture());
@@ -247,7 +272,7 @@ class ChoreLifecycleServiceImplTest {
         void throwsNotFound_WhenAbsent() {
             when(choreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", null, 7, false))
+            assertThatThrownBy(() -> service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", null, 7, false, ChoreDifficulty.MEDIUM))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
 
@@ -284,7 +309,7 @@ class ChoreLifecycleServiceImplTest {
     }
 
     private Chore chore(UUID id, UUID householdId) {
-        return new Chore(id, householdId, "Dishes", "Wash dishes", 3, true, Instant.now());
+        return new Chore(id, householdId, "Dishes", "Wash dishes", 3, true, ChoreDifficulty.MEDIUM, Instant.now());
     }
 
     private ChoreParticipant participant() {

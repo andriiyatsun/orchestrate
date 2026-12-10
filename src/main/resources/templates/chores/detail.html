@@ -21,6 +21,7 @@
                     <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
                     <span th:text="|Інтервал: ${chore.recurrenceDays} дн.|">Інтервал: 7 дн.</span>
                 </span>
+                <span th:replace="~{fragments/ui :: difficulty(${chore.difficulty})}"></span>
                 <span th:if="${chore.requiresConfirmation}" class="badge badge-info">Потребує підтвердження</span>
                 <span th:if="${joined}" class="badge badge-primary">Ви в групі</span>
             </div>

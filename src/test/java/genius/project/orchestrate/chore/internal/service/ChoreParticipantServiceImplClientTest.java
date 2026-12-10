@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.RotationService;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
@@ -207,6 +208,6 @@ class ChoreParticipantServiceImplClientTest {
     }
 
     private static Chore chore() {
-        return new Chore(CHORE_ID, HOUSEHOLD_ID, "Dishes", null, 7, false, NOW);
+        return new Chore(CHORE_ID, HOUSEHOLD_ID, "Dishes", null, 7, false, ChoreDifficulty.MEDIUM, NOW);
     }
 }
