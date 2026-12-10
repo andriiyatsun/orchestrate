@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<svg th:fragment="icon(name)" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" th:switch="${name}">
+    <th:block th:case="'logo'"><path d="M3 11 12 3.5l9 7.5"/><path d="M5 9.5V20.5h14V9.5"/><path d="m9 14.5 2.2 2.2L15.5 12"/></th:block>
+    <th:block th:case="'home'"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></th:block>
+    <th:block th:case="'list'"><path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></th:block>
+    <th:block th:case="'users'"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.2 2.4 3.5 5.2"/></th:block>
+    <th:block th:case="'check'"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/></th:block>
+    <th:block th:case="'chart'"><path d="M3 20h18"/><path d="M6 20v-7M11 20V5M16 20v-10M21 20v-4"/></th:block>
+    <th:block th:case="'camera'"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/></th:block>
+    <th:block th:case="'upload'"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/></th:block>
+    <th:block th:case="'download'"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v5h16v-5"/></th:block>
+    <th:block th:case="'settings'"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></th:block>
+    <th:block th:case="'logout'"><path d="M14 4h5v16h-5"/><path d="m9 8-4 4 4 4M5 12h11"/></th:block>
+    <th:block th:case="'plus'"><path d="M12 5v14M5 12h14"/></th:block>
+    <th:block th:case="'back'"><path d="M19 12H5M11 6l-6 6 6 6"/></th:block>
+    <th:block th:case="'swap'"><path d="M7 4 3 8l4 4M3 8h14"/><path d="m17 12 4 4-4 4M21 16H7"/></th:block>
+    <th:block th:case="'user'"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></th:block>
+    <th:block th:case="'shield'"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></th:block>
+    <th:block th:case="'clock'"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></th:block>
+    <th:block th:case="'key'"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></th:block>
+    <th:block th:case="'copy'"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></th:block>
+    <th:block th:case="'trash'"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></th:block>
+    <th:block th:case="'edit'"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></th:block>
+    <th:block th:case="'menu'"><path d="M4 6h16M4 12h16M4 18h16"/></th:block>
+    <th:block th:case="'alert'"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></th:block>
+    <th:block th:case="'file'"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></th:block>
+    <th:block th:case="'calendar'"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></th:block>
+    <th:block th:case="'repeat'"><path d="m17 2 3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="m7 22-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></th:block>
+    <th:block th:case="'door'"><path d="M5 21V4h10v17M3 21h18"/><path d="M15 6h4v15M11.5 12.5v.01"/></th:block>
+    <th:block th:case="*"><circle cx="12" cy="12" r="9"/></th:block>
+</svg>
+</body>
+</html>

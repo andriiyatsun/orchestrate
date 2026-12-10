@@ -3,25 +3,69 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title th:text="|${title} — Orchestrate|">Orchestrate</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 <header th:fragment="header" class="site-header">
-    <a class="brand" th:href="@{/households}">Orchestrate</a>
-    <nav sec:authorize="isAuthenticated()" class="site-nav">
-        <a th:href="@{/households}">Домогосподарства</a>
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Користувачі</a>
-        <span sec:authorize="hasRole('ADMIN')" class="badge badge-ok">Адміністратор</span>
-        <a class="site-user" th:href="@{/profile}" sec:authentication="name">користувач</a>
-        <form th:action="@{/logout}" method="post" class="inline-form">
-            <button type="submit" class="btn">Вийти</button>
-        </form>
-    </nav>
-    <nav sec:authorize="isAnonymous()" class="site-nav">
-        <a th:href="@{/login}">Вхід</a>
-        <a th:href="@{/register}">Реєстрація</a>
-    </nav>
+    <div class="site-header-inner">
+        <a class="brand" th:href="@{/households}">
+            <span class="brand-mark"><svg th:replace="~{fragments/icons :: icon('logo')}"></svg></span>
+            <span>Orchestrate</span>
+        </a>
+        <button type="button" class="nav-toggle btn btn-ghost" sec:authorize="isAuthenticated()"
+                data-nav-toggle aria-controls="site-nav" aria-expanded="false">
+            <svg th:replace="~{fragments/icons :: icon('menu')}"></svg>
+            <span class="sr-only">Меню</span>
+        </button>
+        <nav sec:authorize="isAuthenticated()" id="site-nav" class="site-nav" aria-label="Основна навігація">
+            <a class="site-nav-link" th:href="@{/households}">
+                <svg th:replace="~{fragments/icons :: icon('home')}"></svg>
+                <span>Домогосподарства</span>
+            </a>
+            <a sec:authorize="hasRole('ADMIN')" class="site-nav-link" th:href="@{/admin/users}">
+                <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+                <span>Користувачі</span>
+            </a>
+            <div class="site-user">
+                <a class="site-user-link" th:href="@{/profile}" title="Профіль">
+                    <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">А</span>
+                    <span class="site-user-name" sec:authentication="name">користувач</span>
+                    <span sec:authorize="hasRole('ADMIN')" class="badge badge-primary">Адміністратор</span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="inline-form">
+                    <button type="submit" class="btn btn-ghost btn-sm">
+                        <svg th:replace="~{fragments/icons :: icon('logout')}"></svg>
+                        <span>Вийти</span>
+                    </button>
+                </form>
+            </div>
+        </nav>
+        <nav sec:authorize="isAnonymous()" class="site-nav site-nav-guest" aria-label="Вхід">
+            <a class="btn btn-ghost btn-sm" th:href="@{/login}">Вхід</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/register}">Реєстрація</a>
+        </nav>
+    </div>
 </header>
+
+<div th:fragment="flash" class="flash" th:if="${successMessage != null or errorMessage != null}">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" data-dismissible>
+        <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+        <p th:text="${successMessage}">Готово</p>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" data-dismissible>
+        <svg th:replace="~{fragments/icons :: icon('alert')}"></svg>
+        <p th:text="${errorMessage}">Помилка</p>
+    </div>
+</div>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="site-footer-inner">
+        <span>Orchestrate</span>
+        <span class="muted">Спільні побутові обов’язки без суперечок</span>
+    </div>
+</footer>
 </body>
 </html>
