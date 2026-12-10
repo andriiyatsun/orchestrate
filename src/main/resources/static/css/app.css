@@ -665,3 +665,17 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .suggestion-pick:has(input:not(:checked)) { opacity: .55; }
 .transfer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 .transfer-actions .hint { margin: 0; }
+
+.household-card h2 a { color: inherit; }
+.household-card h2 a:hover { color: var(--primary); text-decoration: none; }
+.overview { display: grid; gap: .6rem; margin-top: .25rem; }
+.overview-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.overview-stat { display: grid; gap: .1rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: inherit; }
+.overview-stat:hover { text-decoration: none; border-color: var(--primary); }
+.overview-stat strong { font-size: 1.25rem; line-height: 1.1; }
+.overview-stat span { color: var(--muted); font-size: .8rem; }
+.overview-stat.is-warning strong { color: var(--warn); }
+.overview-title { margin: .25rem 0 0; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.overview-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .9rem; }
+.overview-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.overview-when { color: var(--muted); font-size: .8rem; white-space: nowrap; }
