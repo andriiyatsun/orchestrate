@@ -1,0 +1,56 @@
+# Render Blueprint для демо: безкоштовні веб-сервіс (Dockerfile) і PostgreSQL в одному регіоні.
+# Створення: Render Dashboard -> New -> Blueprint -> цей репозиторій і гілка.
+# Render запитає лише значення з sync: false; секрети в репозиторій не потрапляють.
+# Обмеження free: сервіс засинає після 15 хв без запитів, база видаляється через 30 днів.
+services:
+  - type: web
+    name: orchestrate
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: false
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,render
+      # Render надсилає трафік на порт зі змінної PORT; застосунок слухає 8080.
+      - key: PORT
+        value: "8080"
+      # 512 МБ RAM: обмежуємо купу, Serial GC і швидший старт JIT.
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:ReservedCodeCacheSize=64m"
+      - key: ORCHESTRATE_JWT_SECRET
+        generateValue: true
+      - key: ORCHESTRATE_DB_HOST
+        fromDatabase:
+          name: orchestrate-db
+          property: host
+      - key: ORCHESTRATE_DB_PORT
+        fromDatabase:
+          name: orchestrate-db
+          property: port
+      - key: ORCHESTRATE_DB_NAME
+        fromDatabase:
+          name: orchestrate-db
+          property: database
+      - key: ORCHESTRATE_DB_USERNAME
+        fromDatabase:
+          name: orchestrate-db
+          property: user
+      - key: ORCHESTRATE_DB_PASSWORD
+        fromDatabase:
+          name: orchestrate-db
+          property: password
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ORCHESTRATE_NOTIFICATION_WEBHOOK_URL
+        sync: false
+
+databases:
+  - name: orchestrate-db
+    plan: free
+    region: frankfurt
+    databaseName: orchestrate
+    user: orchestrate

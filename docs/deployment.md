@@ -12,6 +12,7 @@
 4. [Запуск](#4-запуск)
 5. [Стан, логи, зупинка](#5-стан-логи-зупинка)
 6. [Профілі та сповіщення](#6-профілі-та-сповіщення)
+7. [Демо на Render](#7-демо-на-render)
 
 ## 1. Що запускається
 
@@ -114,3 +115,19 @@ docker compose stop
 | `webhook.timeout` | у `prod` 3 секунди |
 
 Власний канал доставки додається біном, який реалізує `NotificationSender`.
+
+## 7. Демо на Render
+
+Для разового демо без власного сервера: [`render.yaml`](../render.yaml) описує безкоштовні веб-сервіс (збирається з
+`Dockerfile`) і PostgreSQL у регіоні Frankfurt. Застосунок працює з профілями `prod,render`;
+[`application-render.properties`](../src/main/resources/application-render.properties) складає JDBC-адресу з частин,
+які передає Render, обмежує потоки й пул з'єднань під 512 МБ, довіряє `X-Forwarded-*` від балансувальника і бере
+CORS-джерело з `RENDER_EXTERNAL_URL`.
+
+1. Render Dashboard → New → Blueprint → репозиторій і гілка з `render.yaml`.
+2. Ввести `GEMINI_API_KEY` і `ORCHESTRATE_NOTIFICATION_WEBHOOK_URL`. `ORCHESTRATE_JWT_SECRET` і доступ до бази
+   Render задає сам.
+3. Перевірити `https://<сервіс>.onrender.com/actuator/health/readiness` → `{"status":"UP"}`.
+
+Обмеження free: сервіс засинає після 15 хв без запитів (перший запит після паузи — близько хвилини), база
+видаляється через 30 днів, файли в `batch/` зникають при перезапуску.
