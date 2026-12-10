@@ -34,16 +34,19 @@
 |---|---|---|---|
 | `/login`, `/register` | `login.html`, `register.html` | вхід і реєстрація | усі |
 | `/profile` | `profile.html` | особисті дані, пароль, видалення акаунта | увійшов |
-| `/households` | `households/list.html` | мої домівки, приєднання за кодом | увійшов |
+| `/households` | `households/list.html` | мої домівки з оглядом моїх обов'язків, підтверджень і черг; приєднання за кодом | увійшов |
+| `/notifications` | `notifications/list.html` | сповіщення, позначення прочитаними | увійшов |
 | `/households/new` | `households/create-form.html` | створення домівки | увійшов |
-| `{h}/board` | `chores/board.html` | дошка обов'язків: приєднатися, відмітити виконання | учасник |
+| `{h}/board` | `chores/board.html` | дошка обов'язків: приєднатися, відмітити виконання; пропозиції обов'язків | учасник |
+| `{h}/chores/propose` | `chores/propose-form.html` | пропозиція обов'язку адміністраторам | учасник без `MANAGE_CHORES` |
 | `{h}/chores` | `chores/list.html` | список обов'язків | учасник |
 | `{h}/chores/new`, `{h}/chores/{choreId}/edit` | `chores/create-form.html`, `chores/edit-form.html` | створення і зміна обов'язку | учасник, зміни за правами |
 | `{h}/chores/{choreId}` | `chores/detail.html` | поточний відповідальний, ротація, група виконавців, історія | учасник |
 | `{h}/chores/{choreId}/swaps` | `swaps/list.html`, `swaps/edit-form.html` | запити на обмін чергою | учасник |
-| `{h}/confirmations` | `chores/confirmations.html` | виконання, які чекають підтвердження | учасник, рішення за правом |
-| `{h}/statistics` | `chores/statistics.html` | статистика виконань за період | учасник |
+| `{h}/confirmations` | `chores/confirmations.html` | виконання, які чекають підтвердження; відхилення з коментарем у модальному вікні | учасник, рішення за правом |
+| `{h}/statistics` | `chores/statistics.html` | статистика за період або за весь час (`period=all`), навантаження й залученість | учасник |
 | `{h}/photos` | `photos/list.html` | аналіз фото кімнати та історія аналізів | учасник |
+| `{h}/photos/{analysisId}` | `photos/detail.html` | повний результат аналізу, перенесення пропозицій в обов'язки | учасник |
 | `{h}/import` | `chores/import.html` | імпорт обов'язків із CSV і звіт про пропущені рядки | учасник, зміни за правами |
 | `{h}/members` | `households/members.html` | учасники, права, код запрошення | учасник, дії за правами |
 | `{h}/settings` | `households/settings.html` | перейменування, передача власності, вихід, видалення дому | учасник, дії за правами |
@@ -55,8 +58,10 @@
 - `fragments/household.html` — вкладки розділів домогосподарства;
 - `fragments/admin.html` — вкладки адміністрування;
 - `fragments/icons.html` — вбудовані SVG-іконки;
-- `fragments/ui.html` — аватар з ініціалом;
-- `chores/fragments.html`, `swaps/fragments.html` — поля форм обов'язку та обміну.
+- `fragments/ui.html` — аватар з ініціалом, позначка складності, перелік умов пароля;
+- `chores/fragments.html`, `swaps/fragments.html` — поля форм обов'язку та обміну;
+- `chores/overview.html` — огляд моїх обов'язків у картці домівки;
+- `photos/fragments.html` — запропоновані моделлю обов'язки з вибором для перенесення.
 
 Кожна сторінка підставляє `<head>` фрагментом `layout :: head('Заголовок')`, тому `<title>`
 задається в одному місці й не дублюється в шаблонах сторінок.

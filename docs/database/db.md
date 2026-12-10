@@ -15,8 +15,8 @@
 
 ## Схема
 
-- Таблиці створює Flyway з [`db/migration`](../../src/main/resources/db/migration/) (V1–V15).
-- Зміна схеми: тільки новий файл `V16__...sql`. Старі файли не змінювати.
+- Таблиці створює Flyway з [`db/migration`](../../src/main/resources/db/migration/) (V1–V18).
+- Зміна схеми: тільки новий файл `V19__...sql`. Старі файли не змінювати.
 - Hibernate схему лише перевіряє (`ddl-auto=validate` у [`application.properties`](../../src/main/resources/application.properties)).
 
 Міграції, які змінюють наявні дані:
@@ -33,9 +33,9 @@
 |---|---|
 | Користувачі | [`users`](schema/public.users.md), [`refresh_tokens`](schema/public.refresh_tokens.md) |
 | Домівки | [`households`](schema/public.households.md), [`memberships`](schema/public.memberships.md), [`membership_permissions`](schema/public.membership_permissions.md), [`invitation_codes`](schema/public.invitation_codes.md) |
-| Обов'язки і черга | [`chores`](schema/public.chores.md), [`chore_participants`](schema/public.chore_participants.md), [`rotation_schedules`](schema/public.rotation_schedules.md), [`rotation_order`](schema/public.rotation_order.md), [`chore_completions`](schema/public.chore_completions.md) |
+| Обов'язки і черга | [`chores`](schema/public.chores.md), [`chore_participants`](schema/public.chore_participants.md), [`rotation_schedules`](schema/public.rotation_schedules.md), [`rotation_order`](schema/public.rotation_order.md), [`chore_completions`](schema/public.chore_completions.md), `chore_proposals` |
 | Обміни | [`swap_requests`](schema/public.swap_requests.md), [`scheduled_swaps`](schema/public.scheduled_swaps.md) |
-| Інше | [`audit_log`](schema/public.audit_log.md), [`image_analyses`](schema/public.image_analyses.md) |
+| Інше | [`audit_log`](schema/public.audit_log.md), [`image_analyses`](schema/public.image_analyses.md), `user_notifications` |
 
 Не документуються (створюють бібліотеки): `flyway_schema_history`, `shedlock` ([V5](../../src/main/resources/db/migration/V5__shedlock.sql)), `batch_*` ([V15](../../src/main/resources/db/migration/V15__batch_schema.sql)).
 

@@ -40,8 +40,9 @@ flowchart LR
 | `household` | домівки, членство, права, коди запрошення |
 | `chore` | обов'язки, групи виконавців, черга, виконання, статистика, імпорт |
 | `swap` | запити на обмін чергою |
-| `notification` | сповіщення про обмін |
-| `aianalysis` | аналіз фото кімнати |
+| `notification` | сповіщення про обмін, сповіщення в застосунку |
+| `aianalysis` | аналіз фото кімнати, перенесення пропозицій в обов'язки |
+| `demo` | демо-домівка з історією для профілю `dev` |
 | `audit` | журнал аудиту та його експорт |
 | `common` | помилки, кеш, batch, логування, конфігурація |
 
@@ -53,6 +54,7 @@ flowchart TD
     swap --> household
     chore --> household
     aianalysis --> household
+    aianalysis --> chore
     notification --> chore
     household --> identity
     household --> user
@@ -105,6 +107,11 @@ flowchart TD
 | `TurnSwapRequestedEvent` | `swap` | `notification` | сповіщення надсилається асинхронно після коміту |
 | `MemberRemovedFromHousehold` | `household` | `chore`, `swap` | людина зникає з черг, її відкриті запити на обмін відхиляються |
 | `UserDeletionRequested` | `user` | `household`, `identity` | людина виходить із домівок, її refresh-токени відкликаються |
+| `CompletionRejectedEvent` | `chore` | `notification` | виконавець отримує сповіщення переробити з коментарем |
+| `ChoreProposedEvent` | `chore` | `notification` | учасники з `MANAGE_CHORES` отримують сповіщення про пропозицію |
+| `ChoreProposalDecidedEvent` | `chore` | `notification` | автор пропозиції дізнається про рішення |
+
+Модуль `household` не залежить від `chore`, тому огляд обов'язків на сторінці домівок підставляється через інтерфейс `HouseholdOverviewContributor`, який реалізує `chore`.
 
 Синхронний слухач працює в транзакції того, хто опублікував подію. Якщо слухач падає, відкочується вся дія.
 
