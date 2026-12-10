@@ -14,4 +14,6 @@ public interface ChoreStatisticsService {
      * @throws genius.project.orchestrate.common.exception.ValidationException якщо {@code from} не раніше {@code to}
      */
     ChoreStatisticsDto statistics(UUID householdId, Instant from, Instant to);
+
+    ChoreStatisticsDto allTimeStatistics(UUID householdId, Instant to);
 }

@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -70,6 +71,17 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
         log.info("Statistics computed: householdId={}, members={}, countedRows={}",
                 householdId, members.size(), counts.size());
         return new ChoreStatisticsDto(from, to, members);
+    }
+
+    @Override
+    public ChoreStatisticsDto allTimeStatistics(UUID householdId, Instant to) {
+        Instant fallback = to.minus(Duration.ofDays(1));
+        Instant from = choreRepository.findAllByHouseholdId(householdId).stream()
+                .map(Chore::createdAt)
+                .min(Comparator.naturalOrder())
+                .filter(first -> first.isBefore(fallback))
+                .orElse(fallback);
+        return statistics(householdId, from, to);
     }
 
     private MemberStatistics toMemberStatistics(UserSummary member,

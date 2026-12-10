@@ -15,9 +15,12 @@
     <section class="card period-card">
         <div class="presets" aria-label="Швидкий вибір періоду">
             <a th:each="preset : ${presets}" class="chip"
-               th:classappend="${preset.from == from and preset.to == to} ? 'is-active'"
+               th:classappend="${!allTime and preset.from == from and preset.to == to} ? 'is-active'"
                th:href="@{/households/{id}/statistics(id=${householdId},from=${preset.from},to=${preset.to})}"
                th:text="${preset.label}">Цей місяць</a>
+            <a class="chip" th:classappend="${allTime} ? 'is-active'"
+               th:attr="aria-current=${allTime} ? 'true' : null"
+               th:href="@{/households/{id}/statistics(id=${householdId},period='all')}">За весь час</a>
         </div>
         <form th:action="@{/households/{id}/statistics(id=${householdId})}" method="get" class="period">
             <div class="field">
@@ -39,7 +42,7 @@
 
     <div th:unless="${errorMessage}" class="stats">
         <div class="stat stat-primary">
-            <span class="stat-label">Усього зараховано виконань за період</span>
+            <span class="stat-label" th:text="${allTime} ? 'Усього зараховано виконань за весь час' : 'Усього зараховано виконань за період'">Усього зараховано виконань за період</span>
             <span class="stat-value"><strong th:text="${total}">12</strong></span>
         </div>
         <div class="stat">
