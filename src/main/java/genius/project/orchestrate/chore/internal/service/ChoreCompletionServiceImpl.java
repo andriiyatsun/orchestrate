@@ -19,7 +19,7 @@ import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreCompletion;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
-import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.RequireMember;

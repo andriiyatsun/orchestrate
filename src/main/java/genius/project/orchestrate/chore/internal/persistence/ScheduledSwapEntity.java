@@ -2,7 +2,7 @@ package genius.project.orchestrate.chore.internal.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.util.Objects;
+
 import java.util.UUID;
 
 @Entity

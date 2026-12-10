@@ -29,7 +29,7 @@ import genius.project.orchestrate.household.exception.SelfPermissionChangeExcept
 import genius.project.orchestrate.household.internal.domain.Household;
 import genius.project.orchestrate.household.internal.domain.InvitationCode;
 import genius.project.orchestrate.household.internal.domain.Membership;
-import genius.project.orchestrate.household.internal.domain.UserHousehold;
+
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.client.UserClient;
 import genius.project.orchestrate.user.UserSummary;

@@ -16,7 +16,7 @@ import genius.project.orchestrate.user.client.UserClient;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapOutcome;
 import genius.project.orchestrate.chore.internal.service.strategy.SwapStrategy;
-import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

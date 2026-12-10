@@ -12,7 +12,7 @@ import genius.project.orchestrate.household.internal.persistence.MembershipEntit
 import genius.project.orchestrate.household.internal.persistence.MembershipId;
 import genius.project.orchestrate.support.IntegrationTest;
 import genius.project.orchestrate.support.IntegrationTestBase;
-import genius.project.orchestrate.swap.internal.persistence.SwapRequestEntity;
+
 import genius.project.orchestrate.user.internal.persistence.UserEntity;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;

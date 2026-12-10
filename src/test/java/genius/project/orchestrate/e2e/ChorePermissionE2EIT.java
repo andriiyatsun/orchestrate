@@ -6,7 +6,7 @@ import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import genius.project.orchestrate.e2e.pages.ChorePages;
 import genius.project.orchestrate.e2e.pages.LoginPage;
-import genius.project.orchestrate.household.MembershipPermission;
+
 import genius.project.orchestrate.support.DbFixtures;
 import genius.project.orchestrate.support.E2ETest;
 import org.junit.jupiter.api.DisplayName;
