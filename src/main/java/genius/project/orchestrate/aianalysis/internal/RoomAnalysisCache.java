@@ -17,10 +17,10 @@ class RoomAnalysisCache {
 
     static final String CACHE = "room-analyses";
 
-    private final Cache cache;
+    private final Cache analysisCache;
 
     RoomAnalysisCache(CacheManager cacheManager) {
-        this.cache = Objects.requireNonNull(cacheManager.getCache(CACHE), CACHE);
+        this.analysisCache = Objects.requireNonNull(cacheManager.getCache(CACHE), CACHE);
     }
 
     String keyOf(UUID householdId, byte[] content) {
@@ -33,10 +33,10 @@ class RoomAnalysisCache {
     }
 
     Optional<RoomAnalysisResult> find(String key) {
-        return Optional.ofNullable(cache.get(key, RoomAnalysisResult.class));
+        return Optional.ofNullable(analysisCache.get(key, RoomAnalysisResult.class));
     }
 
     void store(String key, RoomAnalysisResult result) {
-        cache.put(key, result);
+        analysisCache.put(key, result);
     }
 }

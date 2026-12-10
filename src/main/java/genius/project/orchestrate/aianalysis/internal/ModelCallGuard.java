@@ -47,7 +47,7 @@ class ModelCallGuard {
                 T value = modelCall.get();
                 permits.release();
                 outcome.complete(value);
-            } catch (Throwable ex) {
+            } catch (Exception ex) {
                 permits.release();
                 outcome.completeExceptionally(ex);
             }

@@ -20,7 +20,7 @@ import java.net.UnknownHostException;
 public class InstanceDiagnosticsJob {
 
     private static final Logger log = LoggerFactory.getLogger(InstanceDiagnosticsJob.class);
-    private static final long MB = 1024 * 1024;
+    private static final long MB = 1024L * 1024L;
 
     private final String port;
 

@@ -15,7 +15,7 @@ class ActuatorSecurityConfiguration {
 
     @Bean
     @Order(0)
-    SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) {
         return http
                 // Увесь /actuator/**, а не лише експоновані ендпоінти: інакше запит до неекспонованого
                 // (env, beans, heapdump) потрапляє у вебланцюг і отримує редирект на /login замість 404.
