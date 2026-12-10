@@ -3,52 +3,62 @@
 <head th:replace="~{fragments/layout :: head('Підтвердження виконань')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'confirmations')}"></nav>
+<main class="container medium">
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
-    <div class="board-header">
-        <h1>Підтвердження виконань</h1>
-        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    <div class="page-head">
+        <div>
+            <h1>Підтвердження виконань</h1>
+            <p>Перевірте, чи справді обов’язок виконано, і підтвердьте або відхиліть відмітку.</p>
+        </div>
+        <span class="badge badge-warning" th:if="${!#lists.isEmpty(rows)}"
+              th:text="|Очікують: ${#lists.size(rows)}|">Очікують: 2</span>
     </div>
 
-    <p th:unless="${canConfirm}" class="hint">У вас немає права підтверджувати виконання: список лише для перегляду.</p>
-
-    <p th:if="${#lists.isEmpty(rows)}" class="empty">Немає виконань, що очікують підтвердження.</p>
-
-    <div th:unless="${#lists.isEmpty(rows)}" class="table-wrap">
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Обов’язок</th>
-                <th>Виконав</th>
-                <th>Коли</th>
-                <th>Дії</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="row : ${rows}">
-                <td th:text="${row.chore.name}">Винести сміття</td>
-                <td th:text="${row.completion.completedBy != null ? row.completion.completedBy.displayName : '—'}">Анна</td>
-                <td th:text="${#temporals.format(row.completion.completedAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 18:00</td>
-                <td class="row-actions">
-                    <th:block th:if="${row.canDecide}">
-                        <form method="post"
-                              th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
-                            <input type="hidden" name="approved" value="true"/>
-                            <button type="submit" class="btn btn-primary">Підтвердити</button>
-                        </form>
-                        <form method="post"
-                              th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
-                            <input type="hidden" name="approved" value="false"/>
-                            <button type="submit" class="btn">Відхилити</button>
-                        </form>
-                    </th:block>
-                    <span th:if="${!row.canDecide and canConfirm}" class="hint">Власне виконання підтверджує інший мешканець</span>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+    <div th:unless="${canConfirm}" class="alert alert-info">
+        <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+        <p>У вас немає права підтверджувати виконання: список лише для перегляду.</p>
     </div>
+
+    <div th:if="${#lists.isEmpty(rows)}" class="card empty-state">
+        <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+        <h2>Усе перевірено</h2>
+        <p>Немає виконань, що очікують підтвердження.</p>
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(rows)}" class="confirmation-list">
+        <li th:each="row : ${rows}" class="card confirmation">
+            <div class="confirmation-main">
+                <span th:replace="~{fragments/ui :: avatar(${row.completion.completedBy != null ? row.completion.completedBy.displayName : null})}"></span>
+                <div>
+                    <a class="chore-name" th:href="@{/households/{h}/chores/{c}(h=${householdId},c=${row.chore.id})}"
+                       th:text="${row.chore.name}">Винести сміття</a>
+                    <p class="hint">
+                        <span th:text="${row.completion.completedBy != null ? row.completion.completedBy.displayName : '—'}">Анна</span>
+                        ·
+                        <span th:text="${#temporals.format(row.completion.completedAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 18:00</span>
+                    </p>
+                </div>
+            </div>
+            <div class="row-actions">
+                <th:block th:if="${row.canDecide}">
+                    <form method="post"
+                          th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
+                        <input type="hidden" name="approved" value="true"/>
+                        <button type="submit" class="btn btn-primary btn-sm">Підтвердити</button>
+                    </form>
+                    <form method="post" data-confirm="Відхилити виконання? Відповідальному доведеться виконати обов’язок ще раз."
+                          th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
+                        <input type="hidden" name="approved" value="false"/>
+                        <button type="submit" class="btn btn-sm">Відхилити</button>
+                    </form>
+                </th:block>
+                <span th:if="${!row.canDecide and canConfirm}" class="hint">Власне виконання підтверджує інший мешканець</span>
+            </div>
+        </li>
+    </ul>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

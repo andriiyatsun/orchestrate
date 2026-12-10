@@ -501,3 +501,9 @@ div.permission-chips { margin-top: .75rem; }
 .permission input { accent-color: var(--primary); margin: 0; }
 .permission:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .section-title { margin: 2rem 0 1rem; }
+
+.confirmation-list { margin: 0; padding: 0; list-style: none; }
+.confirmation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1.25rem; border-left: 4px solid var(--warn); }
+.confirmation + .confirmation { margin-top: .75rem; }
+.confirmation-main { display: flex; align-items: center; gap: .75rem; }
+.confirmation-main .hint { margin: .1rem 0 0; }
