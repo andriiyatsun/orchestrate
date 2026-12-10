@@ -70,7 +70,7 @@ Orchestrate розподіляє побутові обов'язки між ме�
 
 | Документ | Про що |
 |---|---|
-| [Бізнес-логіка](docs/domain/business-logic.md) | сценарії, права, обмеження |
+| [Бізнес-логіка](docs/business-logic.md) | сценарії, права, обмеження |
 | [Архітектура](docs/architecture.md) | модулі та їхня взаємодія |
 | [REST API](docs/api.md) | ендпоінти та помилки |
 
@@ -79,6 +79,7 @@ Orchestrate розподіляє побутові обов'язки між ме�
 | Тема | Документ |
 |---|---|
 | Бази даних, Spring Data JPA | [База даних](docs/database/db.md) |
+| Схема таблиць | [Опис таблиць](docs/database/schema/README.md) |
 | Логування (SLF4J, MDC) | [Логування](docs/logging.md) |
 | OpenAPI, Swagger UI | [REST API](docs/api.md#7-swagger-і-postman) |
 | Spring Security | [Безпека](docs/security.md) |
