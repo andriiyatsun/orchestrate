@@ -24,6 +24,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -439,7 +440,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return403_when_deleterIsNotInitiator() throws Exception {
-        org.mockito.Mockito.doThrow(new NotSwapRequestInitiatorException(RECEIVER_ID, REQUEST_ID))
+        doThrow(new NotSwapRequestInitiatorException(RECEIVER_ID, REQUEST_ID))
                 .when(swapRequestService).deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
         mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
@@ -449,7 +450,7 @@ class SwapRequestControllerTest {
 
     @Test
     void should_return409_when_deletingResolvedRequest() throws Exception {
-        org.mockito.Mockito.doThrow(new SwapRequestNotEditableException(REQUEST_ID, SwapRequestStatus.REJECTED))
+        doThrow(new SwapRequestNotEditableException(REQUEST_ID, SwapRequestStatus.REJECTED))
                 .when(swapRequestService).deleteSwapRequest(HOUSEHOLD_ID, CHORE_ID, REQUEST_ID);
 
         mockMvc.perform(delete("/api/v1/households/{householdId}/chores/{choreId}/swap-requests/{id}", HOUSEHOLD_ID, CHORE_ID, REQUEST_ID))
