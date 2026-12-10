@@ -180,7 +180,7 @@ class ChoreLifecycleServiceImplTest {
                     new ScheduledSwap(UUID.randomUUID(), CHORE_ID, other, USER_ID, 5, Instant.now())));
             when(completionRepository.findPendingByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
                     new ChoreCompletion(UUID.randomUUID(), CHORE_ID, other, Instant.now(),
-                            ConfirmationStatus.PENDING, null, null, 4, 0L)));
+                            ConfirmationStatus.PENDING, null, null, 4, 0L, null)));
             when(userClient.displayNamesOf(Set.of(other))).thenReturn(Map.of(other, "Богдан"));
 
             ChoreResponse result = service.listChores(HOUSEHOLD_ID).getFirst();
@@ -201,7 +201,7 @@ class ChoreLifecycleServiceImplTest {
                     new RotationSchedule(CHORE_ID, List.of(USER_ID), 0, 3, Instant.now(), 1L)));
             when(completionRepository.findPendingByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
                     new ChoreCompletion(UUID.randomUUID(), CHORE_ID, USER_ID, Instant.now(),
-                            ConfirmationStatus.PENDING, null, null, 2, 0L)));
+                            ConfirmationStatus.PENDING, null, null, 2, 0L, null)));
 
             ChoreResponse result = service.listChores(HOUSEHOLD_ID).getFirst();
 

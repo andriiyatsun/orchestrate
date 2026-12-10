@@ -84,7 +84,8 @@ public interface ChorePersistenceMapper {
                 entity.getConfirmedByUserId(),
                 entity.getConfirmedAt(),
                 entity.getCycleNumber(),
-                entity.getVersion());
+                entity.getVersion(),
+                entity.getRejectionComment());
     }
 
     /** Сутність виконання; обов'язок передає адаптер як посилання. */
@@ -98,7 +99,8 @@ public interface ChorePersistenceMapper {
                 completion.confirmedByUserId(),
                 completion.confirmedAt(),
                 completion.cycleNumber(),
-                completion.version());
+                completion.version(),
+                completion.rejectionComment());
     }
 
     /** Ротація: порядок учасників — впорядкована колекція {@code rotation_order}. */

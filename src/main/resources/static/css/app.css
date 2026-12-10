@@ -614,3 +614,32 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .badge.difficulty-easy { border-left: 3px solid var(--ok); }
 .badge.difficulty-medium { border-left: 3px solid var(--warn); }
 .badge.difficulty-hard { border-left: 3px solid var(--danger); }
+
+.btn-danger-soft { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.btn-danger-soft:hover { background: var(--danger-soft); }
+.modal { width: min(32rem, calc(100vw - 2rem)); padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--fg); }
+.modal::backdrop { background: rgba(10, 14, 12, .55); backdrop-filter: blur(3px); }
+.modal[open] { animation: modal-in .18s ease-out; }
+.modal-card { margin: 0; padding: 1.4rem 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.modal-head { display: flex; gap: .85rem; align-items: flex-start; margin-bottom: .75rem; }
+.modal-head h2 { margin: 0 0 .15rem; }
+.modal-head .hint { margin: 0; }
+.modal-icon { display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--danger-soft); color: var(--danger); }
+.modal-icon .icon { width: 1.3rem; height: 1.3rem; }
+.modal-card textarea { width: 100%; resize: vertical; }
+.modal-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.notification-bell { position: relative; }
+.notification-count { position: absolute; top: .1rem; left: 1.15rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .3rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: .7rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+.notification-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+.notification { padding: 0; }
+.notification-link { display: flex; align-items: flex-start; gap: .85rem; padding: .95rem 1.1rem; color: inherit; }
+.notification-link:hover { background: var(--surface-2); }
+.notification-icon { display: inline-grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+.notification-completion_rejected .notification-icon { background: var(--danger-soft); color: var(--danger); }
+.notification-body { display: grid; gap: .2rem; flex: 1; }
+.notification-message { color: var(--fg); }
+.notification.is-unread { border-left: 3px solid var(--primary); }
+.notification.is-read { opacity: .75; }
+.rejection-comment { margin: .35rem 0 0; padding: .35rem .6rem; border-left: 3px solid var(--danger); background: var(--danger-soft); border-radius: var(--radius-sm); font-size: .85rem; max-width: 22rem; }

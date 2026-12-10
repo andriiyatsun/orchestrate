@@ -294,7 +294,7 @@ class ChoreDetailWebControllerTest {
 
     private static CompletionResponse completion(UUID id, UUID by, ConfirmationStatus status, String at) {
         return new CompletionResponse(id, CHORE_ID, new UserSummary(by, "Хтось"), Instant.parse(at), status,
-                null, null);
+                null, null, null);
     }
 
 }

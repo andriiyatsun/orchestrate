@@ -6,6 +6,7 @@ DELETE FROM batch_job_execution_params;
 DELETE FROM batch_job_execution;
 DELETE FROM batch_job_instance;
 DELETE FROM audit_log;
+DELETE FROM user_notifications;
 DELETE FROM image_analyses;
 DELETE FROM scheduled_swaps;
 DELETE FROM swap_requests;

@@ -64,6 +64,26 @@
             return;
         }
 
+        var rejectOpen = closest(event.target, '[data-reject-open]');
+        if (rejectOpen) {
+            openRejectDialog(rejectOpen);
+            return;
+        }
+
+        var modalClose = closest(event.target, '[data-modal-close]');
+        if (modalClose) {
+            var dialog = modalClose.closest('dialog');
+            if (dialog) {
+                dialog.close();
+            }
+            return;
+        }
+
+        if (event.target instanceof HTMLDialogElement && event.target.open) {
+            event.target.close();
+            return;
+        }
+
         var copy = closest(event.target, '[data-copy]');
         if (copy) {
             copyText(copy.getAttribute('data-copy')).then(function () {
@@ -75,6 +95,37 @@
                     copy.setAttribute('title', 'Скопіювати код');
                 }, 1500);
             });
+        }
+    });
+
+    function openRejectDialog(trigger) {
+        var dialog = document.getElementById('reject-dialog');
+        if (!dialog) {
+            return;
+        }
+        var form = dialog.querySelector('[data-reject-form]');
+        form.setAttribute('action', trigger.getAttribute('data-action'));
+        dialog.querySelector('[data-reject-chore]').textContent = trigger.getAttribute('data-chore') || '';
+        dialog.querySelector('[data-reject-executor]').textContent = trigger.getAttribute('data-executor') || '';
+        var comment = form.querySelector('textarea[name="comment"]');
+        comment.value = '';
+        form.querySelector('[data-reject-counter]').textContent = '0';
+        form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+            button.disabled = false;
+        });
+        if (typeof dialog.showModal === 'function') {
+            dialog.showModal();
+        } else {
+            dialog.setAttribute('open', '');
+        }
+        comment.focus();
+    }
+
+    document.addEventListener('input', function (event) {
+        var field = event.target;
+        if (field instanceof HTMLTextAreaElement && field.closest('[data-reject-form]')) {
+            field.closest('[data-reject-form]').querySelector('[data-reject-counter]').textContent =
+                String(field.value.length);
         }
     });
 

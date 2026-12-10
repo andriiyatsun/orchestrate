@@ -100,7 +100,8 @@ public class ChoreCompletionController {
                                                  @Parameter(description = "Ідентифікатор запису про виконання", example = "c0a8f3d2-6b1e-4f9a-9d3c-5e7b8a1f2c4d")
                                                  @PathVariable UUID completionId,
                                                  @Valid @RequestBody ConfirmationDecisionRequest request) {
-        return choreCompletionService.decideConfirmation(householdId, choreId, completionId, request.approved());
+        return choreCompletionService.decideConfirmation(householdId, choreId, completionId, request.approved(),
+                request.comment());
     }
 
     @Operation(summary = "Видалити запис про виконання",

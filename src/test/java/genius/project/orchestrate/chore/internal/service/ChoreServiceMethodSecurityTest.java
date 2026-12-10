@@ -191,7 +191,8 @@ class ChoreServiceMethodSecurityTest {
                                                           HouseholdClient householdClient,
                                                           CurrentUserProvider currentUserProvider) {
             return new ChoreCompletionServiceImpl(choreRepository, completionRepository, rotationService,
-                    householdClient, Clock.systemUTC(), currentUserProvider, mock(UserClient.class));
+                    householdClient, Clock.systemUTC(), currentUserProvider, mock(UserClient.class),
+                    mock(org.springframework.context.ApplicationEventPublisher.class));
         }
 
         @Bean

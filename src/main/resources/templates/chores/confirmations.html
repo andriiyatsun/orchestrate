@@ -48,17 +48,40 @@
                         <input type="hidden" name="approved" value="true"/>
                         <button type="submit" class="btn btn-primary btn-sm">Підтвердити</button>
                     </form>
-                    <form method="post" data-confirm="Відхилити виконання? Відповідальному доведеться виконати обов’язок ще раз."
-                          th:action="@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})}">
-                        <input type="hidden" name="approved" value="false"/>
-                        <button type="submit" class="btn btn-sm">Відхилити</button>
-                    </form>
+                    <button type="button" class="btn btn-sm btn-danger-soft" data-reject-open
+                            th:attr="data-action=@{/households/{h}/chores/{c}/completions/{id}/confirmation(h=${householdId},c=${row.chore.id},id=${row.completion.id})},
+                                     data-chore=${row.chore.name},
+                                     data-executor=${row.completion.completedBy != null ? row.completion.completedBy.displayName : ''}">Відхилити</button>
                 </th:block>
                 <span th:if="${!row.canDecide and canConfirm}" class="hint">Власне виконання підтверджує інший мешканець</span>
             </div>
         </li>
     </ul>
 </main>
+<dialog th:if="${canConfirm}" id="reject-dialog" class="modal" aria-labelledby="reject-title">
+    <form method="post" class="modal-card" data-reject-form>
+        <input type="hidden" name="approved" value="false"/>
+        <div class="modal-head">
+            <span class="modal-icon"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg></span>
+            <div>
+                <h2 id="reject-title">Відхилити виконання</h2>
+                <p class="hint"><span data-reject-chore>Обов’язок</span> · <span data-reject-executor>Мешканець</span></p>
+            </div>
+        </div>
+        <p>Відповідальному доведеться виконати обов’язок ще раз. Напишіть, що саме треба переробити: він отримає
+            сповіщення з цим коментарем.</p>
+        <div class="field">
+            <label for="reject-comment">Коментар для виконавця</label>
+            <textarea id="reject-comment" name="comment" rows="4" maxlength="500" required
+                      placeholder="Наприклад, під раковиною лишився брудний посуд"></textarea>
+            <p class="hint"><span data-reject-counter>0</span> / 500</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn" data-modal-close>Скасувати</button>
+            <button type="submit" class="btn btn-danger">Відхилити й надіслати</button>
+        </div>
+    </form>
+</dialog>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

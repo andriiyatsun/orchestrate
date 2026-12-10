@@ -95,7 +95,11 @@
                         <td th:switch="${completion.status.name()}">
                             <span th:case="'PENDING'" class="badge badge-warning">Очікує підтвердження</span>
                             <span th:case="'CONFIRMED'" class="badge badge-ok">Підтверджено</span>
-                            <span th:case="'REJECTED'" class="badge badge-danger">Відхилено</span>
+                            <th:block th:case="'REJECTED'">
+                                <span class="badge badge-danger">Відхилено</span>
+                                <p th:if="${completion.rejectionComment}" class="rejection-comment"
+                                   th:text="|${completion.confirmedBy != null ? completion.confirmedBy.displayName : 'Перевіряючий'}: ${completion.rejectionComment}|">Анна: лишився посуд</p>
+                            </th:block>
                             <span th:case="*" class="badge badge-ok">Без підтвердження</span>
                         </td>
                         <td>

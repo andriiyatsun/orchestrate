@@ -319,7 +319,7 @@ class ChoreBoardWebControllerTest {
 
     private static CompletionResponse completion(ConfirmationStatus status) {
         return new CompletionResponse(UUID.randomUUID(), CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                status, null, null);
+                status, null, null, null);
     }
 
     private static ChoreResponse chore(UUID householdId) {

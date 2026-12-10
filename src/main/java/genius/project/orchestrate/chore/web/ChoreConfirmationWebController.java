@@ -4,6 +4,8 @@ import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
+import genius.project.orchestrate.common.exception.ValidationException;
+import genius.project.orchestrate.common.web.WebErrorMessages;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.user.UserPrincipal;
@@ -62,10 +64,17 @@ class ChoreConfirmationWebController {
                   @PathVariable UUID choreId,
                   @PathVariable UUID completionId,
                   @RequestParam boolean approved,
+                  @RequestParam(required = false) String comment,
                   RedirectAttributes redirectAttributes) {
-        choreCompletionService.decideConfirmation(householdId, choreId, completionId, approved);
+        try {
+            choreCompletionService.decideConfirmation(householdId, choreId, completionId, approved, comment);
+        } catch (ValidationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
+            return "redirect:/households/" + householdId + "/confirmations";
+        }
         redirectAttributes.addFlashAttribute("successMessage",
-                approved ? "Виконання підтверджено." : "Виконання відхилено.");
+                approved ? "Виконання підтверджено." : "Виконання відхилено. Виконавець отримав сповіщення.");
         return "redirect:/households/" + householdId + "/confirmations";
     }
 }

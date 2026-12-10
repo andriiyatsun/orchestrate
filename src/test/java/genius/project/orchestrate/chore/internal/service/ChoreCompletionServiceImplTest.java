@@ -18,6 +18,11 @@ import genius.project.orchestrate.household.client.HouseholdClient;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.UserSummary;
 import genius.project.orchestrate.user.client.UserClient;
+import genius.project.orchestrate.chore.CompletionRejectedEvent;
+import genius.project.orchestrate.common.exception.ValidationException;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -38,6 +43,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -63,6 +69,9 @@ class ChoreCompletionServiceImplTest {
 
     @Mock
     private UserClient userClient;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @org.mockito.Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC);
@@ -166,7 +175,7 @@ class ChoreCompletionServiceImplTest {
         void throwsWhenDifferentChore() {
             ChoreCompletion other = new ChoreCompletion(
                     UUID.randomUUID(), UUID.randomUUID(), USER_A, Instant.now(),
-                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null);
+                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null, null);
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(completionStore.findById(other.id())).thenReturn(Optional.of(other));
 
@@ -182,10 +191,10 @@ class ChoreCompletionServiceImplTest {
             Instant t2 = Instant.now();
             ChoreCompletion first = new ChoreCompletion(
                     UUID.randomUUID(), CHORE_ID, USER_A, t1,
-                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null);
+                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null, null);
             ChoreCompletion second = new ChoreCompletion(
                     UUID.randomUUID(), CHORE_ID, USER_A, t2,
-                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null);
+                    ConfirmationStatus.NOT_REQUIRED, null, null, null, null, null);
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(completionStore.findByChoreId(CHORE_ID)).thenReturn(List.of(second, first));
 
@@ -215,12 +224,71 @@ class ChoreCompletionServiceImplTest {
             givenConfirmationRight(USER_B);
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
 
-            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
             assertThat(result.confirmedBy().id()).isEqualTo(USER_B);
             assertThat(result.completedBy().id()).isEqualTo(USER_A);
             verify(rotationService).advance(CHORE_ID);
+        }
+
+        @Test
+        @DisplayName("відхилення зберігає коментар і надсилає подію виконавцю")
+        void rejected_WithComment_StoresCommentAndPublishesEvent() {
+            ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(userClient.displayNamesOf(any())).thenReturn(Map.of(USER_B, "Богдан"));
+            givenConfirmationRight(USER_B);
+
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), false,
+                    "  Під раковиною лишився посуд  ");
+
+            assertThat(result.rejectionComment()).isEqualTo("Під раковиною лишився посуд");
+            ArgumentCaptor<CompletionRejectedEvent> captor = ArgumentCaptor.forClass(CompletionRejectedEvent.class);
+            verify(eventPublisher).publishEvent(captor.capture());
+            CompletionRejectedEvent event = captor.getValue();
+            assertThat(event.executorId()).isEqualTo(USER_A);
+            assertThat(event.rejectedById()).isEqualTo(USER_B);
+            assertThat(event.rejectedByName()).isEqualTo("Богдан");
+            assertThat(event.choreName()).isEqualTo("Dishes");
+            assertThat(event.comment()).isEqualTo("Під раковиною лишився посуд");
+            assertThat(event.householdId()).isEqualTo(HOUSEHOLD_ID);
+        }
+
+        @Test
+        @DisplayName("підтвердження ігнорує коментар і не надсилає подію відхилення")
+        void approved_IgnoresCommentAndPublishesNothing() {
+            ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            givenConfirmationRight(USER_B);
+            when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
+
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, "Добре");
+
+            assertThat(result.rejectionComment()).isNull();
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
+        @DisplayName("занадто довгий коментар відхиляється без збереження")
+        void rejected_WithTooLongComment_Fails() {
+            ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
+            when(currentUserProvider.getUserId()).thenReturn(USER_B);
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
+            givenConfirmationRight(USER_B);
+
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), false,
+                    "x".repeat(501)))
+                    .isInstanceOf(ValidationException.class);
+            verify(completionStore, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -233,7 +301,7 @@ class ChoreCompletionServiceImplTest {
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
 
-            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), false);
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), false, null);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.REJECTED);
             verify(rotationService, never()).advance(any());
@@ -250,7 +318,7 @@ class ChoreCompletionServiceImplTest {
             givenConfirmationRight(USER_B);
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
 
-            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
             verify(rotationService, never()).advance(any());
@@ -267,7 +335,7 @@ class ChoreCompletionServiceImplTest {
             givenConfirmationRight(USER_B);
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_C, 5)));
 
-            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
+            CompletionResponse result = service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null);
 
             assertThat(result.status()).isEqualTo(ConfirmationStatus.CONFIRMED);
             verify(rotationService, never()).advance(any());
@@ -284,7 +352,7 @@ class ChoreCompletionServiceImplTest {
             givenConfirmationRight(USER_B);
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A, 5)));
 
-            service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true);
+            service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null);
 
             verify(rotationService).advance(CHORE_ID);
         }
@@ -298,7 +366,7 @@ class ChoreCompletionServiceImplTest {
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(householdClient.isMember(HOUSEHOLD_ID, USER_B)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true))
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .extracting("errorCode").isEqualTo("CONFIRMER_NOT_HOUSEHOLD_MEMBER");
 
@@ -316,7 +384,7 @@ class ChoreCompletionServiceImplTest {
             when(householdClient.hasPermission(HOUSEHOLD_ID, USER_B, MembershipPermission.CONFIRM_COMPLETIONS))
                     .thenReturn(false);
 
-            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true))
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .extracting("errorCode").isEqualTo("CONFIRMER_LACKS_PERMISSION");
 
@@ -331,7 +399,7 @@ class ChoreCompletionServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
 
-            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true))
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true, null))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .extracting("errorCode").isEqualTo("SELF_CONFIRMATION_NOT_ALLOWED");
 
@@ -354,7 +422,7 @@ class ChoreCompletionServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(resolved.id())).thenReturn(Optional.of(resolved));
 
-            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, resolved.id(), approved))
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, resolved.id(), approved, null))
                     .isInstanceOf(InvalidConfirmationStatusException.class)
                     .extracting("errorCode").isEqualTo("INVALID_CONFIRMATION_STATUS");
 
@@ -370,7 +438,7 @@ class ChoreCompletionServiceImplTest {
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(confirmed.id())).thenReturn(Optional.of(confirmed));
 
-            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, confirmed.id(), true))
+            assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, confirmed.id(), true, null))
                     .isInstanceOf(InvalidConfirmationStatusException.class);
 
             verify(completionStore, never()).save(any());
@@ -420,7 +488,7 @@ class ChoreCompletionServiceImplTest {
         void completionOfOtherChore_NotFound() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
             ChoreCompletion foreign = new ChoreCompletion(UUID.randomUUID(), UUID.randomUUID(), USER_A,
-                    Instant.now(), ConfirmationStatus.PENDING, null, null, null, null);
+                    Instant.now(), ConfirmationStatus.PENDING, null, null, null, null, null);
             when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(foreign.id())).thenReturn(Optional.of(foreign));
 
@@ -483,7 +551,7 @@ class ChoreCompletionServiceImplTest {
     }
 
     private ChoreCompletion completion(UUID id, UUID completedBy, ConfirmationStatus status) {
-        return new ChoreCompletion(id, CHORE_ID, completedBy, Instant.now(), status, null, null, null, null);
+        return new ChoreCompletion(id, CHORE_ID, completedBy, Instant.now(), status, null, null, null, null, null);
     }
 
     /** Розклад із одним відповідальним і заданим номером циклу. */
@@ -499,7 +567,7 @@ class ChoreCompletionServiceImplTest {
     /** Виконання з явним номером циклу. */
     private ChoreCompletion completionWithCycle(UUID completedBy, ConfirmationStatus status, int cycleNumber) {
         return new ChoreCompletion(UUID.randomUUID(), CHORE_ID, completedBy, Instant.now(), status,
-                null, null, cycleNumber, null);
+                null, null, cycleNumber, null, null);
     }
 
     /** Підтверджувач є учасником дому з правом CONFIRM_COMPLETIONS. */

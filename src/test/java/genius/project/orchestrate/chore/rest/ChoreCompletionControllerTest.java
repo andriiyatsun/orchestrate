@@ -54,7 +54,7 @@ class ChoreCompletionControllerTest {
 
     private static CompletionResponse pendingResponse() {
         return new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                ConfirmationStatus.PENDING, null, null);
+                ConfirmationStatus.PENDING, null, null, null);
     }
 
     @Test
@@ -77,7 +77,7 @@ class ChoreCompletionControllerTest {
     @DisplayName("GET .../completions returns the list")
     void listCompletions_ReturnsList() throws Exception {
         CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now());
+                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now(), null);
         when(choreCompletionService.listCompletions(HOUSEHOLD_ID, CHORE_ID)).thenReturn(List.of(confirmed));
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/completions", HOUSEHOLD_ID, CHORE_ID))
@@ -90,7 +90,7 @@ class ChoreCompletionControllerTest {
     @DisplayName("GET .../completions/{completionId} returns the completion")
     void getCompletion_ReturnsSingleCompletion() throws Exception {
         CompletionResponse response = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                ConfirmationStatus.NOT_REQUIRED, null, null);
+                ConfirmationStatus.NOT_REQUIRED, null, null, null);
         when(choreCompletionService.getCompletion(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}", HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID))
@@ -102,11 +102,11 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("POST .../confirmation with approved=true returns confirmed")
     void decideConfirmation_WhenApproved_ReturnsConfirmed() throws Exception {
-        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(true);
+        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(true, null);
         CompletionResponse confirmed = new CompletionResponse(COMPLETION_ID, CHORE_ID, new UserSummary(USER_ID, "Анна"), Instant.now(),
-                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now());
+                ConfirmationStatus.CONFIRMED, new UserSummary(CONFIRMER_ID, "Богдан"), Instant.now(), null);
 
-        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true)).thenReturn(confirmed);
+        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true, null)).thenReturn(confirmed);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation",
                         HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
@@ -116,15 +116,15 @@ class ChoreCompletionControllerTest {
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.confirmedBy.id").value(CONFIRMER_ID.toString()));
 
-        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true);
+        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true, null);
     }
 
     @Test
     @DisplayName("POST .../confirmation for an already-resolved completion returns 409")
     void decideConfirmation_WhenTransitionIllegal_ReturnsUnprocessableContent() throws Exception {
-        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(false);
+        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(false, null);
 
-        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false))
+        when(choreCompletionService.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false, null))
                 .thenThrow(new InvalidConfirmationStatusException(
                         COMPLETION_ID, ConfirmationStatus.CONFIRMED, ConfirmationStatus.REJECTED));
 
@@ -140,7 +140,7 @@ class ChoreCompletionControllerTest {
     @Test
     @DisplayName("POST .../confirmation without approved returns 400 Bad Request")
     void decideConfirmation_WithMissingApproved_ReturnsBadRequest() throws Exception {
-        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(null);
+        ConfirmationDecisionRequest request = new ConfirmationDecisionRequest(null, null);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/chores/{choreId}/completions/{completionId}/confirmation",
                         HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID)
