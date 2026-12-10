@@ -13,6 +13,8 @@ public interface ImageAnalysisService {
     /**
      * Історія аналізів дому з необов'язковими фільтрами. Параметр {@code null} означає «без фільтра».
      */
+    ImageAnalysisResponse findAnalysis(UUID householdId, UUID analysisId);
+
     Page<ImageAnalysisResponse> findHistory(UUID householdId, RoomZone dominantZone, PhotoStatus photoStatus,
                                             Boolean fallback, Pageable pageable);
 }

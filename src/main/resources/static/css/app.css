@@ -643,3 +643,12 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .notification.is-unread { border-left: 3px solid var(--primary); }
 .notification.is-read { opacity: .75; }
 .rejection-comment { margin: .35rem 0 0; padding: .35rem .6rem; border-left: 3px solid var(--danger); background: var(--danger-soft); border-radius: var(--radius-sm); font-size: .85rem; max-width: 22rem; }
+
+.details { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: .75rem 0 0; font-size: .9rem; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.result .section-title { margin: 1.25rem 0 .5rem; font-size: 1rem; }
+.result-more { margin: 1rem 0 0; }
+.history-link { display: grid; gap: .15rem; color: inherit; }
+.history-link:hover .history-more { text-decoration: underline; }
+.history-more { color: var(--primary); font-size: .8rem; font-weight: 600; }

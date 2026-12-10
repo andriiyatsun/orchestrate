@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<th:block th:fragment="suggestions(analysis)">
+    <div th:unless="${#lists.isEmpty(analysis.result.suggestions)}" class="grid grid-3 suggestions">
+        <article th:each="suggestion : ${analysis.result.suggestions}" class="suggestion">
+            <h3 th:text="${suggestion.name}">Помити посуд</h3>
+            <p class="hint" th:text="${suggestion.description}">Помити посуд і протерти стіл</p>
+            <p class="chore-meta">
+                <span>
+                    <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
+                    <span th:text="|кожні ${suggestion.recurrenceDays} дн.|">кожні 1 дн.</span>
+                </span>
+                <span>
+                    <svg th:replace="~{fragments/icons :: icon('clock')}"></svg>
+                    <span th:text="|≈ ${suggestion.estimatedMinutes} хв|">≈ 15 хв</span>
+                </span>
+                <span th:text="${zoneLabels[suggestion.zone]}">Кухня</span>
+            </p>
+        </article>
+    </div>
+    <p th:if="${#lists.isEmpty(analysis.result.suggestions)}" class="muted">Модель не запропонувала обов’язків.</p>
+</th:block>
+</body>
+</html>
