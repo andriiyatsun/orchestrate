@@ -142,11 +142,13 @@ val e2eTest = tasks.register<Test>("e2eTest") {
 }
 
 tasks.register<JavaExec>("installPlaywright") {
-    description = "Завантажує Chromium для Playwright разом із системними залежностями."
+    description = "Завантажує Chromium для Playwright без системних залежностей."
     group = "verification"
     classpath = sourceSets["test"].runtimeClasspath
     mainClass = "com.microsoft.playwright.CLI"
-    args("install", "--with-deps", "chromium")
+    // --with-deps тягне список пакетів Playwright, у якому є видалені з Ubuntu 24.04 шрифти
+    // (fonts-freefont-ttf, fonts-tlwg-loma-otf), тому системні бібліотеки ставить CI-крок.
+    args("install", "chromium")
 }
 // Виключення з покриття: DTO, JPA-сутності, форми веб-шарів, конфігурація, згенеровані MapStruct і
 // головний клас застосунку. Логіка домену й сервісів лишається в звіті повністю.
