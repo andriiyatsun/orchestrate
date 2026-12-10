@@ -87,6 +87,7 @@ class GeminiClientTimeoutTest {
                 accepted.add(server.accept());
             }
         } catch (IOException _) {
+                // Клієнт навмисно обриває з"єднання: виняток очікуваний і не впливає на перевірку.
         }
     }
 }
