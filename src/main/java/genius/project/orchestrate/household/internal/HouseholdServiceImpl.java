@@ -217,7 +217,7 @@ class HouseholdServiceImpl implements HouseholdService {
     public void removeMember(UUID householdId, UUID userId, boolean deleteHousehold) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
-        Membership actor = requireMembership(householdId, actorId);
+        requireMembership(householdId, actorId);
 
         if (actorId.equals(userId)) {
             leave(household, actorId, deleteHousehold);
