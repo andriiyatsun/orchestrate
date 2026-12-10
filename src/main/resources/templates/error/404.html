@@ -4,10 +4,16 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow error-page">
-    <p class="error-code">404</p>
-    <h1>Сторінку не знайдено</h1>
-    <p>Перевірте адресу або поверніться до списку домогосподарств.</p>
-    <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+    <div class="error-card">
+        <span class="error-icon"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg></span>
+        <p class="error-code">404</p>
+        <h1>Сторінку не знайдено</h1>
+        <p>Перевірте адресу або поверніться до списку домогосподарств.</p>
+        <div class="actions">
+            <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+        </div>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

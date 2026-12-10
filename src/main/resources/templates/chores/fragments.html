@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<th:block th:fragment="fields">
+    <div class="field">
+        <label for="name">Назва</label>
+        <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"
+               placeholder="Наприклад, Винести сміття"/>
+        <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
+    </div>
+
+    <div class="field">
+        <label for="description">Опис <span class="hint">(необов’язково)</span></label>
+        <textarea id="description" th:field="*{description}" th:errorclass="is-invalid" rows="3" maxlength="1000"
+                  placeholder="Що саме треба зробити і до якого часу"></textarea>
+        <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Помилка опису</div>
+    </div>
+
+    <div class="field">
+        <label for="recurrenceDays">Інтервал повторення, днів</label>
+        <input type="text" id="recurrenceDays" th:field="*{recurrenceDays}" th:errorclass="is-invalid"
+               inputmode="numeric" maxlength="3" class="input-short"/>
+        <div class="presets" role="group" aria-label="Типові інтервали">
+            <button type="button" class="chip" data-fill="recurrenceDays" data-value="1">Щодня</button>
+            <button type="button" class="chip" data-fill="recurrenceDays" data-value="3">Раз на 3 дні</button>
+            <button type="button" class="chip" data-fill="recurrenceDays" data-value="7">Щотижня</button>
+            <button type="button" class="chip" data-fill="recurrenceDays" data-value="14">Раз на 2 тижні</button>
+            <button type="button" class="chip" data-fill="recurrenceDays" data-value="30">Щомісяця</button>
+        </div>
+        <p class="hint">Ціле число від 1 до 365.</p>
+        <div class="field-error" th:if="${#fields.hasErrors('recurrenceDays')}" th:errors="*{recurrenceDays}">Помилка інтервалу</div>
+    </div>
+
+    <div class="field field-checkbox option-card">
+        <input type="checkbox" id="requiresConfirmation" th:field="*{requiresConfirmation}"/>
+        <div>
+            <label for="requiresConfirmation">Виконання потребує підтвердження іншим учасником</label>
+            <p class="hint">Відмітка виконання чекатиме, доки її перевірить мешканець із правом підтверджувати.</p>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

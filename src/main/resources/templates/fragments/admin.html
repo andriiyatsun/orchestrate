@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<nav th:fragment="nav(active)" class="subnav" aria-label="Адміністрування">
+    <div class="subnav-inner">
+        <a class="subnav-link" th:classappend="${active == 'users'} ? 'is-active'"
+           th:attr="aria-current=${active == 'users'} ? 'page' : null" th:href="@{/admin/users}">
+            <svg th:replace="~{fragments/icons :: icon('users')}"></svg><span>Користувачі</span>
+        </a>
+        <a class="subnav-link" th:classappend="${active == 'audit'} ? 'is-active'"
+           th:attr="aria-current=${active == 'audit'} ? 'page' : null" th:href="@{/admin/audit}">
+            <svg th:replace="~{fragments/icons :: icon('file')}"></svg><span>Журнал аудиту</span>
+        </a>
+    </div>
+</nav>
+</body>
+</html>

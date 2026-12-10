@@ -3,89 +3,112 @@
 <head th:replace="~{fragments/layout :: head('Аналіз фото кімнати')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'photos')}"></nav>
 <main class="container">
-    <div class="board-header">
-        <h1>Аналіз фото кімнати</h1>
-        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-head">
+        <div>
+            <h1>Аналіз фото кімнати</h1>
+            <p>Модель опише кімнату й запропонує обов’язки, які варто додати до дошки.</p>
+        </div>
     </div>
 
-    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">Помилка</div>
+    <div class="grid grid-sidebar">
+        <div class="stack">
+            <section th:if="${result}" class="card result">
+                <div class="card-head">
+                    <h2>Результат</h2>
+                    <div class="badges">
+                        <span class="badge" th:classappend="${result.result.photoStatus.name() == 'USABLE'} ? 'badge-ok' : 'badge-warning'"
+                              th:text="${statusLabels[result.result.photoStatus]}">Придатне</span>
+                        <span class="badge badge-primary" th:text="${zoneLabels[result.result.dominantZone]}">Кухня</span>
+                    </div>
+                </div>
+                <div th:if="${result.fallback}" class="alert alert-info">
+                    <p>Модель зараз недоступна, збережено резервний результат. Спробуйте пізніше.</p>
+                </div>
+                <p class="result-summary" th:text="${result.result.summary}">Кухня з невимитим посудом.</p>
+                <div th:unless="${#lists.isEmpty(result.result.suggestions)}" class="grid grid-3 suggestions">
+                    <article th:each="suggestion : ${result.result.suggestions}" class="suggestion">
+                        <h3 th:text="${suggestion.name}">Помити посуд</h3>
+                        <p class="hint" th:text="${suggestion.description}">Помити посуд і протерти стіл</p>
+                        <p class="chore-meta">
+                            <span>
+                                <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
+                                <span th:text="|кожні ${suggestion.recurrenceDays} дн.|">кожні 1 дн.</span>
+                            </span>
+                            <span>
+                                <svg th:replace="~{fragments/icons :: icon('clock')}"></svg>
+                                <span th:text="|≈ ${suggestion.estimatedMinutes} хв|">≈ 15 хв</span>
+                            </span>
+                        </p>
+                    </article>
+                </div>
+            </section>
 
-    <form th:action="@{/households/{id}/photos(id=${householdId})}" method="post" enctype="multipart/form-data" class="form">
-        <div class="field">
-            <label for="file">Фото кімнати</label>
-            <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" required/>
-            <p class="hint">JPEG, PNG або WebP до 5 МБ. Модель опише кімнату й запропонує обов’язки.</p>
+            <section class="card card-flush">
+                <div class="card-head">
+                    <h2>Історія аналізів</h2>
+                    <span class="hint" th:unless="${history.empty}" th:text="|Усього: ${history.totalElements}|">Усього: 12</span>
+                </div>
+                <div th:if="${history.empty}" class="empty-state">
+                    <svg th:replace="~{fragments/icons :: icon('camera')}"></svg>
+                    <p>Аналізів ще не було.</p>
+                </div>
+                <div th:unless="${history.empty}" class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Коли</th>
+                            <th>Файл</th>
+                            <th>Зона</th>
+                            <th>Придатність</th>
+                            <th>Опис</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="analysis : ${history.content}">
+                            <td class="nowrap" th:text="${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 10:00</td>
+                            <td class="file-name" th:text="${analysis.fileName}">kitchen.jpg</td>
+                            <td th:text="${zoneLabels[analysis.result.dominantZone]}">Кухня</td>
+                            <td>
+                                <span th:text="${statusLabels[analysis.result.photoStatus]}">Придатне</span>
+                                <span th:if="${analysis.fallback}" class="badge">резервний</span>
+                            </td>
+                            <td class="muted" th:text="${analysis.result.summary}">Кухня з посудом</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${history.totalPages > 1}" class="pagination card-pagination">
+                    <a th:if="${history.hasPrevious()}" class="btn btn-sm"
+                       th:href="@{/households/{id}/photos(id=${householdId},page=${history.number - 1})}">Новіші</a>
+                    <span class="hint" th:text="|Сторінка ${history.number + 1} з ${history.totalPages}|">Сторінка 1 з 2</span>
+                    <a th:if="${history.hasNext()}" class="btn btn-sm"
+                       th:href="@{/households/{id}/photos(id=${householdId},page=${history.number + 1})}">Старіші</a>
+                </div>
+            </section>
         </div>
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Проаналізувати</button>
-        </div>
-    </form>
 
-    <section th:if="${result}" class="panel">
-        <h2>Результат</h2>
-        <div th:if="${result.fallback}" class="alert alert-info" role="status">
-            Модель зараз недоступна, збережено резервний результат. Спробуйте пізніше.
-        </div>
-        <p>
-            <span class="badge" th:text="${statusLabels[result.result.photoStatus]}">Придатне</span>
-            <span class="badge" th:text="${zoneLabels[result.result.dominantZone]}">Кухня</span>
-        </p>
-        <p th:text="${result.result.summary}">Кухня з невимитим посудом.</p>
-        <table th:unless="${#lists.isEmpty(result.result.suggestions)}" class="table">
-            <thead>
-            <tr>
-                <th>Пропозиція</th>
-                <th>Опис</th>
-                <th>Інтервал (дн.)</th>
-                <th>Хвилин</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="suggestion : ${result.result.suggestions}">
-                <td th:text="${suggestion.name}">Помити посуд</td>
-                <td th:text="${suggestion.description}">Помити посуд і протерти стіл</td>
-                <td th:text="${suggestion.recurrenceDays}">1</td>
-                <td th:text="${suggestion.estimatedMinutes}">15</td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section class="panel">
-        <h2>Історія аналізів</h2>
-        <p th:if="${history.empty}" class="empty">Аналізів ще не було.</p>
-        <table th:unless="${history.empty}" class="table">
-            <thead>
-            <tr>
-                <th>Коли</th>
-                <th>Файл</th>
-                <th>Зона</th>
-                <th>Придатність</th>
-                <th>Опис</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="analysis : ${history.content}">
-                <td th:text="${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 10:00</td>
-                <td th:text="${analysis.fileName}">kitchen.jpg</td>
-                <td th:text="${zoneLabels[analysis.result.dominantZone]}">Кухня</td>
-                <td>
-                    <span th:text="${statusLabels[analysis.result.photoStatus]}">Придатне</span>
-                    <span th:if="${analysis.fallback}" class="badge">резервний</span>
-                </td>
-                <td th:text="${analysis.result.summary}">Кухня з посудом</td>
-            </tr>
-            </tbody>
-        </table>
-        <div th:if="${history.totalPages > 1}" class="actions">
-            <a th:if="${history.hasPrevious()}" class="btn"
-               th:href="@{/households/{id}/photos(id=${householdId},page=${history.number - 1})}">Новіші</a>
-            <span class="hint" th:text="|Сторінка ${history.number + 1} з ${history.totalPages}|">Сторінка 1 з 2</span>
-            <a th:if="${history.hasNext()}" class="btn"
-               th:href="@{/households/{id}/photos(id=${householdId},page=${history.number + 1})}">Старіші</a>
-        </div>
-    </section>
+        <aside>
+            <form th:action="@{/households/{id}/photos(id=${householdId})}" method="post" enctype="multipart/form-data"
+                  class="form">
+                <h2>Нове фото</h2>
+                <label class="dropzone" for="file">
+                    <svg th:replace="~{fragments/icons :: icon('upload')}"></svg>
+                    <span class="dropzone-title">Оберіть або перетягніть фото</span>
+                    <span class="hint" data-file-name>JPEG, PNG або WebP до 5 МБ</span>
+                    <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" required/>
+                </label>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary btn-block">Проаналізувати</button>
+                </div>
+                <p class="hint">Аналіз триває кілька секунд. Фото не зберігається, лише результат.</p>
+            </form>
+        </aside>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

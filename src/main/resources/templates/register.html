@@ -1,40 +1,46 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
 <head th:replace="~{fragments/layout :: head('Реєстрація')}"></head>
-<body>
+<body class="auth-body">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container narrow">
-    <h1>Реєстрація</h1>
+<main class="auth">
+    <section class="auth-intro" th:replace="~{fragments/auth :: intro}"></section>
 
-    <form th:action="@{/register}" th:object="${form}" method="post" class="form">
-        <div class="field">
-            <label for="displayName">Ім’я</label>
-            <input type="text" id="displayName" th:field="*{displayName}" th:errorclass="is-invalid"
-                   maxlength="100" autocomplete="name"/>
-            <div class="field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}">Помилка</div>
-        </div>
+    <section class="auth-card">
+        <h1>Реєстрація</h1>
+        <p class="muted">Створіть акаунт, а потім заснуйте дім або приєднайтеся за кодом запрошення.</p>
 
-        <div class="field">
-            <label for="email">Електронна пошта</label>
-            <input type="email" id="email" th:field="*{email}" th:errorclass="is-invalid"
-                   maxlength="254" autocomplete="email"/>
-            <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Помилка</div>
-        </div>
+        <form th:action="@{/register}" th:object="${form}" method="post" class="form-bare" novalidate>
+            <div class="field">
+                <label for="displayName">Ім’я</label>
+                <input type="text" id="displayName" th:field="*{displayName}" th:errorclass="is-invalid"
+                       maxlength="100" autocomplete="name" placeholder="Як до вас звертатися"/>
+                <div class="field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}">Помилка</div>
+            </div>
 
-        <div class="field">
-            <label for="password">Пароль</label>
-            <input type="password" id="password" name="password"
-                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
-                   maxlength="128" autocomplete="new-password"/>
-            <p class="hint">Від 12 до 128 символів.</p>
-            <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Помилка</div>
-        </div>
+            <div class="field">
+                <label for="email">Електронна пошта</label>
+                <input type="email" id="email" th:field="*{email}" th:errorclass="is-invalid"
+                       maxlength="254" autocomplete="email" placeholder="name@example.com"/>
+                <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Помилка</div>
+            </div>
 
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Зареєструватися</button>
-            <a th:href="@{/login}" class="btn">Уже маю акаунт</a>
-        </div>
-    </form>
+            <div class="field">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password"
+                       th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                       maxlength="128" autocomplete="new-password" aria-describedby="password-hint"/>
+                <p class="hint" id="password-hint">Від 12 до 128 символів.</p>
+                <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Помилка</div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary btn-block">Зареєструватися</button>
+            </div>
+        </form>
+
+        <p class="auth-switch">Уже маєте акаунт? <a th:href="@{/login}">Увійти</a></p>
+    </section>
 </main>
 </body>
 </html>

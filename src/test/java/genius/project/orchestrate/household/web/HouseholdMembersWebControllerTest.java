@@ -56,6 +56,7 @@ class HouseholdMembersWebControllerTest {
     private static final UUID HOUSEHOLD_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
     private static final String BASE = "/households/{h}";
     private static final String BACK = "/households/" + HOUSEHOLD_ID + "/members";
+    private static final String SETTINGS = "/households/" + HOUSEHOLD_ID + "/settings";
 
     @Autowired
     private WebApplicationContext context;
@@ -84,7 +85,7 @@ class HouseholdMembersWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("Власник бачить права мешканців, перейменування, передачу власності й видалення з попередженням")
+    @DisplayName("Власник бачить права мешканців і кнопки вилучення")
     void owner_SeesManagementForms() throws Exception {
         when(householdService.hasPermission(HOUSEHOLD_ID, OWNER_ID, MembershipPermission.MANAGE_MEMBERS))
                 .thenReturn(true);
@@ -97,8 +98,22 @@ class HouseholdMembersWebControllerTest {
                 .andExpect(content().string(containsString("/members/" + RESIDENT_ID + "/remove")))
                 .andExpect(content().string(not(containsString("/members/" + OWNER_ID + "/remove"))))
                 .andExpect(content().string(containsString("value=\"CONFIRM_COMPLETIONS\" checked=\"checked\"")))
+                .andExpect(content().string(not(containsString("Перейменувати дім"))))
+                .andExpect(content().string(containsString("href=\"" + SETTINGS + "\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Власник у налаштуваннях бачить перейменування, передачу власності й видалення з попередженням")
+    void ownerSettings_ShowManagementForms() throws Exception {
+        mockMvc.perform(get(BASE + "/settings", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(view().name(HouseholdMembersWebController.SETTINGS_VIEW))
                 .andExpect(content().string(containsString("Перейменувати дім")))
+                .andExpect(content().string(containsString("value=\"Квартира\"")))
                 .andExpect(content().string(containsString("Передати право власності")))
+                .andExpect(content().string(containsString("value=\"" + RESIDENT_ID + "\"")))
                 .andExpect(content().string(containsString("знищує всю історію дому")))
                 .andExpect(content().string(not(containsString("Вийти з дому</button>"))))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
@@ -106,12 +121,24 @@ class HouseholdMembersWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000002")
-    @DisplayName("Мешканець без прав бачить лише список і вихід з дому")
-    void resident_SeesReadOnlyListAndLeave() throws Exception {
+    @DisplayName("Мешканцю в налаштуваннях доступний лише вихід з дому")
+    void residentSettings_ShowOnlyLeave() throws Exception {
+        mockMvc.perform(get(BASE + "/settings", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Вийти з дому</button>")))
+                .andExpect(content().string(containsString("Власник дому: Анна.")))
+                .andExpect(content().string(not(containsString("Перейменувати дім"))))
+                .andExpect(content().string(not(containsString("Видалити домогосподарство</button>"))));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000002")
+    @DisplayName("Мешканець без прав бачить лише список мешканців і їхні права")
+    void resident_SeesReadOnlyList() throws Exception {
         mockMvc.perform(get(BASE + "/members", HOUSEHOLD_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Підтверджувати виконання")))
-                .andExpect(content().string(containsString("Вийти з дому</button>")))
+                .andExpect(content().string(not(containsString("/remove\""))))
                 .andExpect(content().string(not(containsString("/permissions\""))))
                 .andExpect(content().string(not(containsString("Перейменувати дім"))))
                 .andExpect(content().string(not(containsString("Видалити домогосподарство</button>"))));
@@ -148,16 +175,16 @@ class HouseholdMembersWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
-    @DisplayName("Вилучення, передача власності й перейменування повертають на сторінку мешканців")
+    @DisplayName("Вилучення повертає до мешканців, передача власності й перейменування — до налаштувань")
     void memberActions_RedirectBack() throws Exception {
         mockMvc.perform(post(BASE + "/members/{u}/remove", HOUSEHOLD_ID, RESIDENT_ID).with(csrf()))
                 .andExpect(redirectedUrl(BACK));
         mockMvc.perform(post(BASE + "/ownership", HOUSEHOLD_ID).with(csrf())
                         .param("newOwnerUserId", RESIDENT_ID.toString()))
-                .andExpect(redirectedUrl(BACK))
+                .andExpect(redirectedUrl(SETTINGS))
                 .andExpect(flash().attribute("successMessage", "Право власності передано."));
         mockMvc.perform(post(BASE + "/rename", HOUSEHOLD_ID).with(csrf()).param("name", "  Дача "))
-                .andExpect(redirectedUrl(BACK));
+                .andExpect(redirectedUrl(SETTINGS));
 
         verify(householdService).removeMember(HOUSEHOLD_ID, RESIDENT_ID, false);
         verify(householdService).transferOwnership(HOUSEHOLD_ID, RESIDENT_ID);
@@ -170,6 +197,7 @@ class HouseholdMembersWebControllerTest {
     void rename_Blank_ShowsFieldError() throws Exception {
         mockMvc.perform(post(BASE + "/rename", HOUSEHOLD_ID).with(csrf()).param("name", " "))
                 .andExpect(status().isOk())
+                .andExpect(view().name(HouseholdMembersWebController.SETTINGS_VIEW))
                 .andExpect(content().string(containsString("Назва домогосподарства є обов’язковою")));
         verify(householdService, never()).renameHousehold(any(), any());
     }
@@ -201,7 +229,7 @@ class HouseholdMembersWebControllerTest {
     @DisplayName("Видалення без підтвердження не виконується, з підтвердженням веде на список домів")
     void delete_RequiresConfirmation() throws Exception {
         mockMvc.perform(post(BASE + "/delete", HOUSEHOLD_ID).with(csrf()))
-                .andExpect(redirectedUrl(BACK))
+                .andExpect(redirectedUrl(SETTINGS))
                 .andExpect(flash().attributeExists("errorMessage"));
         verify(householdService, never()).deleteHousehold(any());
 

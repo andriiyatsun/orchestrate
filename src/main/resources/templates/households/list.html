@@ -4,53 +4,64 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
-    <div class="board-header">
-        <h1>Домогосподарства</h1>
-        <a th:href="@{/households/new}" class="btn btn-primary">Створити домогосподарство</a>
+    <div class="page-head">
+        <div>
+            <h1>Домогосподарства</h1>
+            <p>Оберіть дім, щоб переглянути обов’язки, чергу та підтвердження.</p>
+        </div>
+        <a th:href="@{/households/new}" class="btn btn-primary">
+            <svg th:replace="~{fragments/icons :: icon('plus')}"></svg>
+            <span>Створити домогосподарство</span>
+        </a>
     </div>
 
-    <p th:if="${#lists.isEmpty(households)}" class="empty">
-        Ви ще не належите до жодного домогосподарства.
-    </p>
+    <div class="grid grid-sidebar">
+        <section>
+            <div th:if="${#lists.isEmpty(households)}" class="card empty-state">
+                <svg th:replace="~{fragments/icons :: icon('home')}"></svg>
+                <h2>Поки що порожньо</h2>
+                <p>Ви ще не належите до жодного домогосподарства.</p>
+                <p class="hint">Створіть власний дім або введіть код запрошення від сусіда.</p>
+            </div>
 
-    <div th:unless="${#lists.isEmpty(households)}" class="table-wrap">
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Назва</th>
-                <th>Роль</th>
-                <th>Обов’язки</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="household : ${households}">
-                <td th:text="${household.householdName}">Квартира</td>
-                <td>
-                    <span th:if="${household.owner}" class="badge badge-ok">Власник</span>
-                    <span th:unless="${household.owner}" class="badge">Мешканець</span>
-                </td>
-                <td>
-                    <a th:href="@{/households/{id}/board(id=${household.householdId})}">Відкрити</a>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+            <div th:unless="${#lists.isEmpty(households)}" class="grid grid-2">
+                <a th:each="household : ${households}" class="card card-link household-card"
+                   th:href="@{/households/{id}/board(id=${household.householdId})}">
+                    <div class="household-card-top">
+                        <span class="household-icon"><svg th:replace="~{fragments/icons :: icon('home')}"></svg></span>
+                        <span th:if="${household.owner}" class="badge badge-ok">Власник</span>
+                        <span th:unless="${household.owner}" class="badge">Мешканець</span>
+                    </div>
+                    <h2 th:text="${household.householdName}">Квартира</h2>
+                    <p class="hint" th:if="${household.joinedAt != null}"
+                       th:text="|З нами з ${#temporals.format(household.joinedAt, 'dd.MM.yyyy')}|">З нами з 01.10.2026</p>
+                    <p class="household-card-meta">
+                        <span th:text="|Прав: ${#sets.size(household.permissions)} з 5|">Прав: 2 з 5</span>
+                        <span class="household-card-open">Відкрити обов’язки →</span>
+                    </p>
+                </a>
+            </div>
+        </section>
+
+        <aside>
+            <form th:action="@{/households/join}" th:object="${joinForm}" method="post" class="form">
+                <h2>Приєднатися за кодом</h2>
+                <p class="hint">Код запрошення видає власник або мешканець із правом запрошувати.</p>
+                <div class="field">
+                    <label for="code">Код запрошення</label>
+                    <input type="text" id="code" th:field="*{code}" th:errorclass="is-invalid" maxlength="32"
+                           autocomplete="off" spellcheck="false" class="input-code" placeholder="K7M2QX9P"/>
+                    <div class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Помилка коду</div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary btn-block">Приєднатися</button>
+                </div>
+            </form>
+        </aside>
     </div>
-
-    <form th:action="@{/households/join}" th:object="${joinForm}" method="post" class="form">
-        <h2>Приєднатися за кодом</h2>
-        <div class="field">
-            <label for="code">Код запрошення</label>
-            <input type="text" id="code" th:field="*{code}" th:errorclass="is-invalid" maxlength="32"
-                   autocomplete="off"/>
-            <div class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Помилка коду</div>
-        </div>
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Приєднатися</button>
-        </div>
-    </form>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

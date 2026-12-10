@@ -3,34 +3,17 @@
 <head th:replace="~{fragments/layout :: head('Новий обов’язок')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'board')}"></nav>
 <main class="container narrow">
-    <h1>Новий обов’язок</h1>
+    <div class="page-head">
+        <div>
+            <h1>Новий обов’язок</h1>
+            <p>Після створення мешканці зможуть приєднатися до групи виконання.</p>
+        </div>
+    </div>
+
     <form th:action="@{/households/{id}/chores(id=${householdId})}" th:object="${form}" method="post" class="form">
-
-        <div class="field">
-            <label for="name">Назва</label>
-            <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
-            <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
-        </div>
-
-        <div class="field">
-            <label for="description">Опис <span class="hint">(необов’язково)</span></label>
-            <textarea id="description" th:field="*{description}" th:errorclass="is-invalid" rows="3"></textarea>
-            <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Помилка опису</div>
-        </div>
-
-        <div class="field">
-            <label for="recurrenceDays">Інтервал повторення, днів</label>
-            <input type="text" id="recurrenceDays" th:field="*{recurrenceDays}" th:errorclass="is-invalid"
-                   inputmode="numeric" maxlength="3"/>
-            <p class="hint">Ціле число від 1 до 365.</p>
-            <div class="field-error" th:if="${#fields.hasErrors('recurrenceDays')}" th:errors="*{recurrenceDays}">Помилка інтервалу</div>
-        </div>
-
-        <div class="field field-checkbox">
-            <input type="checkbox" id="requiresConfirmation" th:field="*{requiresConfirmation}"/>
-            <label for="requiresConfirmation">Виконання потребує підтвердження іншим учасником</label>
-        </div>
+        <th:block th:replace="~{chores/fragments :: fields}"></th:block>
 
         <div class="actions">
             <button type="submit" class="btn btn-primary">Створити</button>
@@ -38,5 +21,6 @@
         </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

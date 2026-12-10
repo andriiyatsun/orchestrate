@@ -1,89 +1,170 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head th:replace="~{fragments/layout :: head('Обов’язки дому')}"></head>
+<head th:replace="~{fragments/layout :: head(${household != null ? household.name : 'Обов’язки дому'})}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'board')}"></nav>
+<main class="container"
+      th:with="mine=${chores.?[currentResponsible != null and currentResponsible.id == #vars.currentUserId]},
+               pending=${chores.?[hasPendingCompletion]},
+               attention=${chores.?[needsAttention]}">
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
-    <div class="board-header">
-        <h1>Обов’язки дому</h1>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow" th:if="${household != null}" th:text="${household.name}">Квартира</span>
+            <h1>Обов’язки дому</h1>
+            <p th:if="${household != null and household.owner != null}"
+               th:text="|Власник: ${household.owner.displayName}|">Власник: Анна</p>
+        </div>
         <div class="actions">
-            <a th:href="@{/households/{id}/members(id=${householdId})}" class="btn">Мешканці</a>
-            <a th:href="@{/households/{id}/statistics(id=${householdId})}" class="btn">Статистика</a>
-            <a th:href="@{/households/{id}/photos(id=${householdId})}" class="btn">Аналіз фото</a>
-            <a th:href="@{/households/{id}/confirmations(id=${householdId})}" class="btn">Підтвердження виконань</a>
             <a th:if="${canManageChores}" th:href="@{/households/{id}/chores/new(id=${householdId})}"
-               class="btn btn-primary">Додати обов’язок</a>
+               class="btn btn-primary">
+                <svg th:replace="~{fragments/icons :: icon('plus')}"></svg>
+                <span>Додати обов’язок</span>
+            </a>
         </div>
     </div>
 
-    <section th:if="${canInvite}" class="panel">
-        <h2>Код запрошення</h2>
-        <div th:if="${invitationCode != null}">
-            <p>Чинний код: <strong class="code" th:text="${invitationCode.code}">K7M2QX9P</strong></p>
-            <p class="hint">Діє до <span th:text="${#temporals.format(invitationCode.expiresAt, 'dd.MM.yyyy HH:mm')}">12.10.2026 10:15</span>.
-                Передайте його мешканцю, щоб він приєднався на сторінці «Домогосподарства».</p>
-            <form method="post" th:action="@{/households/{h}/invitation-code/revoke(h=${householdId})}" class="inline-form">
-                <button type="submit" class="btn">Відкликати код</button>
-            </form>
+    <div class="stats">
+        <div class="stat">
+            <span class="stat-label">Усього обов’язків</span>
+            <span class="stat-value" th:text="${#lists.size(chores)}">6</span>
         </div>
-        <div th:if="${invitationCode == null}">
-            <p class="hint">Чинного коду немає.</p>
-            <form method="post" th:action="@{/households/{h}/invitation-code(h=${householdId})}" class="inline-form">
-                <button type="submit" class="btn btn-primary">Створити код запрошення</button>
-            </form>
+        <div class="stat stat-primary">
+            <span class="stat-label">Ваша черга</span>
+            <span class="stat-value" th:text="${#lists.size(mine)}">2</span>
         </div>
-    </section>
+        <div class="stat stat-warning">
+            <span class="stat-label">Чекають підтвердження</span>
+            <span class="stat-value" th:text="${#lists.size(pending)}">1</span>
+        </div>
+        <div class="stat stat-danger">
+            <span class="stat-label">Без виконавців</span>
+            <span class="stat-value" th:text="${#lists.size(attention)}">0</span>
+        </div>
+    </div>
 
-    <p th:if="${#lists.isEmpty(chores)}" class="empty">У цьому домі ще немає обов’язків.</p>
+    <div class="grid grid-sidebar">
+        <section class="card card-flush">
+            <div class="card-head">
+                <div>
+                    <h2>Список обов’язків</h2>
+                    <p class="hint">Відповідальний змінюється за чергою після кожного циклу.</p>
+                </div>
+            </div>
 
-    <div th:unless="${#lists.isEmpty(chores)}" class="table-wrap">
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Назва</th>
-                <th>Опис</th>
-                <th>Інтервал (дн.)</th>
-                <th>Відповідальний</th>
-                <th>Учасники</th>
-                <th>Статус</th>
-                <th>Дії</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="chore : ${chores}" th:classappend="${chore.needsAttention} ? 'needs-attention'"
-                th:with="responsible=${chore.currentResponsible != null and chore.currentResponsible.id == currentUserId}">
-                <td><a th:href="@{/households/{h}/chores/{c}(h=${householdId},c=${chore.id})}"
-                       th:text="${chore.name}">Винести сміття</a></td>
-                <td th:text="${chore.description}">До 20:00</td>
-                <td th:text="${chore.recurrenceDays}">3</td>
-                <td>
-                    <span th:if="${chore.currentResponsible == null}" class="hint">—</span>
-                    <span th:if="${chore.currentResponsible != null}"
-                          th:text="${chore.currentResponsible.displayName}">Анна</span>
-                </td>
-                <td th:text="${chore.participantCount}">2</td>
-                <td>
-                    <span th:if="${chore.needsAttention}" class="badge badge-warning">Потребує уваги</span>
-                    <span th:unless="${chore.needsAttention}" class="badge badge-ok">Є виконавці</span>
-                    <span th:if="${responsible}" class="badge">Ви відповідальні</span>
-                    <span th:if="${chore.hasPendingCompletion}" class="badge badge-warning">Очікує підтвердження</span>
-                </td>
-                <td class="row-actions">
-                    <form th:unless="${chore.joined}" method="post"
-                          th:action="@{/households/{h}/chores/{c}/join(h=${householdId},c=${chore.id})}">
-                        <button type="submit" class="btn">Приєднатися</button>
+            <div th:if="${#lists.isEmpty(chores)}" class="empty-state">
+                <svg th:replace="~{fragments/icons :: icon('list')}"></svg>
+                <h3>Список порожній</h3>
+                <p>У цьому домі ще немає обов’язків.</p>
+                <a th:if="${canManageChores}" th:href="@{/households/{id}/chores/new(id=${householdId})}"
+                   class="btn btn-primary">Створити перший обов’язок</a>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(chores)}" class="table-wrap">
+                <table class="table chore-table">
+                    <thead>
+                    <tr>
+                        <th>Обов’язок</th>
+                        <th>Відповідальний</th>
+                        <th>Статус</th>
+                        <th><span class="sr-only">Дії</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="chore : ${chores}" th:classappend="${chore.needsAttention} ? 'needs-attention'"
+                        th:with="responsible=${chore.currentResponsible != null and chore.currentResponsible.id == currentUserId}">
+                        <td>
+                            <a class="chore-name" th:href="@{/households/{h}/chores/{c}(h=${householdId},c=${chore.id})}"
+                               th:text="${chore.name}">Винести сміття</a>
+                            <p class="chore-description" th:if="${chore.description}" th:text="${chore.description}">До 20:00</p>
+                            <p class="chore-meta">
+                                <span class="nowrap">
+                                    <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
+                                    <span th:text="|кожні ${chore.recurrenceDays} дн.|">кожні 3 дн.</span>
+                                </span>
+                                <span class="nowrap">
+                                    <svg th:replace="~{fragments/icons :: icon('users')}"></svg>
+                                    <span th:text="|учасників: ${chore.participantCount}|">учасників: 2</span>
+                                </span>
+                            </p>
+                        </td>
+                        <td>
+                            <span th:if="${chore.currentResponsible == null}" class="muted">—</span>
+                            <span th:if="${chore.currentResponsible != null}" class="person">
+                                <span th:replace="~{fragments/ui :: avatar(${chore.currentResponsible.displayName})}"></span>
+                                <span th:text="${chore.currentResponsible.displayName}">Анна</span>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="badges">
+                                <span th:if="${chore.needsAttention}" class="badge badge-warning">Потребує уваги</span>
+                                <span th:unless="${chore.needsAttention}" class="badge badge-ok">Є виконавці</span>
+                                <span th:if="${responsible}" class="badge badge-primary">Ви відповідальні</span>
+                                <span th:if="${chore.hasPendingCompletion}" class="badge badge-warning">Очікує підтвердження</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="row-actions row-actions-end">
+                                <form th:unless="${chore.joined}" method="post"
+                                      th:action="@{/households/{h}/chores/{c}/join(h=${householdId},c=${chore.id})}">
+                                    <button type="submit" class="btn btn-sm">Приєднатися</button>
+                                </form>
+                                <form th:if="${responsible and !chore.hasPendingCompletion}" method="post"
+                                      th:action="@{/households/{h}/chores/{c}/completions(h=${householdId},c=${chore.id})}">
+                                    <button type="submit" class="btn btn-primary btn-sm">Позначити виконаним</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="stack">
+            <section th:if="${canInvite}" class="card">
+                <div class="card-head">
+                    <h2>Код запрошення</h2>
+                    <svg th:replace="~{fragments/icons :: icon('key')}"></svg>
+                </div>
+                <div th:if="${invitationCode != null}">
+                    <div class="invite-code">
+                        <strong class="code" th:text="${invitationCode.code}">K7M2QX9P</strong>
+                        <button type="button" class="btn btn-ghost btn-sm" th:attr="data-copy=${invitationCode.code}"
+                                title="Скопіювати код">
+                            <svg th:replace="~{fragments/icons :: icon('copy')}"></svg>
+                            <span class="sr-only">Скопіювати код</span>
+                        </button>
+                    </div>
+                    <p class="hint">Діє до <span th:text="${#temporals.format(invitationCode.expiresAt, 'dd.MM.yyyy HH:mm')}">12.10.2026 10:15</span>.
+                        Передайте його мешканцю, щоб він приєднався на сторінці «Домогосподарства».</p>
+                    <form method="post" th:action="@{/households/{h}/invitation-code/revoke(h=${householdId})}"
+                          class="actions" data-confirm="Відкликати код? Ним більше не можна буде скористатися.">
+                        <button type="submit" class="btn btn-sm">Відкликати код</button>
                     </form>
-                    <form th:if="${responsible and !chore.hasPendingCompletion}" method="post"
-                          th:action="@{/households/{h}/chores/{c}/completions(h=${householdId},c=${chore.id})}">
-                        <button type="submit" class="btn btn-primary">Позначити виконаним</button>
+                </div>
+                <div th:if="${invitationCode == null}">
+                    <p class="hint">Чинного коду немає. Створіть новий, щоб запросити мешканця.</p>
+                    <form method="post" th:action="@{/households/{h}/invitation-code(h=${householdId})}" class="actions">
+                        <button type="submit" class="btn btn-primary btn-sm">Створити код запрошення</button>
                     </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+                </div>
+            </section>
+
+            <section class="card legend">
+                <h2>Як це працює</h2>
+                <ol class="steps">
+                    <li>Приєднайтеся до групи виконання обов’язку.</li>
+                    <li>Коли настане ваша черга, виконайте його й відмітьте виконання на цій дошці.</li>
+                    <li>Якщо потрібне підтвердження, інший мешканець перевірить виконання.</li>
+                    <li>Не встигаєте? Попросіть сусіда обмінятися чергою на сторінці обов’язку.</li>
+                </ol>
+            </section>
+        </aside>
     </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>
