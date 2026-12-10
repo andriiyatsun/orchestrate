@@ -56,6 +56,10 @@ public class RefreshTokenService implements RefreshTokens {
     @Override
     @Transactional
     public String issue(UUID userId) {
+        return issueToken(userId);
+    }
+
+    private String issueToken(UUID userId) {
         Instant now = clock.instant();
         store.deleteExpiredOf(userId, now);
         byte[] bytes = new byte[TOKEN_BYTES];
@@ -82,7 +86,7 @@ public class RefreshTokenService implements RefreshTokens {
         store.revoke(stored.id(), now);
         UserPrincipal principal = userClient.findActivePrincipal(stored.userId())
                 .orElseThrow(RefreshTokenService::invalid);
-        return new Rotation(principal, issue(principal.getId()));
+        return new Rotation(principal, issueToken(principal.getId()));
     }
 
     @Override

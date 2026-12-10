@@ -105,9 +105,18 @@ class EntityEqualityTest extends IntegrationTestBase {
                 Set.of(),
                 AT);
 
-        assertThat(first).isEqualTo(first);
-        assertThat(first).isNotEqualTo(new ChoreCompletionEntity(
-                null, null, null, AT, null, null, null, null, null));
+        MembershipEntity sameKey = new MembershipEntity(
+                new HouseholdEntity(householdId, "Дім", userId, AT),
+                new MembershipId(householdId, userId),
+                Set.of(),
+                AT);
+
+        assertThat(first).isEqualTo(sameKey).hasSameHashCodeAs(sameKey);
+        assertThat(first).isNotEqualTo(new MembershipEntity(
+                new HouseholdEntity(householdId, "Дім", userId, AT),
+                new MembershipId(householdId, UUID.randomUUID()),
+                Set.of(),
+                AT));
         assertThat(new ChoreParticipantEntity(null, new ChoreParticipantId(householdId, userId), AT, false))
                 .isNotEqualTo(new ChoreParticipantEntity(null, new ChoreParticipantId(householdId, UUID.randomUUID()), AT, false));
     }
