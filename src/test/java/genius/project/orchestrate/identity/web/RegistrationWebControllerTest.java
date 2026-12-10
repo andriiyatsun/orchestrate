@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityWebMvcTestConfiguration.class, WebViewConfiguration.class, WebErrorAdvice.class})
 class RegistrationWebControllerTest {
 
-    private static final String PASSWORD = "correct-horse-battery";
+    private static final String PASSWORD = "correct-horse-battery-7";
 
     @Autowired
     private WebApplicationContext context;
@@ -82,6 +82,29 @@ class RegistrationWebControllerTest {
     }
 
     @Test
+    @DisplayName("форма показує індикатор виконаних умов пароля з усіма чотирма умовами")
+    void showForm_ShowsPasswordRules() throws Exception {
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-password-rules=\"password\"")))
+                .andExpect(content().string(containsString("data-rule=\"length\"")))
+                .andExpect(content().string(containsString("data-rule=\"letter\"")))
+                .andExpect(content().string(containsString("data-rule=\"digit\"")))
+                .andExpect(content().string(containsString("data-rule=\"special\"")))
+                .andExpect(content().string(containsString("Від 8 до 64 символів")))
+                .andExpect(content().string(containsString("maxlength=\"64\"")));
+    }
+
+    @Test
+    @DisplayName("пароль без спеціального символу відхиляється")
+    void register_PasswordWithoutSpecial_IsRejected() throws Exception {
+        mockMvc.perform(form("Анна", "anna@example.com", "password2026"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("form", "password"));
+        verify(userService, never()).createUser(anyString(), anyString(), anyString());
+    }
+
+    @Test
     @DisplayName("успішна реєстрація перенаправляє на вхід із повідомленням")
     void register_Valid_RedirectsToLogin() throws Exception {
         when(userService.createUser("Анна", "anna@example.com", PASSWORD))
@@ -101,7 +124,7 @@ class RegistrationWebControllerTest {
                 .andExpect(model().attributeHasFieldErrors("form", "displayName", "email", "password"))
                 .andExpect(content().string(containsString("Ім’я є обов’язковим")))
                 .andExpect(content().string(containsString("Введіть коректну електронну пошту")))
-                .andExpect(content().string(containsString("Пароль має містити від 12 до 128 символів")))
+                .andExpect(content().string(containsString("Пароль має містити від 8 до 64 символів, літеру, цифру та спеціальний символ")))
                 .andExpect(content().string(containsString("value=\"not-an-email\"")))
                 .andExpect(content().string(not(containsString("short-pass"))));
         verify(userService, never()).createUser(anyString(), anyString(), anyString());

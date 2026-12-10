@@ -41,13 +41,13 @@ class UserControllerTest {
     @Test
     @DisplayName("POST /api/v1/users з валідними даними повертає 201 і Location")
     void create_Valid_Returns201() throws Exception {
-        when(userService.createUser("Анна", "anna@example.com", "correct-horse"))
+        when(userService.createUser("Анна", "anna@example.com", "correct-horse-7"))
                 .thenReturn(new UserResponse(USER_ID, "Анна", "anna@example.com", Instant.now()));
 
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse"}
+                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse-7"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/api/v1/users/" + USER_ID)))
@@ -92,7 +92,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName":"Анна","email":"not-an-email","password":"correct-horse"}
+                                {"displayName":"Анна","email":"not-an-email","password":"correct-horse-7"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
@@ -108,7 +108,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse"}
+                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse-7"}
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_TAKEN"));

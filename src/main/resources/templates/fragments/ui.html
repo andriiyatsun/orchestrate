@@ -3,5 +3,18 @@
 <body>
 <span th:fragment="avatar(name)" class="avatar" aria-hidden="true"
       th:text="${name != null and !#strings.isEmpty(name)} ? ${#strings.toUpperCase(#strings.substring(name, 0, 1))} : '?'">А</span>
+<div th:fragment="passwordRules(inputId)" class="password-rules" th:attr="data-password-rules=${inputId}"
+     th:id="|${inputId}-rules|">
+    <p class="password-rules-score" aria-live="polite">
+        Виконано <strong data-rules-count>0</strong> з <span data-rules-total>4</span> умов
+    </p>
+    <div class="password-meter" aria-hidden="true"><span data-rules-meter></span></div>
+    <ul class="password-rules-list">
+        <li data-rule="length">Від 8 до 64 символів</li>
+        <li data-rule="letter">Принаймні одна літера</li>
+        <li data-rule="digit">Принаймні одна цифра</li>
+        <li data-rule="special">Принаймні один спеціальний символ (!, @, #, -, _ тощо)</li>
+    </ul>
+</div>
 </body>
 </html>

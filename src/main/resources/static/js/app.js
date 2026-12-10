@@ -174,15 +174,62 @@
         });
     }
 
+    var PASSWORD_RULES = {
+        length: function (value) {
+            var length = Array.from(value).length;
+            return length >= 8 && length <= 64;
+        },
+        letter: function (value) {
+            return /\p{L}/u.test(value);
+        },
+        digit: function (value) {
+            return /\p{Nd}/u.test(value);
+        },
+        special: function (value) {
+            return /[^\p{L}\p{Nd}\s]/u.test(value);
+        }
+    };
+
+    function syncPasswordRules(input) {
+        var panel = document.querySelector('[data-password-rules="' + input.id + '"]');
+        if (!panel) {
+            return;
+        }
+        var items = panel.querySelectorAll('[data-rule]');
+        var met = 0;
+        items.forEach(function (item) {
+            var check = PASSWORD_RULES[item.getAttribute('data-rule')];
+            var ok = Boolean(check && check(input.value));
+            item.classList.toggle('is-met', ok);
+            if (ok) {
+                met += 1;
+            }
+        });
+        var total = items.length;
+        panel.querySelector('[data-rules-count]').textContent = String(met);
+        panel.querySelector('[data-rules-total]').textContent = String(total);
+        var meter = panel.querySelector('[data-rules-meter]');
+        meter.style.width = (total ? Math.round(met * 100 / total) : 0) + '%';
+        panel.classList.toggle('is-complete', met === total);
+        panel.setAttribute('data-level', String(met));
+    }
+
     document.addEventListener('input', function (event) {
         if (event.target instanceof HTMLInputElement && event.target.id) {
             syncPresets(event.target);
+            syncPasswordRules(event.target);
         }
     });
 
     document.addEventListener('DOMContentLoaded', function () {
         initDismissibleAlerts();
         syncConditional(document);
+        document.querySelectorAll('[data-password-rules]').forEach(function (panel) {
+            var input = document.getElementById(panel.getAttribute('data-password-rules'));
+            if (input) {
+                syncPasswordRules(input);
+            }
+        });
         document.querySelectorAll('[data-fill]').forEach(function (chip) {
             var input = document.getElementById(chip.getAttribute('data-fill'));
             if (input) {

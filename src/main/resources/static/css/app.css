@@ -577,3 +577,17 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
     .grid-sidebar > aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
     .grid-sidebar > aside.stack > * + * { margin-top: 0; }
 }
+
+.password-rules { margin-top: .5rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); font-size: .85rem; }
+.password-rules-score { margin: 0 0 .4rem; color: var(--muted); }
+.password-rules-score strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+.password-meter { height: .35rem; margin-bottom: .55rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.password-meter span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--danger); transition: width .2s, background-color .2s; }
+.password-rules[data-level="2"] .password-meter span { background: var(--warn); }
+.password-rules[data-level="3"] .password-meter span { background: var(--info); }
+.password-rules.is-complete .password-meter span { background: var(--ok); }
+.password-rules-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .2rem; }
+.password-rules-list li { position: relative; padding-left: 1.3rem; color: var(--muted); }
+.password-rules-list li::before { content: "○"; position: absolute; left: 0; color: var(--subtle); }
+.password-rules-list li.is-met { color: var(--ok); }
+.password-rules-list li.is-met::before { content: "✓"; color: var(--ok); font-weight: 700; }

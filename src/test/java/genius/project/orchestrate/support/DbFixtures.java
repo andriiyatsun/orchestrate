@@ -9,7 +9,7 @@ import java.util.UUID;
 @SuppressWarnings({"SqlResolve", "SqlNoDataSourceInspection"})
 public class DbFixtures {
 
-    public static final String PASSWORD = "correct-horse-battery";
+    public static final String PASSWORD = "correct-horse-battery-7";
 
     private final JdbcClient jdbc;
     private final String passwordHash;

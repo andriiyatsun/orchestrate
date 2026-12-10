@@ -32,7 +32,7 @@ import genius.project.orchestrate.support.IntegrationTest;
 @IntegrationTest
 class SecurityFlowIntegrationTest {
 
-    private static final String PASSWORD = "correct-horse-battery";
+    private static final String PASSWORD = "correct-horse-battery-7";
 
     @Autowired
     private WebApplicationContext context;

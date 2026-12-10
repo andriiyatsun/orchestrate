@@ -155,7 +155,7 @@ class SecurityConfigurationTest {
         mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse"}
+                                {"displayName":"Анна","email":"anna@example.com","password":"correct-horse-7"}
                                 """))
                 .andExpect(status().isCreated());
     }

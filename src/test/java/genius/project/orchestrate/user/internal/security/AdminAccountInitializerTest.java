@@ -65,29 +65,29 @@ class AdminAccountInitializerTest {
     }
 
     @Test
-    @DisplayName("пароль коротший за 12 символів: застосунок не стартує")
+    @DisplayName("пароль коротший за 8 символів: застосунок не стартує")
     void shortPassword_fails() {
-        assertThatThrownBy(() -> initializer(EMAIL, "short-pass1").initialize())
+        assertThatThrownBy(() -> initializer(EMAIL, "sh-rt1").initialize())
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("between 12 and 128");
+                .hasMessageContaining("between 8 and 64");
         verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("пароль довший за 128 символів: застосунок не стартує")
+    @DisplayName("пароль довший за 64 символи: застосунок не стартує")
     void tooLongPassword_fails() {
-        assertThatThrownBy(() -> initializer(EMAIL, "a".repeat(129)).initialize())
+        assertThatThrownBy(() -> initializer(EMAIL, "a".repeat(65)).initialize())
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("between 12 and 128");
+                .hasMessageContaining("between 8 and 64");
         verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("пароль рівно з 12 символів приймається")
+    @DisplayName("пароль рівно з 8 символів приймається")
     void passwordOfMinimumLength_isAccepted() {
         when(repository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        initializer(EMAIL, "twelve-chars").initialize();
+        initializer(EMAIL, "eight-ch").initialize();
 
         verify(repository).save(any(UserEntity.class));
     }

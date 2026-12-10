@@ -118,21 +118,21 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
     @DisplayName("зміна пароля: успіх, старий пароль більше не діє")
     void changePassword() throws Exception {
         call(post(USERS + "/{id}/password", alice), aliceToken, """
-                {"oldPassword":"%s","newPassword":"brand-new-password"}
+                {"oldPassword":"%s","newPassword":"brand-new-password-1"}
                 """.formatted(DbFixtures.PASSWORD)).andExpect(status().isNoContent());
 
         mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON).content("""
                         {"username":"alice@example.com","password":"%s"}
                         """.formatted(DbFixtures.PASSWORD)))
                 .andExpect(status().isUnauthorized());
-        login("alice@example.com", "brand-new-password");
+        login("alice@example.com", "brand-new-password-1");
     }
 
     @Test
     @DisplayName("невірний старий пароль дає INVALID_OLD_PASSWORD")
     void changePassword_WrongOld() throws Exception {
         call(post(USERS + "/{id}/password", alice), aliceToken, """
-                {"oldPassword":"wrong-password","newPassword":"brand-new-password"}
+                {"oldPassword":"wrong-password","newPassword":"brand-new-password-1"}
                 """)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_OLD_PASSWORD"));
@@ -142,14 +142,14 @@ class UserAccountIntegrationTest extends IntegrationTestBase {
     @DisplayName("чужий пароль не змінює ні користувач, ні адміністратор")
     void changePassword_OtherUserForbidden() throws Exception {
         call(post(USERS + "/{id}/password", bob), aliceToken, """
-                {"oldPassword":"%s","newPassword":"brand-new-password"}
+                {"oldPassword":"%s","newPassword":"brand-new-password-1"}
                 """.formatted(DbFixtures.PASSWORD)).andExpect(status().isForbidden());
 
         db.role(alice, "ADMIN");
         aliceToken = login("alice@example.com");
 
         call(post(USERS + "/{id}/password", bob), aliceToken, """
-                {"oldPassword":"%s","newPassword":"brand-new-password"}
+                {"oldPassword":"%s","newPassword":"brand-new-password-1"}
                 """.formatted(DbFixtures.PASSWORD)).andExpect(status().isForbidden());
     }
 

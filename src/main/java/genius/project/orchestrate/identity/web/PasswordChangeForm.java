@@ -1,8 +1,7 @@
 package genius.project.orchestrate.identity.web;
 
-import genius.project.orchestrate.user.PasswordPolicy;
+import genius.project.orchestrate.user.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
 public record PasswordChangeForm(
 
@@ -10,8 +9,7 @@ public record PasswordChangeForm(
         String oldPassword,
 
         @NotBlank(message = "Новий пароль є обов’язковим")
-        @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH,
-                message = "Пароль має містити від 12 до 128 символів")
+        @StrongPassword
         String newPassword
 ) {
 
