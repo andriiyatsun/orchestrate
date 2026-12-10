@@ -33,6 +33,8 @@ import java.util.stream.Collectors;
 @RequestMapping("/households/{householdId}/chores/{choreId}")
 class ChoreDetailWebController {
 
+    private static final String SUCCESS_MESSAGE = "successMessage";
+
     static final String DETAIL_VIEW = "chores/detail";
 
     private final ChoreLifecycleService choreLifecycleService;
@@ -89,7 +91,7 @@ class ChoreDetailWebController {
     @PostMapping("/participants/me")
     String join(@PathVariable UUID householdId, @PathVariable UUID choreId, RedirectAttributes redirectAttributes) {
         choreParticipantService.joinChore(householdId, choreId);
-        redirectAttributes.addFlashAttribute("successMessage", "Ви приєдналися до групи виконання.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Ви приєдналися до групи виконання.");
         return detailRedirect(householdId, choreId);
     }
 
@@ -99,7 +101,7 @@ class ChoreDetailWebController {
                           @RequestParam UUID userId,
                           RedirectAttributes redirectAttributes) {
         ParticipantResponse participant = choreParticipantService.addParticipant(householdId, choreId, userId);
-        redirectAttributes.addFlashAttribute("successMessage",
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE,
                 "До групи додано: " + nameOf(participant) + ".");
         return detailRedirect(householdId, choreId);
     }
@@ -111,7 +113,7 @@ class ChoreDetailWebController {
                              @AuthenticationPrincipal UserPrincipal principal,
                              RedirectAttributes redirectAttributes) {
         choreParticipantService.removeMember(householdId, choreId, userId);
-        redirectAttributes.addFlashAttribute("successMessage", principal.getId().equals(userId)
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, principal.getId().equals(userId)
                 ? "Ви вийшли з групи виконання."
                 : "Учасника вилучено з групи виконання.");
         return detailRedirect(householdId, choreId);
@@ -123,7 +125,7 @@ class ChoreDetailWebController {
                             @PathVariable UUID completionId,
                             RedirectAttributes redirectAttributes) {
         choreCompletionService.deleteCompletion(householdId, choreId, completionId);
-        redirectAttributes.addFlashAttribute("successMessage", "Запис про виконання видалено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Запис про виконання видалено.");
         return detailRedirect(householdId, choreId);
     }
 

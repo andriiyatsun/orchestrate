@@ -37,6 +37,8 @@ import java.util.function.Supplier;
 @RequestMapping("/households/{householdId}/chores/{choreId}/swaps")
 class SwapWebController {
 
+    private static final String SUCCESS_MESSAGE = "successMessage";
+
     static final String SWAPS_VIEW = "swaps/list";
     static final String EDIT_VIEW = "swaps/edit-form";
 
@@ -75,7 +77,7 @@ class SwapWebController {
         if (!created) {
             return swapsView(householdId, choreId, principal.getId(), model);
         }
-        redirectAttributes.addFlashAttribute("successMessage", "Запит на обмін надіслано.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Запит на обмін надіслано.");
         return swapsRedirect(householdId, choreId);
     }
 
@@ -84,7 +86,7 @@ class SwapWebController {
                   RedirectAttributes redirectAttributes) {
         swapRequestService.respondToSwapRequest(householdId, choreId, requestId,
                 new SwapRequestStatusRequest(SwapRequestStatus.ACCEPTED));
-        redirectAttributes.addFlashAttribute("successMessage", "Обмін прийнято, черга оновлена.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Обмін прийнято, черга оновлена.");
         return swapsRedirect(householdId, choreId);
     }
 
@@ -93,7 +95,7 @@ class SwapWebController {
                   RedirectAttributes redirectAttributes) {
         swapRequestService.respondToSwapRequest(householdId, choreId, requestId,
                 new SwapRequestStatusRequest(SwapRequestStatus.REJECTED));
-        redirectAttributes.addFlashAttribute("successMessage", "Запит на обмін відхилено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Запит на обмін відхилено.");
         return swapsRedirect(householdId, choreId);
     }
 
@@ -101,7 +103,7 @@ class SwapWebController {
     String delete(@PathVariable UUID householdId, @PathVariable UUID choreId, @PathVariable UUID requestId,
                   RedirectAttributes redirectAttributes) {
         swapRequestService.deleteSwapRequest(householdId, choreId, requestId);
-        redirectAttributes.addFlashAttribute("successMessage", "Запит на обмін видалено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Запит на обмін видалено.");
         return swapsRedirect(householdId, choreId);
     }
 
@@ -124,7 +126,7 @@ class SwapWebController {
         if (!bindingResult.hasErrors() && attempt(bindingResult, () -> swapRequestService.updateSwapRequest(
                 householdId, choreId, requestId,
                 new SwapRequestUpdateRequest(form.swapType(), cycleFor(form.swapType(), form.cycleNumber()))))) {
-            redirectAttributes.addFlashAttribute("successMessage", "Запит на обмін змінено.");
+            redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Запит на обмін змінено.");
             return swapsRedirect(householdId, choreId);
         }
         return editView(householdId, choreId, swapRequestService.getSwapRequest(householdId, choreId, requestId), model);

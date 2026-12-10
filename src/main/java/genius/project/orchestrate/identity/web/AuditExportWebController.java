@@ -25,6 +25,8 @@ import java.util.Map;
 @PreAuthorize("hasRole('ADMIN')")
 class AuditExportWebController {
 
+    private static final String BEFORE = "before";
+
     static final String AUDIT_VIEW = "admin/audit";
     static final ZoneId ZONE = ZoneId.of("Europe/Kyiv");
     static final int DEFAULT_RETENTION_DAYS = 90;
@@ -44,9 +46,9 @@ class AuditExportWebController {
 
     @GetMapping
     String showExport(Model model) {
-        if (!model.containsAttribute("before")) {
+        if (!model.containsAttribute(BEFORE)) {
             LocalDate today = LocalDate.now(clock.withZone(ZONE));
-            model.addAttribute("before", today.minusDays(DEFAULT_RETENTION_DAYS).atStartOfDay());
+            model.addAttribute(BEFORE, today.minusDays(DEFAULT_RETENTION_DAYS).atStartOfDay());
         }
         return AUDIT_VIEW;
     }
@@ -54,7 +56,7 @@ class AuditExportWebController {
     @PostMapping
     String export(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime before,
                   RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("before", before);
+        redirectAttributes.addFlashAttribute(BEFORE, before);
         try {
             AuditExportReport report = auditExportService.exportAndPurge(before.atZone(ZONE).toInstant());
             redirectAttributes.addFlashAttribute("report", report);

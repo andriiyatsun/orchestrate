@@ -21,6 +21,10 @@ import java.util.UUID;
 @RequestMapping("/households/{householdId}/chores")
 class ChoreWebController {
 
+    private static final String HOUSEHOLD_ID_ATTR = "householdId";
+
+    private static final String SUCCESS_MESSAGE = "successMessage";
+
     static final String CREATE_FORM_VIEW = "chores/create-form";
     static final String EDIT_FORM_VIEW = "chores/edit-form";
 
@@ -38,7 +42,7 @@ class ChoreWebController {
     @GetMapping("/new")
     @RequirePermission(MembershipPermission.MANAGE_CHORES)
     public String showCreateForm(@PathVariable UUID householdId, Model model) {
-        model.addAttribute("householdId", householdId);
+        model.addAttribute(HOUSEHOLD_ID_ATTR, householdId);
         model.addAttribute("form", CreateChoreForm.empty());
         return CREATE_FORM_VIEW;
     }
@@ -50,14 +54,14 @@ class ChoreWebController {
                        Model model,
                        RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            model.addAttribute("householdId", householdId);
+            model.addAttribute(HOUSEHOLD_ID_ATTR, householdId);
             return CREATE_FORM_VIEW;
         }
 
         choreLifecycleService.createChore(householdId, form.name(), form.description(),
                 form.recurrenceDaysValue(), form.requiresConfirmation());
 
-        redirectAttributes.addFlashAttribute("successMessage",
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE,
                 "Обов’язок «" + form.name() + "» створено.");
         return redirectToBoard(householdId);
     }
@@ -66,7 +70,7 @@ class ChoreWebController {
     @RequirePermission(MembershipPermission.MANAGE_CHORES)
     public String showEditForm(@PathVariable UUID householdId, @PathVariable UUID choreId, Model model) {
         ChoreResponse chore = choreLifecycleService.getChore(householdId, choreId);
-        model.addAttribute("householdId", householdId);
+        model.addAttribute(HOUSEHOLD_ID_ATTR, householdId);
         model.addAttribute("choreId", choreId);
         model.addAttribute("form", new CreateChoreForm(chore.name(), chore.description(),
                 String.valueOf(chore.recurrenceDays()), chore.requiresConfirmation()));
@@ -81,13 +85,13 @@ class ChoreWebController {
                        Model model,
                        RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            model.addAttribute("householdId", householdId);
+            model.addAttribute(HOUSEHOLD_ID_ATTR, householdId);
             model.addAttribute("choreId", choreId);
             return EDIT_FORM_VIEW;
         }
         choreLifecycleService.updateChore(householdId, choreId, form.name(), form.description(),
                 form.recurrenceDaysValue(), form.requiresConfirmation());
-        redirectAttributes.addFlashAttribute("successMessage", "Зміни збережено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Зміни збережено.");
         return ChoreDetailWebController.detailRedirect(householdId, choreId);
     }
 
@@ -96,7 +100,7 @@ class ChoreWebController {
                        @PathVariable UUID choreId,
                        RedirectAttributes redirectAttributes) {
         choreLifecycleService.deleteChore(householdId, choreId);
-        redirectAttributes.addFlashAttribute("successMessage", "Обов’язок видалено разом з історією виконань.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Обов’язок видалено разом з історією виконань.");
         return redirectToBoard(householdId);
     }
 

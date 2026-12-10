@@ -43,6 +43,8 @@ import java.util.stream.Collectors;
 @Service
 class RotationServiceImpl implements RotationService {
 
+    private static final String ROTATION_SCHEDULE = "rotationSchedule";
+
     private final RotationRepository rotationRepository;
     private final ScheduledSwapRepository scheduledSwapRepository;
     private final ChoreRepository choreRepository;
@@ -120,7 +122,7 @@ class RotationServiceImpl implements RotationService {
     public void swap(UUID choreId, UUID fromUserId, UUID toUserId,
                      SwapType swapType, Integer cycleNumber) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
-                .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
+                .orElseThrow(() -> ResourceNotFoundException.of(ROTATION_SCHEDULE, choreId));
 
         SwapStrategy strategy = strategies.get(swapType);
         if (strategy == null) {
@@ -164,7 +166,7 @@ class RotationServiceImpl implements RotationService {
     @Transactional
     public RotationScheduleResponse removeParticipant(UUID choreId, UUID userId) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
-                .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
+                .orElseThrow(() -> ResourceNotFoundException.of(ROTATION_SCHEDULE, choreId));
 
         List<UUID> newOrder = new ArrayList<>(current.baseOrder());
         int removedIndex = newOrder.indexOf(userId);
@@ -206,7 +208,7 @@ class RotationServiceImpl implements RotationService {
     @Transactional
     public RotationScheduleResponse advance(UUID choreId) {
         RotationSchedule current = rotationRepository.findByChoreId(choreId)
-                .orElseThrow(() -> ResourceNotFoundException.of("rotationSchedule", choreId));
+                .orElseThrow(() -> ResourceNotFoundException.of(ROTATION_SCHEDULE, choreId));
 
         if (current.isEmpty()) {
             return toResponse(current);

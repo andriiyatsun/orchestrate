@@ -24,6 +24,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/profile")
 class ProfileWebController {
 
+    private static final String PROFILE_REDIRECT = "redirect:/profile";
+
     static final String PROFILE_VIEW = "profile";
     static final String EMAIL_TAKEN = "EMAIL_ALREADY_TAKEN";
     static final String INVALID_OLD_PASSWORD = "INVALID_OLD_PASSWORD";
@@ -54,7 +56,7 @@ class ProfileWebController {
             try {
                 userService.updateUser(principal.getId(), form.displayName(), form.email());
                 redirectAttributes.addFlashAttribute("successMessage", "Профіль збережено.");
-                return "redirect:/profile";
+                return PROFILE_REDIRECT;
             } catch (BusinessRuleViolationException ex) {
                 if (!EMAIL_TAKEN.equals(ex.getErrorCode())) {
                     throw ex;
@@ -77,7 +79,7 @@ class ProfileWebController {
             try {
                 userService.changePassword(principal.getId(), form.oldPassword(), form.newPassword());
                 redirectAttributes.addFlashAttribute("successMessage", "Пароль змінено.");
-                return "redirect:/profile";
+                return PROFILE_REDIRECT;
             } catch (BusinessRuleViolationException ex) {
                 if (!INVALID_OLD_PASSWORD.equals(ex.getErrorCode())) {
                     throw ex;
@@ -100,7 +102,7 @@ class ProfileWebController {
                   RedirectAttributes redirectAttributes) {
         if (!confirmed) {
             redirectAttributes.addFlashAttribute("errorMessage", "Підтвердіть видалення акаунта.");
-            return "redirect:/profile";
+            return PROFILE_REDIRECT;
         }
         userService.deleteUser(principal.getId());
         logoutHandler.logout(request, response, authentication);
