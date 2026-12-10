@@ -32,6 +32,11 @@
            th:href="@{/households/{id}/members(id=${householdId})}">
             <svg th:replace="~{fragments/icons :: icon('users')}"></svg><span>Мешканці</span>
         </a>
+        <a class="subnav-link" th:classappend="${active == 'settings'} ? 'is-active'"
+           th:attr="aria-current=${active == 'settings'} ? 'page' : null"
+           th:href="@{/households/{id}/settings(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('settings')}"></svg><span>Налаштування</span>
+        </a>
     </div>
 </nav>
 </body>
