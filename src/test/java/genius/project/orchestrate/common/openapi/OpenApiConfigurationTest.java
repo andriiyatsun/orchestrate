@@ -77,10 +77,12 @@ class OpenApiConfigurationTest {
     static class Probe {
 
         void secured() {
+            // Empty on purpose: the method exists only as a HandlerMethod target.
         }
 
         @SecurityRequirements
         void open() {
+            // Empty on purpose: the method exists only as a HandlerMethod target.
         }
     }
 }

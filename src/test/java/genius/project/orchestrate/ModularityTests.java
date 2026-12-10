@@ -94,6 +94,7 @@ class ModularityTests {
 
     @Test
     void writesDocumentationSnapshot() {
+        assertThat(modules.stream().toList()).hasSizeGreaterThan(5);
         new Documenter(modules)
                 .writeDocumentation()
                 .writeIndividualModulesAsPlantUml();

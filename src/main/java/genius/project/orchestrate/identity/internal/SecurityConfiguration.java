@@ -42,6 +42,9 @@ class SecurityConfiguration {
 
     @Bean
     @Order(1)
+    // CSRF is disabled on purpose: this chain protects a stateless JWT API, where the browser
+    // never sends cookies for these endpoints and a CSRF token has nothing to protect.
+    @SuppressWarnings("java:S4502")
     SecurityFilterChain apiFilterChain(HttpSecurity http,
                                        JwtValidatorService jwtValidatorService,
                                        AuthenticationEntryPoint authEntryPoint,

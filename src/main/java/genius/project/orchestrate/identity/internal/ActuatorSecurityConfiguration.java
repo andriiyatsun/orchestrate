@@ -15,6 +15,9 @@ class ActuatorSecurityConfiguration {
 
     @Bean
     @Order(0)
+    // CSRF is disabled on purpose: this chain protects a stateless JWT API, where the browser
+    // never sends cookies for these endpoints and a CSRF token has nothing to protect.
+    @SuppressWarnings("java:S4502")
     SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) {
         return http
                 // Увесь /actuator/**, а не лише експоновані ендпоінти: інакше запит до неекспонованого
