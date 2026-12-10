@@ -27,6 +27,11 @@
            th:href="@{/households/{id}/photos(id=${householdId})}">
             <svg th:replace="~{fragments/icons :: icon('camera')}"></svg><span>Аналіз фото</span>
         </a>
+        <a class="subnav-link" th:classappend="${active == 'import'} ? 'is-active'"
+           th:attr="aria-current=${active == 'import'} ? 'page' : null"
+           th:href="@{/households/{id}/import(id=${householdId})}">
+            <svg th:replace="~{fragments/icons :: icon('upload')}"></svg><span>Імпорт</span>
+        </a>
         <a class="subnav-link" th:classappend="${active == 'members'} ? 'is-active'"
            th:attr="aria-current=${active == 'members'} ? 'page' : null"
            th:href="@{/households/{id}/members(id=${householdId})}">

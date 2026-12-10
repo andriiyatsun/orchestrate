@@ -1,0 +1,4 @@
+name,description,recurrenceDays,requiresConfirmation
+Винести сміття,До 20:00,2,false
+Помити підлогу,Кухня і коридор,7,true
+Полити квіти,,3,false

@@ -548,3 +548,9 @@ a.chip { display: inline-block; text-decoration: none; }
 .dropzone .icon { width: 2rem; height: 2rem; color: var(--primary); }
 .dropzone-title { font-weight: 600; }
 .dropzone input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+.report-stats { margin: 0; padding: 0 1.35rem 1.1rem; }
+.code-block { margin: .75rem 0; padding: .85rem 1rem; overflow-x: auto; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); font: .85rem/1.6 var(--mono); }
+code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); font: .85em var(--mono); }
+.format-list { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--muted); font-size: .9rem; }
+.format-list li { margin-bottom: .25rem; }
