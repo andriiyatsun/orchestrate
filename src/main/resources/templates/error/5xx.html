@@ -4,10 +4,16 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow error-page">
-    <p class="error-code">500</p>
-    <h1>Внутрішня помилка</h1>
-    <p>Сталася помилка на сервері. Спробуйте ще раз пізніше.</p>
-    <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+    <div class="error-card">
+        <span class="error-icon"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg></span>
+        <p class="error-code">500</p>
+        <h1>Внутрішня помилка</h1>
+        <p>Сталася помилка на сервері. Спробуйте ще раз пізніше.</p>
+        <div class="actions">
+            <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+        </div>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

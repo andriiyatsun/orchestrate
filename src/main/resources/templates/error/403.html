@@ -4,10 +4,16 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow error-page">
-    <p class="error-code">403</p>
-    <h1>Доступ заборонено</h1>
-    <p>У вас немає прав для цієї дії.</p>
-    <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+    <div class="error-card">
+        <span class="error-icon"><svg th:replace="~{fragments/icons :: icon('shield')}"></svg></span>
+        <p class="error-code">403</p>
+        <h1>Доступ заборонено</h1>
+        <p>У вас немає прав для цієї дії.</p>
+        <div class="actions">
+            <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+        </div>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

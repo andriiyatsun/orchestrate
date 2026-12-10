@@ -1,0 +1,193 @@
+(function () {
+    'use strict';
+
+    document.documentElement.classList.add('js');
+
+    function closest(target, selector) {
+        return target instanceof Element ? target.closest(selector) : null;
+    }
+
+    function initDismissibleAlerts() {
+        document.querySelectorAll('[data-dismissible]').forEach(function (alert) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'alert-close';
+            button.setAttribute('aria-label', 'Закрити');
+            button.textContent = '×';
+            alert.appendChild(button);
+        });
+    }
+
+    function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(text);
+        }
+        var field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.className = 'sr-only';
+        document.body.appendChild(field);
+        field.select();
+        try {
+            document.execCommand('copy');
+        } finally {
+            field.remove();
+        }
+        return Promise.resolve();
+    }
+
+    document.addEventListener('click', function (event) {
+        var toggle = closest(event.target, '[data-nav-toggle]');
+        if (toggle) {
+            var nav = document.getElementById(toggle.getAttribute('aria-controls'));
+            if (nav) {
+                var open = nav.classList.toggle('is-open');
+                toggle.setAttribute('aria-expanded', String(open));
+            }
+            return;
+        }
+
+        var close = closest(event.target, '.alert-close');
+        if (close) {
+            close.parentElement.remove();
+            return;
+        }
+
+        var fill = closest(event.target, '[data-fill]');
+        if (fill) {
+            var input = document.getElementById(fill.getAttribute('data-fill'));
+            if (input) {
+                input.value = fill.getAttribute('data-value');
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+                input.focus();
+            }
+            return;
+        }
+
+        var copy = closest(event.target, '[data-copy]');
+        if (copy) {
+            copyText(copy.getAttribute('data-copy')).then(function () {
+                var holder = copy.parentElement;
+                holder.classList.add('is-copied');
+                copy.setAttribute('title', 'Скопійовано');
+                window.setTimeout(function () {
+                    holder.classList.remove('is-copied');
+                    copy.setAttribute('title', 'Скопіювати код');
+                }, 1500);
+            });
+        }
+    });
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        var message = form.getAttribute('data-confirm');
+        if (message && !window.confirm(message)) {
+            event.preventDefault();
+            return;
+        }
+        var submit = event.submitter || form.querySelector('[type="submit"]');
+        if (submit && !form.hasAttribute('data-allow-resubmit')) {
+            window.setTimeout(function () {
+                submit.disabled = true;
+            }, 0);
+        }
+    });
+
+    function currentValue(form, name) {
+        var checked = form.querySelector('input[name="' + name + '"]:checked');
+        if (checked) {
+            return checked.value;
+        }
+        var field = form.querySelector('select[name="' + name + '"], input[name="' + name + '"]:not([type="radio"]):not([type="checkbox"])');
+        return field ? field.value : null;
+    }
+
+    function syncConditional(scope) {
+        scope.querySelectorAll('[data-show-if]').forEach(function (element) {
+            var form = element.closest('form');
+            if (!form) {
+                return;
+            }
+            var rule = element.getAttribute('data-show-if').split(':');
+            var visible = currentValue(form, rule[0]) === rule[1];
+            element.hidden = !visible;
+            element.querySelectorAll('input, select, textarea').forEach(function (field) {
+                field.disabled = !visible;
+            });
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        var form = event.target instanceof Element ? event.target.closest('form') : null;
+        if (form) {
+            syncConditional(form);
+        }
+    });
+
+    document.addEventListener('change', function (event) {
+        var input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== 'file') {
+            return;
+        }
+        var zone = input.closest('.dropzone');
+        var label = zone ? zone.querySelector('[data-file-name]') : null;
+        if (!zone || !label) {
+            return;
+        }
+        if (!label.hasAttribute('data-default')) {
+            label.setAttribute('data-default', label.textContent);
+        }
+        var file = input.files && input.files[0];
+        zone.classList.toggle('has-file', Boolean(file));
+        label.textContent = file
+            ? file.name + ' · ' + Math.max(1, Math.round(file.size / 1024)) + ' КБ'
+            : label.getAttribute('data-default');
+    });
+
+    ['dragenter', 'dragover'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var zone = closest(event.target, '.dropzone');
+            if (zone) {
+                zone.classList.add('is-dragover');
+            }
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var zone = closest(event.target, '.dropzone');
+            if (zone) {
+                zone.classList.remove('is-dragover');
+            }
+        });
+    });
+
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('button[type="submit"][disabled]').forEach(function (button) {
+            button.disabled = false;
+        });
+    });
+
+    function syncPresets(input) {
+        document.querySelectorAll('[data-fill="' + input.id + '"]').forEach(function (chip) {
+            chip.classList.toggle('is-active', chip.getAttribute('data-value') === input.value.trim());
+        });
+    }
+
+    document.addEventListener('input', function (event) {
+        if (event.target instanceof HTMLInputElement && event.target.id) {
+            syncPresets(event.target);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initDismissibleAlerts();
+        syncConditional(document);
+        document.querySelectorAll('[data-fill]').forEach(function (chip) {
+            var input = document.getElementById(chip.getAttribute('data-fill'));
+            if (input) {
+                syncPresets(input);
+            }
+        });
+    });
+})();

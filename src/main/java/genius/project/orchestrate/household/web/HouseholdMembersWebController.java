@@ -30,6 +30,7 @@ import java.util.UUID;
 class HouseholdMembersWebController {
 
     static final String MEMBERS_VIEW = "households/members";
+    static final String SETTINGS_VIEW = "households/settings";
 
     static final Map<MembershipPermission, String> PERMISSION_LABELS = labels();
 
@@ -43,9 +44,16 @@ class HouseholdMembersWebController {
     String showMembers(@PathVariable UUID householdId,
                        @AuthenticationPrincipal UserPrincipal principal,
                        Model model) {
+        return membersView(householdService.getHousehold(householdId), principal.getId(), model);
+    }
+
+    @GetMapping("/settings")
+    String showSettings(@PathVariable UUID householdId,
+                        @AuthenticationPrincipal UserPrincipal principal,
+                        Model model) {
         HouseholdResponse household = householdService.getHousehold(householdId);
         model.addAttribute("renameForm", new CreateHouseholdForm(household.name()));
-        return membersView(household, principal.getId(), model);
+        return settingsView(household, principal.getId(), model);
     }
 
     @PostMapping("/rename")
@@ -56,11 +64,11 @@ class HouseholdMembersWebController {
                   Model model,
                   RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            return membersView(householdService.getHousehold(householdId), principal.getId(), model);
+            return settingsView(householdService.getHousehold(householdId), principal.getId(), model);
         }
         householdService.renameHousehold(householdId, form.name());
         redirectAttributes.addFlashAttribute("successMessage", "Домогосподарство перейменовано.");
-        return membersRedirect(householdId);
+        return settingsRedirect(householdId);
     }
 
     @PostMapping("/members/{userId}/permissions")
@@ -100,7 +108,7 @@ class HouseholdMembersWebController {
                              RedirectAttributes redirectAttributes) {
         householdService.transferOwnership(householdId, newOwnerUserId);
         redirectAttributes.addFlashAttribute("successMessage", "Право власності передано.");
-        return membersRedirect(householdId);
+        return settingsRedirect(householdId);
     }
 
     @PostMapping("/delete")
@@ -110,7 +118,7 @@ class HouseholdMembersWebController {
         if (!confirmed) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Позначте, що розумієте наслідки: видалення знищує всю історію дому.");
-            return membersRedirect(householdId);
+            return settingsRedirect(householdId);
         }
         householdService.deleteHousehold(householdId);
         redirectAttributes.addFlashAttribute("successMessage", "Домогосподарство видалено.");
@@ -131,8 +139,21 @@ class HouseholdMembersWebController {
         return MEMBERS_VIEW;
     }
 
+    private String settingsView(HouseholdResponse household, UUID userId, Model model) {
+        model.addAttribute("household", household);
+        model.addAttribute("householdId", household.id());
+        model.addAttribute("currentUserId", userId);
+        model.addAttribute("owner", household.owner() != null && userId.equals(household.owner().id()));
+        model.addAttribute("members", householdService.listMembers(household.id()));
+        return SETTINGS_VIEW;
+    }
+
     private static String membersRedirect(UUID householdId) {
         return "redirect:/households/" + householdId + "/members";
+    }
+
+    private static String settingsRedirect(UUID householdId) {
+        return "redirect:/households/" + householdId + "/settings";
     }
 
     private static Map<MembershipPermission, String> labels() {

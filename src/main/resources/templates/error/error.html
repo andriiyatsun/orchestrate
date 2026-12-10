@@ -1,13 +1,19 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head th:replace="~{fragments/layout :: head('Помилка')}"></head>
+<head th:replace="~{fragments/layout :: head('Запит не виконано')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow error-page">
-    <p class="error-code" th:text="${status}">400</p>
-    <h1>Запит не виконано</h1>
-    <p th:text="${message}">Опис помилки</p>
-    <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+    <div class="error-card">
+        <span class="error-icon"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg></span>
+        <p class="error-code" th:text="${status}">400</p>
+        <h1>Запит не виконано</h1>
+        <p th:text="${message}">Опис помилки</p>
+        <div class="actions">
+            <a class="btn btn-primary" th:href="@{/households}">До домогосподарств</a>
+        </div>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

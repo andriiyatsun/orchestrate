@@ -3,54 +3,98 @@
 <head th:replace="~{fragments/layout :: head('Статистика')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'statistics')}"></nav>
 <main class="container">
-    <div class="board-header">
-        <h1>Статистика виконань</h1>
-        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    <div class="page-head">
+        <div>
+            <h1>Статистика виконань</h1>
+            <p>Враховуються підтверджені виконання та ті, що не потребують підтвердження.</p>
+        </div>
     </div>
 
-    <form th:action="@{/households/{id}/statistics(id=${householdId})}" method="get" class="form period">
-        <div class="field">
-            <label for="from">З</label>
-            <input type="date" id="from" name="from" th:value="${from}"/>
+    <section class="card period-card">
+        <div class="presets" aria-label="Швидкий вибір періоду">
+            <a th:each="preset : ${presets}" class="chip"
+               th:classappend="${preset.from == from and preset.to == to} ? 'is-active'"
+               th:href="@{/households/{id}/statistics(id=${householdId},from=${preset.from},to=${preset.to})}"
+               th:text="${preset.label}">Цей місяць</a>
         </div>
-        <div class="field">
-            <label for="to">По</label>
-            <input type="date" id="to" name="to" th:value="${to}"/>
-        </div>
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Показати</button>
-        </div>
-    </form>
+        <form th:action="@{/households/{id}/statistics(id=${householdId})}" method="get" class="period">
+            <div class="field">
+                <label for="from">З</label>
+                <input type="date" id="from" name="from" th:value="${from}"/>
+            </div>
+            <div class="field">
+                <label for="to">По</label>
+                <input type="date" id="to" name="to" th:value="${to}"/>
+            </div>
+            <button type="submit" class="btn btn-primary" data-allow-resubmit>Показати</button>
+        </form>
+    </section>
 
-    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">Помилка</div>
-
-    <p th:unless="${errorMessage}">Усього зараховано виконань за період: <strong th:text="${total}">12</strong>.
-        <span class="hint">Враховуються підтверджені виконання та ті, що не потребують підтвердження.</span></p>
-
-    <div th:unless="${#lists.isEmpty(members)}" class="table-wrap">
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Мешканець</th>
-                <th>Усього</th>
-                <th>За обов’язками</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="member : ${members}">
-                <td th:text="${member.user.displayName}">Анна</td>
-                <td th:text="${member.totalCount}">5</td>
-                <td>
-                    <span th:if="${#lists.isEmpty(member.byChore)}" class="hint">—</span>
-                    <ul th:unless="${#lists.isEmpty(member.byChore)}" class="permission-list">
-                        <li th:each="count : ${member.byChore}" th:text="|${count.choreName}: ${count.count}|">Посуд: 3</li>
-                    </ul>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert">
+        <svg th:replace="~{fragments/icons :: icon('alert')}"></svg>
+        <p th:text="${errorMessage}">Помилка</p>
     </div>
+
+    <div th:unless="${errorMessage}" class="stats">
+        <div class="stat stat-primary">
+            <span class="stat-label">Усього зараховано виконань за період</span>
+            <span class="stat-value"><strong th:text="${total}">12</strong></span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Мешканців із виконаннями</span>
+            <span class="stat-value" th:text="${#lists.size(members.?[totalCount > 0])}">3</span>
+        </div>
+        <div class="stat stat-ok" th:if="${!#lists.isEmpty(members) and members[0].totalCount > 0}">
+            <span class="stat-label">Найактивніше</span>
+            <span class="stat-value stat-text" th:text="${members[0].user.displayName}">Анна</span>
+        </div>
+    </div>
+
+    <div th:if="${errorMessage == null and #lists.isEmpty(members)}" class="card empty-state">
+        <svg th:replace="~{fragments/icons :: icon('chart')}"></svg>
+        <p>За цей період виконань немає.</p>
+    </div>
+
+    <section th:unless="${#lists.isEmpty(members)}" class="card card-flush">
+        <div class="card-head"><h2>Мешканці</h2></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Мешканець</th>
+                    <th class="num">Усього</th>
+                    <th>Частка</th>
+                    <th>За обов’язками</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="member : ${members}">
+                    <td>
+                        <span class="person">
+                            <span th:replace="~{fragments/ui :: avatar(${member.user.displayName})}"></span>
+                            <span th:text="${member.user.displayName}">Анна</span>
+                        </span>
+                    </td>
+                    <td class="num" th:text="${member.totalCount}">5</td>
+                    <td class="share">
+                        <progress class="bar" th:max="${total > 0 ? total : 1}" th:value="${member.totalCount}">5</progress>
+                        <span class="hint" th:text="${total > 0} ? |${member.totalCount * 100 / total}%| : '0%'">40%</span>
+                    </td>
+                    <td>
+                        <span th:if="${#lists.isEmpty(member.byChore)}" class="muted">—</span>
+                        <div th:unless="${#lists.isEmpty(member.byChore)}" class="badges">
+                            <span th:each="count : ${member.byChore}" class="badge"
+                                  th:text="|${count.choreName}: ${count.count}|">Посуд: 3</span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

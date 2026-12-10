@@ -4,12 +4,23 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
-    <h1>Нове домогосподарство</h1>
+    <a th:href="@{/households}" class="back-link">
+        <svg th:replace="~{fragments/icons :: icon('back')}"></svg>
+        <span>Домогосподарства</span>
+    </a>
+
+    <div class="page-head">
+        <div>
+            <h1>Нове домогосподарство</h1>
+            <p>Ви станете власником і отримаєте всі права. Код запрошення для сусідів з’явиться одразу.</p>
+        </div>
+    </div>
 
     <form th:action="@{/households}" th:object="${form}" method="post" class="form">
         <div class="field">
             <label for="name">Назва домогосподарства</label>
-            <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
+            <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"
+                   placeholder="Наприклад, Квартира на Шевченка" autofocus/>
             <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
         </div>
 
@@ -19,5 +30,6 @@
         </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

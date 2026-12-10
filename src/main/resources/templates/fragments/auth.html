@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<section th:fragment="intro" class="auth-intro">
+    <span class="eyebrow">Orchestrate</span>
+    <h2>Спільні обов’язки без нагадувань у чаті</h2>
+    <ul class="auth-points">
+        <li>
+            <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
+            <span>Черга виконавців змінюється сама після кожного циклу.</span>
+        </li>
+        <li>
+            <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+            <span>Виконання можна підтверджувати, щоб усе було чесно.</span>
+        </li>
+        <li>
+            <svg th:replace="~{fragments/icons :: icon('swap')}"></svg>
+            <span>Обмін чергою з сусідом — у два кліки.</span>
+        </li>
+        <li>
+            <svg th:replace="~{fragments/icons :: icon('chart')}"></svg>
+            <span>Статистика показує, хто скільки зробив за місяць.</span>
+        </li>
+    </ul>
+</section>
+</body>
+</html>

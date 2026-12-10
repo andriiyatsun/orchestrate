@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Налаштування дому')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'settings')}"></nav>
+<main class="container medium">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-head">
+        <div>
+            <span class="eyebrow" th:text="${household.name}">Квартира</span>
+            <h1>Налаштування дому</h1>
+            <p th:if="${owner}">Ви власник цього дому: можете змінити назву, передати власність або видалити дім.</p>
+            <p th:unless="${owner}" th:text="|Власник дому: ${household.owner != null ? household.owner.displayName : '—'}.|">Власник дому: Анна.</p>
+        </div>
+    </div>
+
+    <div class="stack">
+        <form th:if="${owner}" th:action="@{/households/{h}/rename(h=${householdId})}" th:object="${renameForm}"
+              method="post" class="form">
+            <h2>Перейменувати дім</h2>
+            <div class="field">
+                <label for="name">Назва</label>
+                <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
+                <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Перейменувати</button>
+            </div>
+        </form>
+    
+        <form th:if="${owner and #lists.size(members) > 1}" th:action="@{/households/{h}/ownership(h=${householdId})}"
+              method="post" class="form" data-confirm="Передати право власності? Скасувати це зможе лише новий власник.">
+            <h2>Передати право власності</h2>
+            <div class="field">
+                <label for="newOwnerUserId">Новий власник</label>
+                <select id="newOwnerUserId" name="newOwnerUserId">
+                    <option th:each="member : ${members}" th:unless="${member.user.id == currentUserId}"
+                            th:value="${member.user.id}" th:text="${member.user.displayName}">Богдан</option>
+                </select>
+                <p class="hint">Новий власник отримає всі права. Ви лишитесь мешканцем.</p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn">Передати</button>
+            </div>
+        </form>
+    
+        <form th:unless="${owner}" th:action="@{/households/{h}/leave(h=${householdId})}" method="post" class="form"
+              data-confirm="Вийти з дому?">
+            <h2>Вийти з дому</h2>
+            <p>Вас буде вилучено з усіх груп виконання цього дому, а ваші запити на обмін буде відхилено.</p>
+            <div class="actions">
+                <button type="submit" class="btn">Вийти з дому</button>
+            </div>
+        </form>
+    
+        <form th:if="${owner}" th:action="@{/households/{h}/delete(h=${householdId})}" method="post" class="form danger-zone">
+            <h2>Видалити домогосподарство</h2>
+            <p>Видалення знищує всю історію дому: мешканців і їхні права, код запрошення, обов’язки, групи виконання,
+                ротації, записи про виконання, запити на обмін та історію аналізу фото. Цю дію не можна скасувати.</p>
+            <div class="field field-checkbox">
+                <input type="checkbox" id="confirmed" name="confirmed" value="true"/>
+                <label for="confirmed">Я розумію, що вся історія дому буде знищена</label>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-danger">Видалити домогосподарство</button>
+            </div>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

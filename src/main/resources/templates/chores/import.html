@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Імпорт обов’язків')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'import')}"></nav>
+<main class="container">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-head">
+        <div>
+            <h1>Імпорт обов’язків з CSV</h1>
+            <p>Додайте одразу багато обов’язків із таблиці. Рядки з помилками буде пропущено, решту створено.</p>
+        </div>
+    </div>
+
+    <div th:unless="${canManageChores}" class="alert alert-info">
+        <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+        <p>Імпортувати обов’язки може лише мешканець із правом керувати обов’язками.</p>
+    </div>
+
+    <div class="grid grid-sidebar">
+        <div class="stack">
+            <section th:if="${report}" class="card card-flush">
+                <div class="card-head">
+                    <h2>Звіт про імпорт</h2>
+                    <span class="badge" th:classappend="${report.status == 'COMPLETED'} ? 'badge-ok' : 'badge-warning'"
+                          th:text="${report.status == 'COMPLETED'} ? 'Завершено' : ${report.status}">Завершено</span>
+                </div>
+                <div class="stats report-stats">
+                    <div class="stat">
+                        <span class="stat-label">Прочитано рядків</span>
+                        <span class="stat-value" th:text="${report.read}">5</span>
+                    </div>
+                    <div class="stat stat-ok">
+                        <span class="stat-label">Створено обов’язків</span>
+                        <span class="stat-value" th:text="${report.imported}">4</span>
+                    </div>
+                    <div class="stat stat-warning">
+                        <span class="stat-label">Пропущено</span>
+                        <span class="stat-value" th:text="${report.skipped}">1</span>
+                    </div>
+                </div>
+                <div th:unless="${#lists.isEmpty(report.skippedRows)}" class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th class="num">Рядок</th>
+                            <th>Причина</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${report.skippedRows}">
+                            <td class="num" th:text="${row.line}">3</td>
+                            <td class="mono" th:text="${row.reason}">name must not be blank</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-pagination pagination">
+                    <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn btn-sm">До дошки обов’язків</a>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Формат файлу</h2>
+                <p class="hint">UTF-8, кома як роздільник, перший рядок — заголовок.</p>
+                <pre class="code-block">name,description,recurrenceDays,requiresConfirmation
+Винести сміття,До 20:00,2,false
+Помити підлогу,Кухня і коридор,7,true</pre>
+                <ul class="format-list">
+                    <li><code>name</code> — назва, обов’язкова, до 120 символів;</li>
+                    <li><code>description</code> — опис, можна лишити порожнім;</li>
+                    <li><code>recurrenceDays</code> — інтервал у днях, від 1 до 365;</li>
+                    <li><code>requiresConfirmation</code> — <code>true</code> або <code>false</code>.</li>
+                </ul>
+                <a class="btn btn-sm" th:href="@{/samples/chores.csv}" download="chores.csv">
+                    <svg th:replace="~{fragments/icons :: icon('download')}"></svg>
+                    <span>Завантажити приклад</span>
+                </a>
+            </section>
+        </div>
+
+        <aside>
+            <form th:if="${canManageChores}" th:action="@{/households/{id}/import(id=${householdId})}" method="post"
+                  enctype="multipart/form-data" class="form">
+                <h2>Завантажити файл</h2>
+                <label class="dropzone" for="file">
+                    <svg th:replace="~{fragments/icons :: icon('file')}"></svg>
+                    <span class="dropzone-title">Оберіть CSV-файл</span>
+                    <span class="hint" data-file-name>До 5 МБ</span>
+                    <input type="file" id="file" name="file" accept=".csv,text/csv" required/>
+                </label>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <svg th:replace="~{fragments/icons :: icon('upload')}"></svg>
+                        <span>Імпортувати</span>
+                    </button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

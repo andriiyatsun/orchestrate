@@ -1,41 +1,47 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
 <head th:replace="~{fragments/layout :: head('Вхід')}"></head>
-<body>
+<body class="auth-body">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container narrow">
-    <h1>Вхід</h1>
+<main class="auth">
+    <section class="auth-intro" th:replace="~{fragments/auth :: intro}"></section>
 
-    <div th:if="${param.error}" class="alert alert-danger" role="alert">
-        Невірне ім’я користувача або пароль.
-    </div>
-    <div th:if="${param.logout}" class="alert alert-info" role="status">
-        Ви вийшли із системи.
-    </div>
-    <div th:if="${param.registered}" class="alert alert-success" role="status">
-        Акаунт створено. Увійдіть зі своєю електронною поштою та паролем.
-    </div>
+    <section class="auth-card">
+        <h1>Вхід</h1>
+        <p class="muted">Увійдіть, щоб побачити обов’язки своїх домогосподарств.</p>
 
-    <div th:if="${param.deleted}" class="alert alert-info" role="status">
-        Акаунт видалено.
-    </div>
-
-    <form th:action="@{/login}" method="post" class="form">
-        <div class="field">
-            <label for="username">Електронна пошта</label>
-            <input type="text" id="username" name="username" autocomplete="username" required/>
+        <div th:if="${param.error}" class="alert alert-danger" role="alert">
+            <p>Невірне ім’я користувача або пароль.</p>
+        </div>
+        <div th:if="${param.logout}" class="alert alert-info" role="status">
+            <p>Ви вийшли із системи.</p>
+        </div>
+        <div th:if="${param.registered}" class="alert alert-success" role="status">
+            <p>Акаунт створено. Увійдіть зі своєю електронною поштою та паролем.</p>
+        </div>
+        <div th:if="${param.deleted}" class="alert alert-info" role="status">
+            <p>Акаунт видалено.</p>
         </div>
 
-        <div class="field">
-            <label for="password">Пароль</label>
-            <input type="password" id="password" name="password" autocomplete="current-password" required/>
-        </div>
+        <form th:action="@{/login}" method="post" class="form-bare">
+            <div class="field">
+                <label for="username">Електронна пошта</label>
+                <input type="text" id="username" name="username" autocomplete="username" inputmode="email"
+                       placeholder="name@example.com" required autofocus/>
+            </div>
 
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Увійти</button>
-            <a th:href="@{/register}" class="btn">Зареєструватися</a>
-        </div>
-    </form>
+            <div class="field">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required/>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary btn-block">Увійти</button>
+            </div>
+        </form>
+
+        <p class="auth-switch">Ще немає акаунта? <a th:href="@{/register}">Зареєструватися</a></p>
+    </section>
 </main>
 </body>
 </html>
