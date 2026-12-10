@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreStatisticsService;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
 import genius.project.orchestrate.common.exception.ValidationException;
@@ -100,6 +101,27 @@ class ChoreStatisticsWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Таблиця показує участь, навантаження, бали та залученість мешканця")
+    void table_ShowsEngagementColumns() throws Exception {
+        when(choreStatisticsService.statistics(eq(HOUSEHOLD_ID), any(), any())).thenReturn(new ChoreStatisticsDto(
+                Instant.now(), Instant.now(), List.of(new ChoreStatisticsDto.MemberStatistics(
+                        new UserSummary(USER_ID, "Анна"), 4,
+                        List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Вікна", 4, ChoreDifficulty.HARD)),
+                        3, 7, 12, 63))));
+
+        mockMvc.perform(get("/households/{h}/statistics", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Обов’язків")))
+                .andExpect(content().string(containsString("Навантаження")))
+                .andExpect(content().string(containsString("Залученість")))
+                .andExpect(content().string(containsString(">7</span>")))
+                .andExpect(content().string(containsString("63%")))
+                .andExpect(content().string(containsString("difficulty-hard")))
+                .andExpect(content().string(containsString("Бали з урахуванням складності")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Обраний період включає останній день")
     void customPeriod_IncludesLastDay() throws Exception {
         when(choreStatisticsService.statistics(eq(HOUSEHOLD_ID), any(), any()))
@@ -172,7 +194,8 @@ class ChoreStatisticsWebControllerTest {
 
     private static ChoreStatisticsDto.MemberStatistics member(UUID id, String name, long count) {
         return new ChoreStatisticsDto.MemberStatistics(new UserSummary(id, name), count,
-                List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Посуд", count)));
+                List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Посуд", count, ChoreDifficulty.MEDIUM)),
+                1, 2, count * 2, 50);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

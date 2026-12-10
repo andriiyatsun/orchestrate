@@ -1,10 +1,12 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreStatisticsService;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto.ChoreCount;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto.MemberStatistics;
 import genius.project.orchestrate.chore.internal.domain.Chore;
+import genius.project.orchestrate.chore.internal.domain.ChoreWithParticipants;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository.CompletionCount;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
@@ -22,6 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -57,15 +60,22 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
                     "'from' must be earlier than 'to'.");
         }
 
-        Map<UUID, String> choreNames = choreRepository.findAllByHouseholdId(householdId).stream()
-                .collect(Collectors.toMap(Chore::id, Chore::name));
+        List<ChoreWithParticipants> chores = choreRepository.findAllWithParticipants(householdId);
+        Map<UUID, Chore> choresById = chores.stream()
+                .map(ChoreWithParticipants::chore)
+                .collect(Collectors.toMap(Chore::id, Function.identity()));
         List<CompletionCount> counts = completionRepository.countByHouseholdAndPeriod(householdId, from, to);
 
         List<UUID> memberIds = householdClient.memberIdsOf(householdId);
         Map<UUID, String> displayNames = userClient.displayNamesOf(memberIds);
+        long householdPoints = counts.stream()
+                .filter(count -> memberIds.contains(count.userId()))
+                .mapToLong(count -> count.count() * weightOf(choresById.get(count.choreId())))
+                .sum();
         List<MemberStatistics> members = memberIds.stream()
                 .sorted()
-                .map(userId -> toMemberStatistics(UserSummary.of(userId, displayNames), counts, choreNames))
+                .map(userId -> toMemberStatistics(UserSummary.of(userId, displayNames), counts, chores,
+                        choresById, householdPoints))
                 .toList();
 
         log.info("Statistics computed: householdId={}, members={}, countedRows={}",
@@ -86,17 +96,36 @@ public class ChoreStatisticsServiceImpl implements ChoreStatisticsService {
 
     private MemberStatistics toMemberStatistics(UserSummary member,
                                                 List<CompletionCount> counts,
-                                                Map<UUID, String> choreNames) {
+                                                List<ChoreWithParticipants> chores,
+                                                Map<UUID, Chore> choresById,
+                                                long householdPoints) {
         List<ChoreCount> byChore = counts.stream()
                 .filter(count -> count.userId().equals(member.id()))
-                .map(count -> new ChoreCount(
-                        count.choreId(),
-                        choreNames.getOrDefault(count.choreId(), ""),
-                        count.count()))
+                .map(count -> {
+                    Chore chore = choresById.get(count.choreId());
+                    return new ChoreCount(
+                            count.choreId(),
+                            chore == null ? "" : chore.name(),
+                            count.count(),
+                            chore == null ? ChoreDifficulty.MEDIUM : chore.difficulty());
+                })
                 .sorted(Comparator.comparing(ChoreCount::choreId))
                 .toList();
         long total = byChore.stream().mapToLong(ChoreCount::count).sum();
-        return new MemberStatistics(member, total, byChore);
+        long points = byChore.stream()
+                .mapToLong(count -> count.count() * count.difficulty().weight())
+                .sum();
+        List<Chore> joined = chores.stream()
+                .filter(chore -> chore.participants().stream()
+                        .anyMatch(participant -> participant.userId().equals(member.id())))
+                .map(ChoreWithParticipants::chore)
+                .toList();
+        int assignedLoad = joined.stream().mapToInt(ChoreStatisticsServiceImpl::weightOf).sum();
+        int engagement = householdPoints == 0 ? 0 : (int) Math.round(points * 100.0 / householdPoints);
+        return new MemberStatistics(member, total, byChore, joined.size(), assignedLoad, points, engagement);
     }
 
+    private static int weightOf(Chore chore) {
+        return chore == null ? ChoreDifficulty.MEDIUM.weight() : ChoreDifficulty.orDefault(chore.difficulty()).weight();
+    }
 }

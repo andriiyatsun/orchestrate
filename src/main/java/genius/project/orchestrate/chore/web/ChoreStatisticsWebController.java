@@ -61,15 +61,21 @@ class ChoreStatisticsWebController {
                 periodFrom = LocalDate.ofInstant(statistics.from(), ZONE);
             }
             model.addAttribute("members", statistics.members().stream()
-                    .sorted(Comparator.comparingLong(ChoreStatisticsDto.MemberStatistics::totalCount).reversed())
+                    .sorted(Comparator.comparingLong(ChoreStatisticsDto.MemberStatistics::loadPoints)
+                            .thenComparingLong(ChoreStatisticsDto.MemberStatistics::totalCount)
+                            .reversed())
                     .toList());
             model.addAttribute("total", statistics.members().stream()
                     .mapToLong(ChoreStatisticsDto.MemberStatistics::totalCount)
+                    .sum());
+            model.addAttribute("totalPoints", statistics.members().stream()
+                    .mapToLong(ChoreStatisticsDto.MemberStatistics::loadPoints)
                     .sum());
         } catch (ValidationException ex) {
             model.addAttribute("errorMessage", WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
             model.addAttribute("members", List.of());
             model.addAttribute("total", 0L);
+            model.addAttribute("totalPoints", 0L);
         }
         model.addAttribute("from", periodFrom);
         model.addAttribute("to", periodTo);
