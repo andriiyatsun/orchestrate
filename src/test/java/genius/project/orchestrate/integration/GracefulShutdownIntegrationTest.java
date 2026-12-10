@@ -141,9 +141,9 @@ class GracefulShutdownIntegrationTest {
                 if (response.statusCode() == 503 || response.statusCode() == 502) {
                     return true;
                 }
-            } catch (IOException refused) {
+            } catch (IOException _) {
                 return true;
-            } catch (InterruptedException interrupted) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 return false;
             }

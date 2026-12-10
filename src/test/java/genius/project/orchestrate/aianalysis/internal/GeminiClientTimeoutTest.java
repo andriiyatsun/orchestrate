@@ -86,7 +86,7 @@ class GeminiClientTimeoutTest {
             while (!server.isClosed()) {
                 accepted.add(server.accept());
             }
-        } catch (IOException ignored) {
+        } catch (IOException _) {
         }
     }
 }

@@ -52,7 +52,7 @@ public class InstanceDiagnosticsJob {
     private static String hostName() {
         try {
             return InetAddress.getLocalHost().getHostName();
-        } catch (UnknownHostException e) {
+        } catch (UnknownHostException _) {
             return "unknown";
         }
     }

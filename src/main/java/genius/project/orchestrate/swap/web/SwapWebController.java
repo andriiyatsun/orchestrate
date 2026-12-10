@@ -175,7 +175,7 @@ class SwapWebController {
     private int currentCycle(UUID choreId) {
         try {
             return choreClient.currentCycleNumber(choreId);
-        } catch (ResourceNotFoundException ex) {
+        } catch (ResourceNotFoundException _) {
             return 0;
         }
     }
