@@ -560,3 +560,12 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 
 .input-medium { max-width: 16rem; }
 .report-stats-plain { margin-bottom: .75rem; }
+
+.error-page { display: flex; align-items: center; }
+.error-card { width: 100%; padding: 2.5rem 2rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.error-card .actions { justify-content: center; }
+.error-icon { display: inline-grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: .75rem; border-radius: 50%; background: var(--warn-soft); color: var(--warn); }
+.error-icon .icon { width: 1.75rem; height: 1.75rem; }
+.error-code { margin: 0 0 .25rem; color: var(--subtle); font-size: 2.75rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.error-card h1 { margin-bottom: .5rem; }
+.error-card > p:not(.error-code) { color: var(--muted); }
