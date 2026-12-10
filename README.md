@@ -31,6 +31,8 @@
 - [Розгортання: Docker Compose](#розгортання-docker-compose)
 - [Аудит бізнес-операцій](#аудит-бізнес-операцій)
 
+Веб-інтерфейс на Thymeleaf: сторінки, фрагменти, стилі — окремий документ: [`docs/web-ui.md`](docs/web-ui.md).
+
 Кеш, Spring Batch і метрики — окремий документ: [`docs/cache-and-batch.md`](docs/cache-and-batch.md).
 
 Схема бази даних і правила роботи з БД — окремий документ: [`README-db.md`](README-db.md).
