@@ -659,3 +659,9 @@ code { padding: .05rem .3rem; border-radius: 4px; background: var(--surface-2); 
 .proposal-main { display: grid; gap: .2rem; min-width: 0; }
 .proposal-main p { margin: 0; }
 .proposal .row-actions { flex-direction: column; align-items: stretch; }
+
+.suggestion-pick { position: relative; cursor: pointer; padding-right: 2.5rem; }
+.suggestion-pick input[type="checkbox"] { position: absolute; top: 1rem; right: 1rem; width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
+.suggestion-pick:has(input:not(:checked)) { opacity: .55; }
+.transfer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
+.transfer-actions .hint { margin: 0; }

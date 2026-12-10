@@ -203,7 +203,10 @@ class ImageAnalysisWebControllerTest {
                 .andExpect(content().string(containsString("≈ 15 хв")))
                 .andExpect(content().string(containsString("gemini-2.5-flash")))
                 .andExpect(content().string(containsString("1200 мс")))
-                .andExpect(content().string(containsString("Запропоновані обов’язки (1)")));
+                .andExpect(content().string(containsString("Запропоновані обов’язки (1)")))
+                .andExpect(content().string(containsString("/photos/" + analysis.id() + "/chores")))
+                .andExpect(content().string(containsString("name=\"suggestion\"")))
+                .andExpect(content().string(containsString("Додати вибрані до обов’язків дому")));
     }
 
     @Test

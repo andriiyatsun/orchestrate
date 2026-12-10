@@ -2,8 +2,11 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
 <body>
 <th:block th:fragment="suggestions(analysis)">
-    <div th:unless="${#lists.isEmpty(analysis.result.suggestions)}" class="grid grid-3 suggestions">
-        <article th:each="suggestion : ${analysis.result.suggestions}" class="suggestion">
+    <form th:unless="${#lists.isEmpty(analysis.result.suggestions)}" method="post" class="suggestion-transfer"
+          th:action="@{/households/{h}/photos/{a}/chores(h=${householdId},a=${analysis.id})}">
+    <div class="grid grid-3 suggestions">
+        <label th:each="suggestion, iter : ${analysis.result.suggestions}" class="suggestion suggestion-pick">
+            <input type="checkbox" name="suggestion" th:value="${iter.index}" checked>
             <h3 th:text="${suggestion.name}">Помити посуд</h3>
             <p class="hint" th:text="${suggestion.description}">Помити посуд і протерти стіл</p>
             <p class="chore-meta">
@@ -17,8 +20,16 @@
                 </span>
                 <span th:text="${zoneLabels[suggestion.zone]}">Кухня</span>
             </p>
-        </article>
+        </label>
     </div>
+    <div class="transfer-actions">
+        <button type="submit" class="btn btn-primary">
+            <svg th:replace="~{fragments/icons :: icon('plus')}"></svg>
+            <span>Додати вибрані до обов’язків дому</span>
+        </button>
+        <p class="hint">Без права додавати обов’язки вибране надійде адміністраторам як пропозиції.</p>
+    </div>
+    </form>
     <p th:if="${#lists.isEmpty(analysis.result.suggestions)}" class="muted">Модель не запропонувала обов’язків.</p>
 </th:block>
 </body>
