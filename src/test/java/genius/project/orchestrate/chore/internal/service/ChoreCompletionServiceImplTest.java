@@ -46,7 +46,7 @@ import static org.mockito.Mockito.when;
 class ChoreCompletionServiceImplTest {
 
     @Mock
-    private ChoreRepository ChoreRepository;
+    private ChoreRepository choreRepository;
 
     @Mock
     private ChoreCompletionRepository completionStore;
@@ -87,7 +87,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("chore without confirmation: status NOT_REQUIRED, rotation advances")
         void withoutConfirmation_AdvancesRotation() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A)));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -101,7 +101,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("chore with confirmation: status PENDING, rotation does not advance")
         void withConfirmation_StatusPending_NoRotation() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A)));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -115,7 +115,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("non-responsible user throws BusinessRuleViolationException")
         void nonResponsible_Throws() {
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.of(schedule(USER_A)));
 
             assertThatThrownBy(() -> service.markCompleted(HOUSEHOLD_ID, CHORE_ID))
@@ -129,7 +129,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("no active responsible throws BusinessRuleViolationException")
         void noResponsible_Throws() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(rotationService.getSchedule(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.markCompleted(HOUSEHOLD_ID, CHORE_ID))
@@ -152,7 +152,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("returns completion when choreId matches")
         void returnsCompletion_WhenMatches() {
             ChoreCompletion c = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.NOT_REQUIRED);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(completionStore.findById(c.id())).thenReturn(Optional.of(c));
 
             CompletionResponse result = service.getCompletion(HOUSEHOLD_ID, CHORE_ID, c.id());
@@ -166,7 +166,7 @@ class ChoreCompletionServiceImplTest {
             ChoreCompletion other = new ChoreCompletion(
                     UUID.randomUUID(), UUID.randomUUID(), USER_A, Instant.now(),
                     ConfirmationStatus.NOT_REQUIRED, null, null, null, null);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(completionStore.findById(other.id())).thenReturn(Optional.of(other));
 
             assertThatThrownBy(() -> service.getCompletion(HOUSEHOLD_ID, CHORE_ID, other.id()))
@@ -185,7 +185,7 @@ class ChoreCompletionServiceImplTest {
             ChoreCompletion second = new ChoreCompletion(
                     UUID.randomUUID(), CHORE_ID, USER_A, t2,
                     ConfirmationStatus.NOT_REQUIRED, null, null, null, null);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(false)));
             when(completionStore.findByChoreId(CHORE_ID)).thenReturn(List.of(second, first));
 
             List<CompletionResponse> result = service.listCompletions(HOUSEHOLD_ID, CHORE_ID);
@@ -208,7 +208,7 @@ class ChoreCompletionServiceImplTest {
         void approved_Confirmed_AdvancesRotation() {
             ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
@@ -227,7 +227,7 @@ class ChoreCompletionServiceImplTest {
         void rejected_NoRotation() {
             ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
@@ -243,7 +243,7 @@ class ChoreCompletionServiceImplTest {
         void staleCycle_NoAdvance() {
             ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 1);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
@@ -260,7 +260,7 @@ class ChoreCompletionServiceImplTest {
         void performerNoLongerResponsible_NoAdvance() {
             ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
@@ -277,7 +277,7 @@ class ChoreCompletionServiceImplTest {
         void currentCycleAndResponsible_AdvancesOnce() {
             ChoreCompletion pending = completionWithCycle(USER_A, ConfirmationStatus.PENDING, 5);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(completionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
             givenConfirmationRight(USER_B);
@@ -293,7 +293,7 @@ class ChoreCompletionServiceImplTest {
         void confirmerNotMember_Throws() {
             ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(householdClient.isMember(HOUSEHOLD_ID, USER_B)).thenReturn(false);
 
@@ -309,7 +309,7 @@ class ChoreCompletionServiceImplTest {
         void confirmerWithoutPermission_Throws() {
             ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
             when(householdClient.isMember(HOUSEHOLD_ID, USER_B)).thenReturn(true);
             when(householdClient.hasPermission(HOUSEHOLD_ID, USER_B, MembershipPermission.CONFIRM_COMPLETIONS))
@@ -327,7 +327,7 @@ class ChoreCompletionServiceImplTest {
         void selfConfirmation_Throws() {
             ChoreCompletion pending = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(pending.id())).thenReturn(Optional.of(pending));
 
             assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, pending.id(), true))
@@ -350,7 +350,7 @@ class ChoreCompletionServiceImplTest {
         void nonPending_Throws(ConfirmationStatus current, boolean approved) {
             ChoreCompletion resolved = completion(UUID.randomUUID(), USER_A, current);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(resolved.id())).thenReturn(Optional.of(resolved));
 
             assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, resolved.id(), approved))
@@ -366,7 +366,7 @@ class ChoreCompletionServiceImplTest {
         void guardRunsBeforeSelfConfirmationCheck() {
             ChoreCompletion confirmed = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.CONFIRMED);
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(confirmed.id())).thenReturn(Optional.of(confirmed));
 
             assertThatThrownBy(() -> service.decideConfirmation(HOUSEHOLD_ID, CHORE_ID, confirmed.id(), true))
@@ -390,7 +390,7 @@ class ChoreCompletionServiceImplTest {
         void deletableStatuses(ConfirmationStatus status) {
             ChoreCompletion c = completion(UUID.randomUUID(), USER_A, status);
             lenient().when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(c.id())).thenReturn(Optional.of(c));
 
             service.deleteCompletion(HOUSEHOLD_ID, CHORE_ID, c.id());
@@ -404,7 +404,7 @@ class ChoreCompletionServiceImplTest {
         void nonDeletableStatuses(ConfirmationStatus status) {
             ChoreCompletion c = completion(UUID.randomUUID(), USER_A, status);
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(c.id())).thenReturn(Optional.of(c));
 
             assertThatThrownBy(() -> service.deleteCompletion(HOUSEHOLD_ID, CHORE_ID, c.id()))
@@ -420,7 +420,7 @@ class ChoreCompletionServiceImplTest {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
             ChoreCompletion foreign = new ChoreCompletion(UUID.randomUUID(), UUID.randomUUID(), USER_A,
                     Instant.now(), ConfirmationStatus.PENDING, null, null, null, null);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(foreign.id())).thenReturn(Optional.of(foreign));
 
             assertThatThrownBy(() -> service.deleteCompletion(HOUSEHOLD_ID, CHORE_ID, foreign.id()))
@@ -435,7 +435,7 @@ class ChoreCompletionServiceImplTest {
         void otherResidentWithoutManageChores_Forbidden() {
             ChoreCompletion c = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.PENDING);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(c.id())).thenReturn(Optional.of(c));
             when(householdClient.hasPermission(HOUSEHOLD_ID, USER_B, MembershipPermission.MANAGE_CHORES))
                     .thenReturn(false);
@@ -451,7 +451,7 @@ class ChoreCompletionServiceImplTest {
         void managerDeletesOthersCompletion() {
             ChoreCompletion c = completion(UUID.randomUUID(), USER_A, ConfirmationStatus.REJECTED);
             when(currentUserProvider.getUserId()).thenReturn(USER_B);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
             when(completionStore.findById(c.id())).thenReturn(Optional.of(c));
             when(householdClient.hasPermission(HOUSEHOLD_ID, USER_B, MembershipPermission.MANAGE_CHORES))
                     .thenReturn(true);
@@ -465,7 +465,7 @@ class ChoreCompletionServiceImplTest {
         @DisplayName("a chore of another household is reported as not found")
         void choreOfOtherHousehold_NotFound() {
             when(currentUserProvider.getUserId()).thenReturn(USER_A);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(true)));
 
             assertThatThrownBy(() -> service.deleteCompletion(UUID.randomUUID(), CHORE_ID, UUID.randomUUID()))
                     .isInstanceOf(ResourceNotFoundException.class)

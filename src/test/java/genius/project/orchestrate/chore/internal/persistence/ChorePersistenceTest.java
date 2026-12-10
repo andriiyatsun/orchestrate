@@ -55,7 +55,7 @@ class ChorePersistenceTest {
     private ChoreLifecycleService lifecycleService;
 
     @Autowired
-    private ChoreRepository ChoreRepository;
+    private ChoreRepository choreRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -183,7 +183,7 @@ class ChorePersistenceTest {
             entityManager.clear();
 
             assertThat(updated.name()).isEqualTo("Renamed");
-            Chore reloaded = ChoreRepository.findById(SEED_CHORE_1).orElseThrow();
+            Chore reloaded = choreRepository.findById(SEED_CHORE_1).orElseThrow();
             assertThat(reloaded.name()).isEqualTo("Renamed");
             assertThat(reloaded.description()).isEqualTo("New text");
             assertThat(reloaded.recurrenceDays()).isEqualTo(30);
@@ -234,7 +234,7 @@ class ChorePersistenceTest {
         @Test
         @DisplayName("findAll повертає обов'язки всіх домів")
         void findAll_ReturnsChores() {
-            assertThat(ChoreRepository.findAll())
+            assertThat(choreRepository.findAll())
                     .extracting(Chore::id)
                     .contains(SEED_CHORE_1, SEED_CHORE_2);
         }
@@ -242,7 +242,7 @@ class ChorePersistenceTest {
         @Test
         @DisplayName("findAllWithParticipants віддає учасників завантаженими")
         void findAllWithParticipants_ReturnsParticipants() {
-            assertThat(ChoreRepository.findAllWithParticipants(HOUSEHOLD))
+            assertThat(choreRepository.findAllWithParticipants(HOUSEHOLD))
                     .isNotEmpty()
                     .allSatisfy(chore -> assertThat(chore.participants()).isNotNull());
         }
@@ -250,7 +250,7 @@ class ChorePersistenceTest {
         @Test
         @DisplayName("findAll для дому без обов'язків порожній")
         void findAllByHouseholdId_EmptyForUnknownHousehold() {
-            assertThat(ChoreRepository.findAllByHouseholdId(UUID.randomUUID())).isEmpty();
+            assertThat(choreRepository.findAllByHouseholdId(UUID.randomUUID())).isEmpty();
         }
 
         @Test

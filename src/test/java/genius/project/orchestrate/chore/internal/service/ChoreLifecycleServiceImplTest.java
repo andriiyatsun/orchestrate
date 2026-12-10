@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 class ChoreLifecycleServiceImplTest {
 
     @Mock
-    private ChoreRepository ChoreRepository;
+    private ChoreRepository choreRepository;
 
     @Mock
     private CurrentUserProvider currentUserProvider;
@@ -80,12 +80,12 @@ class ChoreLifecycleServiceImplTest {
     void savesChoreAndReturns() {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         Chore saved = chore(CHORE_ID, HOUSEHOLD_ID);
-        when(ChoreRepository.save(any())).thenReturn(saved);
+        when(choreRepository.save(any())).thenReturn(saved);
 
         ChoreResponse result = service.createChore(HOUSEHOLD_ID, "Dishes", "Wash dishes", 3, true);
 
         ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
-        verify(ChoreRepository).save(captor.capture());
+        verify(choreRepository).save(captor.capture());
         assertThat(captor.getValue().householdId()).isEqualTo(HOUSEHOLD_ID);
         assertThat(captor.getValue().name()).isEqualTo("Dishes");
         assertThat(captor.getValue().recurrenceDays()).isEqualTo(3);
@@ -102,20 +102,20 @@ class ChoreLifecycleServiceImplTest {
         @Test
         @DisplayName("delegates the household filter to the store (single fetch query)")
         void delegatesFilterToStore() {
-            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID))
+            when(choreRepository.findAllWithParticipants(HOUSEHOLD_ID))
                     .thenReturn(List.of(withParticipants(CHORE_ID, HOUSEHOLD_ID, true)));
 
             List<ChoreResponse> result = service.listChores(HOUSEHOLD_ID);
 
             assertThat(result).hasSize(1);
             assertThat(result.getFirst().id()).isEqualTo(CHORE_ID);
-            verify(ChoreRepository).findAllWithParticipants(HOUSEHOLD_ID);
+            verify(choreRepository).findAllWithParticipants(HOUSEHOLD_ID);
         }
 
         @Test
         @DisplayName("null householdId returns all chores")
         void nullHouseholdId_ReturnsAll() {
-            when(ChoreRepository.findAllWithParticipants(null)).thenReturn(List.of(
+            when(choreRepository.findAllWithParticipants(null)).thenReturn(List.of(
                     withParticipants(UUID.randomUUID(), HOUSEHOLD_ID, true),
                     withParticipants(UUID.randomUUID(), UUID.randomUUID(), false)));
 
@@ -127,7 +127,7 @@ class ChoreLifecycleServiceImplTest {
         void needsAttention_ReflectsParticipants() {
             UUID withGroup = UUID.randomUUID();
             UUID withoutGroup = UUID.randomUUID();
-            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
+            when(choreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
                     withParticipants(withGroup, HOUSEHOLD_ID, true),
                     withParticipants(withoutGroup, HOUSEHOLD_ID, false)));
 
@@ -144,7 +144,7 @@ class ChoreLifecycleServiceImplTest {
         void returnsBoardState() {
             UUID other = UUID.randomUUID();
             when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
+            when(choreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
                     new ChoreWithParticipants(chore(CHORE_ID, HOUSEHOLD_ID), List.of(
                             new ChoreParticipant(CHORE_ID, USER_ID, Instant.now(), false),
                             new ChoreParticipant(CHORE_ID, other, Instant.now(), false)))));
@@ -170,7 +170,7 @@ class ChoreLifecycleServiceImplTest {
         @Test
         @DisplayName("ignores pending completions of earlier cycles")
         void ignoresPendingOfEarlierCycle() {
-            when(ChoreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
+            when(choreRepository.findAllWithParticipants(HOUSEHOLD_ID)).thenReturn(List.of(
                     withParticipants(CHORE_ID, HOUSEHOLD_ID, true)));
             when(rotationRepository.findAllByChoreIds(List.of(CHORE_ID))).thenReturn(List.of(
                     new RotationSchedule(CHORE_ID, List.of(USER_ID), 0, 3, Instant.now(), 1L)));
@@ -193,7 +193,7 @@ class ChoreLifecycleServiceImplTest {
         @Test
         @DisplayName("returns response when chore exists")
         void returnsChore_WhenExists() {
-            when(ChoreRepository.findByIdWithParticipants(CHORE_ID))
+            when(choreRepository.findByIdWithParticipants(CHORE_ID))
                     .thenReturn(Optional.of(withParticipants(CHORE_ID, HOUSEHOLD_ID, false)));
 
             ChoreResponse result = service.getChore(HOUSEHOLD_ID, CHORE_ID);
@@ -205,7 +205,7 @@ class ChoreLifecycleServiceImplTest {
         @Test
         @DisplayName("throws ResourceNotFoundException when not found")
         void throwsNotFound_WhenAbsent() {
-            when(ChoreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
+            when(choreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.getChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(ResourceNotFoundException.class)
@@ -222,14 +222,14 @@ class ChoreLifecycleServiceImplTest {
         void replacesEditableFields() {
             when(currentUserProvider.getUserId()).thenReturn(USER_ID);
             Chore existing = chore(CHORE_ID, HOUSEHOLD_ID);
-            when(ChoreRepository.findByIdWithParticipants(CHORE_ID))
+            when(choreRepository.findByIdWithParticipants(CHORE_ID))
                     .thenReturn(Optional.of(new ChoreWithParticipants(existing, List.of(participant()))));
-            when(ChoreRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(choreRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             ChoreResponse result = service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", "Living room", 14, false);
 
             ArgumentCaptor<Chore> captor = ArgumentCaptor.forClass(Chore.class);
-            verify(ChoreRepository).save(captor.capture());
+            verify(choreRepository).save(captor.capture());
             Chore saved = captor.getValue();
             assertThat(saved.id()).isEqualTo(CHORE_ID);
             assertThat(saved.householdId()).isEqualTo(HOUSEHOLD_ID);
@@ -245,13 +245,13 @@ class ChoreLifecycleServiceImplTest {
         @Test
         @DisplayName("throws ResourceNotFoundException and saves nothing when chore is absent")
         void throwsNotFound_WhenAbsent() {
-            when(ChoreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
+            when(choreRepository.findByIdWithParticipants(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.updateChore(HOUSEHOLD_ID, CHORE_ID, "Vacuum", null, 7, false))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
 
-            verify(ChoreRepository, never()).save(any());
+            verify(choreRepository, never()).save(any());
         }
     }
 
@@ -263,23 +263,23 @@ class ChoreLifecycleServiceImplTest {
         @DisplayName("deletes an existing chore")
         void deletesExisting() {
             when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(CHORE_ID, HOUSEHOLD_ID)));
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.of(chore(CHORE_ID, HOUSEHOLD_ID)));
 
             service.deleteChore(HOUSEHOLD_ID, CHORE_ID);
 
-            verify(ChoreRepository).deleteById(CHORE_ID);
+            verify(choreRepository).deleteById(CHORE_ID);
         }
 
         @Test
         @DisplayName("throws ResourceNotFoundException and deletes nothing when chore is absent")
         void throwsNotFound_WhenAbsent() {
-            when(ChoreRepository.findById(CHORE_ID)).thenReturn(Optional.empty());
+            when(choreRepository.findById(CHORE_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.deleteChore(HOUSEHOLD_ID, CHORE_ID))
                     .isInstanceOf(ResourceNotFoundException.class)
                     .extracting("errorCode").isEqualTo("CHORE_NOT_FOUND");
 
-            verify(ChoreRepository, never()).deleteById(any());
+            verify(choreRepository, never()).deleteById(any());
         }
     }
 
