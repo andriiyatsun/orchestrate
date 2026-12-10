@@ -35,7 +35,7 @@ class SecurityContextCurrentUserProviderTest {
 
     @Test
     void throwsWhenNoAuthenticationInContext() {
-        assertThatThrownBy(() -> provider.getUserId())
+        assertThatThrownBy(provider::getUserId)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("No authenticated user");
     }
@@ -46,7 +46,7 @@ class SecurityContextCurrentUserProviderTest {
                 new UsernamePasswordAuthenticationToken("anonymous", null, java.util.List.of());
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        assertThatThrownBy(() -> provider.getUserId())
+        assertThatThrownBy(provider::getUserId)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("No authenticated user");
     }

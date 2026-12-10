@@ -117,7 +117,7 @@ class ParticipationCleanupIntegrationTest extends IntegrationTestBase {
     @Test
     @DisplayName("учасник дому приєднується до ротації, не-член дому — ні")
     void onlyHouseholdMemberCanJoin() throws Exception {
-        UUID stranger = db.user("stranger@example.com");
+        db.user("stranger@example.com");
         String strangerToken = login("stranger@example.com");
 
         call(post(CHORE_PARTICIPANTS, household, chore), strangerToken)

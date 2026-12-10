@@ -8,6 +8,7 @@ import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
+import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.support.SecurityContexts;
@@ -234,7 +235,7 @@ class ChorePersistenceTest {
         @DisplayName("findAll повертає обов'язки всіх домів")
         void findAll_ReturnsChores() {
             assertThat(ChoreRepository.findAll())
-                    .extracting(chore -> chore.id())
+                    .extracting(Chore::id)
                     .contains(SEED_CHORE_1, SEED_CHORE_2);
         }
 
@@ -292,7 +293,7 @@ class ChorePersistenceTest {
             entityManager.clear();
 
             assertThat(participantRepository.findByChoreId(SEED_CHORE_1))
-                    .extracting(participant -> participant.userId())
+                    .extracting(ChoreParticipant::userId)
                     .containsExactly(USER_1);
             assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, USER_1)).isPresent();
             assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, UUID.randomUUID()))
