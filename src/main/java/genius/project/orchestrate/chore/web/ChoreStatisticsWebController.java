@@ -47,6 +47,7 @@ class ChoreStatisticsWebController {
         model.addAttribute("householdId", householdId);
         model.addAttribute("from", periodFrom);
         model.addAttribute("to", periodTo);
+        model.addAttribute("presets", presets(today));
         try {
             ChoreStatisticsDto statistics = choreStatisticsService.statistics(householdId,
                     periodFrom.atStartOfDay(ZONE).toInstant(),
@@ -63,5 +64,19 @@ class ChoreStatisticsWebController {
             model.addAttribute("total", 0L);
         }
         return STATISTICS_VIEW;
+    }
+
+    static List<PeriodPreset> presets(LocalDate today) {
+        LocalDate monthStart = today.withDayOfMonth(1);
+        LocalDate previousMonthStart = monthStart.minusMonths(1);
+        return List.of(
+                new PeriodPreset("Цей місяць", monthStart, today),
+                new PeriodPreset("Минулий місяць", previousMonthStart, monthStart.minusDays(1)),
+                new PeriodPreset("Останні 7 днів", today.minusDays(6), today),
+                new PeriodPreset("Останні 30 днів", today.minusDays(29), today),
+                new PeriodPreset("Цей рік", today.withDayOfYear(1), today));
+    }
+
+    record PeriodPreset(String label, LocalDate from, LocalDate to) {
     }
 }

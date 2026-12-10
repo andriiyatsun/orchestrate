@@ -507,3 +507,17 @@ div.permission-chips { margin-top: .75rem; }
 .confirmation + .confirmation { margin-top: .75rem; }
 .confirmation-main { display: flex; align-items: center; gap: .75rem; }
 .confirmation-main .hint { margin: .1rem 0 0; }
+
+.period-card { margin-bottom: 1.5rem; }
+.period-card .presets { margin: 0 0 1rem; }
+a.chip { display: inline-block; text-decoration: none; }
+.period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; }
+.period .field { margin: 0; min-width: 10rem; }
+.stat-value strong { font-weight: inherit; }
+.stat-text { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share { min-width: 10rem; }
+.share .hint { margin-left: .4rem; font-variant-numeric: tabular-nums; }
+.bar { width: 7rem; height: .5rem; vertical-align: middle; border: 0; border-radius: 999px; background: var(--surface-2); overflow: hidden; appearance: none; }
+.bar::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.bar::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
+.bar::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
