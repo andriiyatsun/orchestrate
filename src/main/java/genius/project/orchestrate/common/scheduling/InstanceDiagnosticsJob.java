@@ -31,7 +31,9 @@ public class InstanceDiagnosticsJob {
     @Scheduled(initialDelayString = "${orchestrate.scheduling.instance-diagnostics.initial-delay:PT5S}",
             fixedDelayString = "${orchestrate.scheduling.instance-diagnostics.interval:PT1M}")
     public void logInstanceDiagnostics() {
-        log.info(describe());
+        if (log.isInfoEnabled()) {
+            log.info(describe());
+        }
     }
 
     String describe() {

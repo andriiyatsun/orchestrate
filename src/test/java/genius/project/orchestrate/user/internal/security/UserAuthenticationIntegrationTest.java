@@ -1,6 +1,5 @@
 package genius.project.orchestrate.user.internal.security;
 
-import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;

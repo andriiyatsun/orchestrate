@@ -4,7 +4,6 @@ import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 
 import genius.project.orchestrate.household.internal.HouseholdAccess;
-import genius.project.orchestrate.household.internal.domain.Household;
 
 import genius.project.orchestrate.identity.JwtValidatorService;
 import genius.project.orchestrate.identity.WithUserPrincipal;

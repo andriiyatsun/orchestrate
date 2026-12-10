@@ -4,7 +4,6 @@ import genius.project.orchestrate.household.HouseholdService;
 
 import genius.project.orchestrate.household.exception.NotHouseholdOwnerException;
 import genius.project.orchestrate.household.exception.OwnershipTransferToSelfException;
-import genius.project.orchestrate.household.internal.domain.Household;
 
 import genius.project.orchestrate.household.dto.HouseholdResponse;
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;

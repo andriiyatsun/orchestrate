@@ -10,7 +10,6 @@ import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
 
 import genius.project.orchestrate.household.MembershipPermission;
-import genius.project.orchestrate.household.internal.domain.Household;
 
 
 import genius.project.orchestrate.identity.JwtValidatorService;
