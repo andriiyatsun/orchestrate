@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,8 +42,7 @@ class ImageAnalysisUploadBranchesTest {
         String view = controller.analyze(HOUSEHOLD, file("kitchen.jpg"), attributes);
 
         assertThat(view).isEqualTo(REDIRECT);
-        assertThat(attributes.getFlashAttributes().get("errorMessage"))
-                .isEqualTo(WebErrorMessages.forCode("IMAGE_TOO_LARGE", WebErrorMessages.INVALID_INPUT));
+        assertThat((Map<String, Object>) attributes.getFlashAttributes()).containsEntry("errorMessage", WebErrorMessages.forCode("IMAGE_TOO_LARGE", WebErrorMessages.INVALID_INPUT));
     }
 
     @Test
@@ -55,8 +55,7 @@ class ImageAnalysisUploadBranchesTest {
         String view = controller.analyze(HOUSEHOLD, file("kitchen.jpg"), attributes);
 
         assertThat(view).isEqualTo(REDIRECT);
-        assertThat(attributes.getFlashAttributes().get("errorMessage"))
-                .isEqualTo(WebErrorMessages.forCode("AI_UNAVAILABLE", WebErrorMessages.STATE_CHANGED));
+        assertThat((Map<String, Object>) attributes.getFlashAttributes()).containsEntry("errorMessage", WebErrorMessages.forCode("AI_UNAVAILABLE", WebErrorMessages.STATE_CHANGED));
     }
 
     @Test
