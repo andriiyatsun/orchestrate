@@ -51,8 +51,10 @@ class ChoreImportWebControllerTest {
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID HOUSEHOLD_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
     private static final String PAGE = "/households/" + HOUSEHOLD_ID + "/import";
-    private static final byte[] CSV = ("name,description,recurrenceDays,requiresConfirmation\n"
-            + "Посуд,,1,false\n").getBytes(StandardCharsets.UTF_8);
+    private static final byte[] CSV = """
+            name,description,recurrenceDays,requiresConfirmation
+            Посуд,,1,false
+            """.getBytes(StandardCharsets.UTF_8);
 
     @Autowired
     private WebApplicationContext context;
