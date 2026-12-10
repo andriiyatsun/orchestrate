@@ -3,105 +3,113 @@
 <head th:replace="~{fragments/layout :: head('Мешканці дому')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'members')}"></nav>
 <main class="container">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}">Готово</div>
-    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">Помилка</div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
-    <div class="board-header">
-        <h1 th:text="${household.name}">Квартира</h1>
-        <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">До дошки</a>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow" th:text="${household.name}">Квартира</span>
+            <h1>Мешканці</h1>
+            <p th:text="|У домі ${#lists.size(members)} мешк. Права визначають, що кожен може робити.|">У домі 3 мешк.</p>
+        </div>
     </div>
 
-    <section class="panel">
-        <h2>Мешканці</h2>
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Мешканець</th>
-                <th>Права</th>
-                <th>Дії</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="member : ${members}"
-                th:with="self=${member.user.id == currentUserId},
-                         memberIsOwner=${household.owner != null and member.user.id == household.owner.id}">
-                <td>
-                    <span th:text="${member.user.displayName}">Анна</span>
-                    <span th:if="${memberIsOwner}" class="badge badge-ok">Власник</span>
-                    <span th:if="${self}" class="badge">Ви</span>
-                </td>
-                <td>
-                    <form th:if="${canManageMembers and !self and !memberIsOwner}" method="post" class="permissions"
-                          th:action="@{/households/{h}/members/{u}/permissions(h=${householdId},u=${member.user.id})}">
-                        <label th:each="entry : ${permissionLabels}" class="permission">
-                            <input type="checkbox" name="permissions" th:value="${entry.key}"
-                                   th:checked="${#sets.contains(member.permissions, entry.key)}"/>
-                            <span th:text="${entry.value}">Право</span>
-                        </label>
-                        <button type="submit" class="btn">Зберегти права</button>
-                    </form>
-                    <ul th:unless="${canManageMembers and !self and !memberIsOwner}" class="permission-list">
-                        <li th:each="entry : ${permissionLabels}" th:if="${#sets.contains(member.permissions, entry.key)}"
-                            th:text="${entry.value}">Право</li>
-                    </ul>
-                </td>
-                <td class="row-actions">
-                    <form th:if="${canManageMembers and !self and !memberIsOwner}" method="post"
-                          th:action="@{/households/{h}/members/{u}/remove(h=${householdId},u=${member.user.id})}">
-                        <button type="submit" class="btn">Вилучити</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+    <section class="stack">
+        <article th:each="member : ${members}" class="card member"
+                 th:with="self=${member.user.id == currentUserId},
+                          memberIsOwner=${household.owner != null and member.user.id == household.owner.id},
+                          editable=${canManageMembers and !self and !memberIsOwner}">
+            <div class="member-head">
+                <div class="person">
+                    <span th:replace="~{fragments/ui :: avatar(${member.user.displayName})}"></span>
+                    <div>
+                        <strong th:text="${member.user.displayName}">Анна</strong>
+                        <span th:if="${memberIsOwner}" class="badge badge-ok">Власник</span>
+                        <span th:if="${self}" class="badge">Ви</span>
+                        <span class="hint person-note" th:if="${member.joinedAt != null}"
+                              th:text="|Приєднався ${#temporals.format(member.joinedAt, 'dd.MM.yyyy')}|">Приєднався 01.10.2026</span>
+                    </div>
+                </div>
+                <form th:if="${editable}" method="post" data-confirm="Вилучити мешканця з дому?"
+                      th:action="@{/households/{h}/members/{u}/remove(h=${householdId},u=${member.user.id})}">
+                    <button type="submit" class="btn btn-ghost btn-sm">Вилучити</button>
+                </form>
+            </div>
+
+            <form th:if="${editable}" method="post" class="permissions"
+                  th:action="@{/households/{h}/members/{u}/permissions(h=${householdId},u=${member.user.id})}">
+                <div class="permission-chips">
+                    <label th:each="entry : ${permissionLabels}" class="permission">
+                        <input type="checkbox" name="permissions" th:value="${entry.key}"
+                               th:checked="${#sets.contains(member.permissions, entry.key)}"/>
+                        <span th:text="${entry.value}">Право</span>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-sm">Зберегти права</button>
+            </form>
+            <div th:unless="${editable}" class="permission-chips">
+                <span th:each="entry : ${permissionLabels}" th:if="${#sets.contains(member.permissions, entry.key)}"
+                      class="badge badge-primary" th:text="${entry.value}">Право</span>
+                <span th:if="${#sets.isEmpty(member.permissions)}" class="hint">Без додаткових прав</span>
+            </div>
+        </article>
     </section>
 
-    <form th:if="${owner}" th:action="@{/households/{h}/rename(h=${householdId})}" th:object="${renameForm}"
-          method="post" class="form">
-        <h2>Перейменувати дім</h2>
-        <div class="field">
-            <label for="name">Назва</label>
-            <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
-            <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
-        </div>
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">Перейменувати</button>
-        </div>
-    </form>
+    <h2 class="section-title">Керування домом</h2>
+    <div class="grid grid-2">
+        <form th:if="${owner}" th:action="@{/households/{h}/rename(h=${householdId})}" th:object="${renameForm}"
+              method="post" class="form">
+            <h2>Перейменувати дім</h2>
+            <div class="field">
+                <label for="name">Назва</label>
+                <input type="text" id="name" th:field="*{name}" th:errorclass="is-invalid" maxlength="120"/>
+                <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка назви</div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Перейменувати</button>
+            </div>
+        </form>
 
-    <form th:if="${owner and #lists.size(members) > 1}" th:action="@{/households/{h}/ownership(h=${householdId})}"
-          method="post" class="form">
-        <h2>Передати право власності</h2>
-        <div class="field">
-            <label for="newOwnerUserId">Новий власник</label>
-            <select id="newOwnerUserId" name="newOwnerUserId">
-                <option th:each="member : ${members}" th:unless="${member.user.id == currentUserId}"
-                        th:value="${member.user.id}" th:text="${member.user.displayName}">Богдан</option>
-            </select>
-            <p class="hint">Новий власник отримає всі права. Ви лишитесь мешканцем.</p>
-        </div>
-        <div class="actions">
-            <button type="submit" class="btn">Передати</button>
-        </div>
-    </form>
+        <form th:if="${owner and #lists.size(members) > 1}" th:action="@{/households/{h}/ownership(h=${householdId})}"
+              method="post" class="form" data-confirm="Передати право власності? Скасувати це зможе лише новий власник.">
+            <h2>Передати право власності</h2>
+            <div class="field">
+                <label for="newOwnerUserId">Новий власник</label>
+                <select id="newOwnerUserId" name="newOwnerUserId">
+                    <option th:each="member : ${members}" th:unless="${member.user.id == currentUserId}"
+                            th:value="${member.user.id}" th:text="${member.user.displayName}">Богдан</option>
+                </select>
+                <p class="hint">Новий власник отримає всі права. Ви лишитесь мешканцем.</p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn">Передати</button>
+            </div>
+        </form>
 
-    <form th:unless="${owner}" th:action="@{/households/{h}/leave(h=${householdId})}" method="post" class="form">
-        <h2>Вийти з дому</h2>
-        <p>Вас буде вилучено з усіх груп виконання цього дому, а ваші запити на обмін буде відхилено.</p>
-        <button type="submit" class="btn">Вийти з дому</button>
-    </form>
+        <form th:unless="${owner}" th:action="@{/households/{h}/leave(h=${householdId})}" method="post" class="form"
+              data-confirm="Вийти з дому?">
+            <h2>Вийти з дому</h2>
+            <p>Вас буде вилучено з усіх груп виконання цього дому, а ваші запити на обмін буде відхилено.</p>
+            <div class="actions">
+                <button type="submit" class="btn">Вийти з дому</button>
+            </div>
+        </form>
 
-    <form th:if="${owner}" th:action="@{/households/{h}/delete(h=${householdId})}" method="post" class="form danger-zone">
-        <h2>Видалити домогосподарство</h2>
-        <p>Видалення знищує всю історію дому: мешканців і їхні права, код запрошення, обов’язки, групи виконання,
-            ротації, записи про виконання, запити на обмін та історію аналізу фото. Цю дію не можна скасувати.</p>
-        <div class="field field-checkbox">
-            <input type="checkbox" id="confirmed" name="confirmed" value="true"/>
-            <label for="confirmed">Я розумію, що вся історія дому буде знищена</label>
-        </div>
-        <button type="submit" class="btn btn-danger">Видалити домогосподарство</button>
-    </form>
+        <form th:if="${owner}" th:action="@{/households/{h}/delete(h=${householdId})}" method="post" class="form danger-zone">
+            <h2>Видалити домогосподарство</h2>
+            <p>Видалення знищує всю історію дому: мешканців і їхні права, код запрошення, обов’язки, групи виконання,
+                ротації, записи про виконання, запити на обмін та історію аналізу фото. Цю дію не можна скасувати.</p>
+            <div class="field field-checkbox">
+                <input type="checkbox" id="confirmed" name="confirmed" value="true"/>
+                <label for="confirmed">Я розумію, що вся історія дому буде знищена</label>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-danger">Видалити домогосподарство</button>
+            </div>
+        </form>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -488,3 +488,16 @@ p:last-child { margin-bottom: 0; }
 .choice .hint { display: block; }
 .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
 [hidden] { display: none !important; }
+
+.member { padding: 1rem 1.25rem; }
+.member-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.member-head form { margin: 0; }
+.member .person .badge { margin-left: .25rem; }
+.permissions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.permission-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+div.permission-chips { margin-top: .75rem; }
+.permissions .permission-chips { margin-top: 0; }
+.permission { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .85rem; cursor: pointer; user-select: none; }
+.permission input { accent-color: var(--primary); margin: 0; }
+.permission:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.section-title { margin: 2rem 0 1rem; }
