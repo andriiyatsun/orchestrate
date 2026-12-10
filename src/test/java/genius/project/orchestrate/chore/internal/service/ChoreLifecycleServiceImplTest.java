@@ -16,7 +16,6 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.identity.CurrentUserProvider;
 import genius.project.orchestrate.user.UserSummary;
 import genius.project.orchestrate.user.client.UserClient;
-import genius.project.orchestrate.user.UserSummary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

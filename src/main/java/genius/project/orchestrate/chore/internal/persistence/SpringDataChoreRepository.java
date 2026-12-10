@@ -1,6 +1,5 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
-import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

@@ -1,6 +1,5 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
-import genius.project.orchestrate.chore.internal.persistence.ScheduledSwapEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

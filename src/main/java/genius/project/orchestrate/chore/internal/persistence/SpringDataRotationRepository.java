@@ -1,6 +1,5 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
-import genius.project.orchestrate.chore.internal.persistence.RotationScheduleEntity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
