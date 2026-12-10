@@ -54,7 +54,7 @@ class ModelCallGuard {
     private <T> T await(CompletableFuture<T> outcome) {
         try {
             return outcome.get(totalTimeout.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException ex) {
+        } catch (TimeoutException _) {
             throw new ModelCallTimeoutException(totalTimeout);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();

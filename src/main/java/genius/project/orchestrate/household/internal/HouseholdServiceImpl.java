@@ -306,7 +306,7 @@ class HouseholdServiceImpl implements HouseholdService {
 
         String normalizedCode = code.trim().toUpperCase(Locale.ROOT);
         InvitationCode invitation = invitationCodeRepository.findByCode(normalizedCode)
-                .orElseThrow(() -> new InvitationCodeNotFoundException());
+                .orElseThrow(InvitationCodeNotFoundException::new);
         if (invitation.isExpiredAt(clock.instant())) {
             throw new InvitationCodeExpiredException();
         }

@@ -31,6 +31,7 @@ class ImageAnalysisUploadBranchesTest {
 
     private final ImageAnalysisService service = mock(ImageAnalysisService.class);
     private final ImageAnalysisWebController controller = new ImageAnalysisWebController(service);
+    private final ImageAnalysisResponse response = mock(ImageAnalysisResponse.class);
 
     @Test
     @DisplayName("помилка валідації: повідомлення INVALID_INPUT і редірект")
@@ -62,7 +63,7 @@ class ImageAnalysisUploadBranchesTest {
     @DisplayName("порожнє ім'я файлу замінюється на photo")
     void analyze_BlankFileName_UsesPlaceholder() throws Exception {
         when(service.analyzeRoomPhoto(eq(HOUSEHOLD), any(), any()))
-                .thenReturn(mock(ImageAnalysisResponse.class));
+                .thenReturn(response);
 
         controller.analyze(HOUSEHOLD, file("   "), new RedirectAttributesModelMap());
 
@@ -73,7 +74,7 @@ class ImageAnalysisUploadBranchesTest {
     @DisplayName("ім'я довше за 255 символів обрізається")
     void analyze_LongFileName_IsTruncated() throws Exception {
         when(service.analyzeRoomPhoto(eq(HOUSEHOLD), any(), any()))
-                .thenReturn(mock(ImageAnalysisResponse.class));
+                .thenReturn(response);
         String longName = "a".repeat(300) + ".jpg";
 
         controller.analyze(HOUSEHOLD, file(longName), new RedirectAttributesModelMap());

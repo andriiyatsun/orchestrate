@@ -47,4 +47,20 @@ public class TokenAuthentication extends UsernamePasswordAuthenticationToken {
     public Set<String> permissionsIn(UUID householdId) {
         return householdPermissions.getOrDefault(householdId, Collections.emptySet());
     }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof TokenAuthentication that) || !super.equals(other)) {
+            return false;
+        }
+        return householdPermissions.equals(that.householdPermissions);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * super.hashCode() + householdPermissions.hashCode();
+    }
 }

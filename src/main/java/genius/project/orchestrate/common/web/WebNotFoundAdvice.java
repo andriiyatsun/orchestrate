@@ -25,14 +25,14 @@ public class WebNotFoundAdvice {
     @ExceptionHandler(NoResourceFoundException.class)
     Object handleMissingResource(NoResourceFoundException ex, HttpServletRequest request) {
         if (request.getRequestURI().startsWith(API_PREFIX)) {
-            return apiNotFound(ex, request);
+            return apiNotFound(request);
         }
         ModelAndView view = new ModelAndView("error/404");
         view.setStatus(HttpStatus.NOT_FOUND);
         return view;
     }
 
-    private static ResponseEntity<ProblemDetail> apiNotFound(NoResourceFoundException ex, HttpServletRequest request) {
+    private static ResponseEntity<ProblemDetail> apiNotFound(HttpServletRequest request) {
         ProblemDetail body = Problems.create(HttpStatus.NOT_FOUND, "Resource not found",
                 "No endpoint or resource matches the request.", "RESOURCE_NOT_FOUND",
                 request.getRequestURI());
