@@ -37,21 +37,17 @@ class ModelCallGuard {
             throw new ServiceUnavailableException(BUSY_CODE,
                     "Too many photo analyses are running. Try again later.");
         }
-        CompletableFuture<T> outcome = new CompletableFuture<>();
         Map<String, String> context = MDC.getCopyOfContextMap();
-        executor.execute(() -> {
-            if (context != null) {
-                MDC.setContextMap(context);
-            }
-            try {
-                T value = modelCall.get();
-                permits.release();
-                outcome.complete(value);
-            } catch (Throwable ex) { // NOSONAR java:S1181 - the guard must observe Errors to release the slot and rethrow them unchanged
-                permits.release();
-                outcome.completeExceptionally(ex);
-            }
-        });
+        // supplyAsync переносить будь-який Throwable, включно з Error, у майбутнє, тому catch не потрібен,
+        // а слот звільняється в whenComplete незалежно від результату виклику.
+        CompletableFuture<T> outcome = CompletableFuture
+                .supplyAsync(() -> {
+                    if (context != null) {
+                        MDC.setContextMap(context);
+                    }
+                    return modelCall.get();
+                }, executor)
+                .whenComplete((value, failure) -> permits.release());
         return await(outcome);
     }
 
