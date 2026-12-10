@@ -22,7 +22,6 @@ repositories {
     mavenCentral()
 }
 
-// Покриття: JaCoCo збирає дані з усіх тестових задач і будує HTML та XML (XML — для SonarQube).
 jacoco {
     toolVersion = "0.8.16"
 }
@@ -87,8 +86,6 @@ dependencyManagement {
     }
 }
 
-// У тестах планувальник не чекає завершення задач: graceful shutdown із application.properties
-// додає до 30 секунд на кожен Spring-контекст. Продакшн-конфігурація не змінюється.
 springBoot {
     buildInfo()
 }
@@ -97,7 +94,6 @@ tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty("spring.task.scheduling.shutdown.await-termination", "false")
     systemProperty("spring.task.execution.shutdown.await-termination", "false")
-    // Каталог артефактів Playwright (використовують лише e2e-тести).
     systemProperty("e2e.artifacts.dir", layout.buildDirectory.dir("e2e-artifacts").get().asFile.path)
 }
 
@@ -105,13 +101,11 @@ dependencies {
     testImplementation("com.microsoft.playwright:playwright:1.64.0")
 }
 
-// Категорії тестів за тегами анотацій @IntegrationTest (integration) і @E2ETest (e2e).
-// Усі три задачі використовують ті самі класи й classpath, що й test.
 val testClasses = sourceSets["test"].output.classesDirs
 val testClasspath = sourceSets["test"].runtimeClasspath
 
 val unitTest = tasks.register<Test>("unitTest") {
-    description = "Юніт-тести без тегів integration і e2e (без Docker)."
+    description = "Unit tests without the integration and e2e tags."
     group = "verification"
     testClassesDirs = testClasses
     classpath = testClasspath
@@ -121,7 +115,7 @@ val unitTest = tasks.register<Test>("unitTest") {
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {
-    description = "Інтеграційні тести з тегом integration (Spring-контекст і Testcontainers)."
+    description = "Integration tests tagged integration (Spring context and Testcontainers)."
     group = "verification"
     testClassesDirs = testClasses
     classpath = testClasspath
@@ -131,7 +125,7 @@ val integrationTest = tasks.register<Test>("integrationTest") {
 }
 
 val e2eTest = tasks.register<Test>("e2eTest") {
-    description = "Наскрізні браузерні тести з тегом e2e (Playwright і Testcontainers)."
+    description = "End-to-end browser tests tagged e2e (Playwright and Testcontainers)."
     group = "verification"
     testClassesDirs = testClasses
     classpath = testClasspath
@@ -142,16 +136,12 @@ val e2eTest = tasks.register<Test>("e2eTest") {
 }
 
 tasks.register<JavaExec>("installPlaywright") {
-    description = "Завантажує Chromium для Playwright без системних залежностей."
+    description = "Downloads Chromium for Playwright without system dependencies."
     group = "verification"
     classpath = sourceSets["test"].runtimeClasspath
     mainClass = "com.microsoft.playwright.CLI"
-    // --with-deps тягне список пакетів Playwright, у якому є видалені з Ubuntu 24.04 шрифти
-    // (fonts-freefont-ttf, fonts-tlwg-loma-otf), тому системні бібліотеки ставить CI-крок.
     args("install", "chromium")
 }
-// Виключення з покриття: DTO, JPA-сутності, форми веб-шарів, конфігурація, згенеровані MapStruct і
-// головний клас застосунку. Логіка домену й сервісів лишається в звіті повністю.
 val coverageExclusions = listOf(
     "**/dto/**",
     "**/*Entity*.class",
@@ -163,13 +153,8 @@ val coverageExclusions = listOf(
     "**/*Application.class"
 )
 
-// Звіт покриття кореневого модуля. Дані беруться з усіх *.exec у каталозі збірки, тому звіт
-// однаково працює після test, unitTest, integrationTest або e2eTest. Тести самі не запускаються:
-// задача лише йде після них, тому ./gradlew test jacocoTestReport дає звіт за один виклик.
-// У check задача не входить: покриття збирається окремим викликом, CI його не будує.
 tasks.named<JacocoReport>("jacocoTestReport") {
     mustRunAfter(tasks.withType<Test>())
-    // Каталог звіту чистимо: інакше в ньому лишаються сторінки класів, які вже виключені.
     doFirst { delete(layout.buildDirectory.dir("reports/jacoco/test")) }
     reports {
         xml.required = true
@@ -185,10 +170,9 @@ tasks.named<JacocoReport>("jacocoTestReport") {
     executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("**/*.exec"))
 }
 
-// Агрегований звіт обох модулів: корінь і підпроєкт стартера сповіщень.
 val starterBuildDirectory = project(":orchestrate-notification-starter").layout.buildDirectory
 tasks.register<JacocoReport>("jacocoAggregatedReport") {
-    description = "Агрегований звіт покриття обох модулів; спершу виконує тести кореня і стартера."
+    description = "Coverage report for both modules; runs the tests of the root and the starter first."
     group = "verification"
     dependsOn(tasks.named("test"))
     dependsOn(project(":orchestrate-notification-starter").tasks.named("test"))
@@ -220,8 +204,6 @@ tasks.register<JacocoReport>("jacocoAggregatedReport") {
         xml.outputLocation = layout.buildDirectory.file("reports/jacoco/aggregated/jacocoAggregatedReport.xml")
     }
 }
-// Пороги покриття: line >= 80%, branch >= 70% на рівні всього проєкту. Задача окрема, у check і CI
-// вона не входить: запускається вручну після тестів, на тих самих *.exec, що й звіт.
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     mustRunAfter(tasks.withType<Test>())
     classDirectories.setFrom(

@@ -29,10 +29,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Playwright CLI не ставить залежності: у його списку є пакети шрифтів, яких більше немає
-      # в Ubuntu 24.04, і apt завершується помилкою. Потрібні бібліотеки ставимо тут, а сам
-      # браузер завантажує Gradle.
       - name: Install Chromium system libraries
+
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -46,8 +44,6 @@ jobs:
       - name: Run check (fast tests, then E2E tests)
         run: ./gradlew check
 
-      # Покриття: звіт будується навіть після падіння тестів, а гейт перевіряється лише
-      # тоді, коли тести пройшли — інакше порожні дані дали б другу, оманливу помилку.
       - name: Coverage report
         if: always()
         run: ./gradlew jacocoTestReport
