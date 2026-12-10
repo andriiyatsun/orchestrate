@@ -67,7 +67,7 @@ class ModelCallGuardTest {
     private String hang() {
         try {
             release.await(10, TimeUnit.SECONDS);
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
         return "done";

@@ -2,7 +2,6 @@ package genius.project.orchestrate.household.web;
 
 import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
 import genius.project.orchestrate.household.HouseholdService;
-import genius.project.orchestrate.household.internal.domain.Household;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

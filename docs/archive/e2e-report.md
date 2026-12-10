@@ -9,13 +9,13 @@
 | Інтеграційні | `*IntegrationTest`, `*ApiIntegrationTest`, `*PersistenceTest`, `*SmokeTest` | `./gradlew test` | Docker (Testcontainers, PostgreSQL) |
 | Наскрізні браузерні (E2E) | `*E2EIT` у пакеті `e2e` і `integration` | `./gradlew e2eTest` | Docker, Chromium (Playwright) |
 
-Розділення налаштовано в `build.gradle.kts` (нові рядки в кінці файлу):
+Розділення налаштовано в `../../build.gradle.kts` (нові рядки в кінці файлу):
 - `test` виключає `**/*E2EIT*`;
 - `e2eTest` включає лише `**/*E2EIT*`, передає каталог артефактів `build/e2e-artifacts`;
 - `check` залежить від `e2eTest`, тож `./gradlew check` запускає все;
 - `installPlaywright` завантажує Chromium з системними залежностями.
 
-## 2. Браузерні сценарії (`src/test/java/genius/project/orchestrate/e2e`)
+## 2. Браузерні сценарії (`../../src/test/java/genius/project/orchestrate/e2e`)
 
 | Клас | Сценарій | Перевірка результату |
 |---|---|---|
@@ -37,7 +37,7 @@
 
 ## 4. CI (GitHub Actions)
 
-Файл `.github/workflows/ci.yml`:
+Файл `../../.github/workflows/ci.yml`:
 1. JDK 25 (temurin), кеш Gradle.
 2. `./gradlew installPlaywright`.
 3. `./gradlew check`: швидкі тести, потім E2E.

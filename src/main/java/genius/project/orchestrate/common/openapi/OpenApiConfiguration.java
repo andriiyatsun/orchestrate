@@ -74,36 +74,46 @@ public class OpenApiConfiguration {
     @Bean
     public OperationCustomizer problemDetailForErrorResponses() {
         return (operation, handlerMethod) -> {
-            ApiResponses responses = operation.getResponses();
-            if (responses == null) {
-                responses = new ApiResponses();
-                operation.setResponses(responses);
-            }
-            if (requiresToken(handlerMethod) && !responses.containsKey("401")) {
-                responses.addApiResponse("401", new ApiResponse().description(UNAUTHORIZED_DESCRIPTION));
-            }
-            if (hasPathOrQueryParameters(operation) && !responses.containsKey("400")) {
-                responses.addApiResponse("400", new ApiResponse().description(BAD_PARAMETER_DESCRIPTION));
-            }
-            responses.forEach((code, response) -> {
-                boolean isError = code.startsWith("4") || code.startsWith("5");
-                if (isError) {
-                    Content content = response.getContent();
-                    if (content == null) {
-                        content = new Content();
-                        response.setContent(content);
-                    }
-                    if (!content.containsKey(PROBLEM_JSON)) {
-                        content.addMediaType(PROBLEM_JSON,
-                                new MediaType().schema(new Schema<>().$ref(
-                                        "#/components/schemas/" + PROBLEM_DETAIL_SCHEMA)));
-                    }
-                }
-            });
+            ApiResponses responses = responsesOf(operation);
+            addMissingErrorResponses(responses, operation, handlerMethod);
+            responses.forEach(OpenApiConfiguration::describeErrorResponse);
             return operation;
         };
     }
 
+    private static ApiResponses responsesOf(Operation operation) {
+        ApiResponses responses = operation.getResponses();
+        if (responses == null) {
+            responses = new ApiResponses();
+            operation.setResponses(responses);
+        }
+        return responses;
+    }
+
+    private static void addMissingErrorResponses(ApiResponses responses, Operation operation,
+                                                 HandlerMethod handlerMethod) {
+        if (requiresToken(handlerMethod) && !responses.containsKey("401")) {
+            responses.addApiResponse("401", new ApiResponse().description(UNAUTHORIZED_DESCRIPTION));
+        }
+        if (hasPathOrQueryParameters(operation) && !responses.containsKey("400")) {
+            responses.addApiResponse("400", new ApiResponse().description(BAD_PARAMETER_DESCRIPTION));
+        }
+    }
+
+    private static void describeErrorResponse(String code, ApiResponse response) {
+        if (!code.startsWith("4") && !code.startsWith("5")) {
+            return;
+        }
+        Content content = response.getContent();
+        if (content == null) {
+            content = new Content();
+            response.setContent(content);
+        }
+        if (!content.containsKey(PROBLEM_JSON)) {
+            content.addMediaType(PROBLEM_JSON, new MediaType().schema(new Schema<>().$ref(
+                    "#/components/schemas/" + PROBLEM_DETAIL_SCHEMA)));
+        }
+    }
     static boolean requiresToken(HandlerMethod handlerMethod) {
         return !handlerMethod.hasMethodAnnotation(SecurityRequirements.class)
                 && !AnnotatedElementUtils.hasAnnotation(handlerMethod.getBeanType(), SecurityRequirements.class);

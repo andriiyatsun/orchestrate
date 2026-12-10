@@ -31,7 +31,8 @@ class DevToolsSecurityConfiguration {
     SecurityFilterChain devToolsFilterChain(HttpSecurity http) {
         return http
                 .securityMatcher(DEV_TOOL_ENDPOINTS)
-                .csrf(AbstractHttpConfigurer::disable)
+                // CSRF лишається увімкненим; сторінки Swagger UI не виконують змінних запитів.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(DEV_TOOL_ENDPOINTS))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth

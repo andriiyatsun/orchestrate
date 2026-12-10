@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -70,10 +69,8 @@ public class SwapRequestController {
     }
 
     @Operation(summary = "Отримати запит на обмін за ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Запит знайдено"),
-            @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Запит знайдено")
+    @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
     @GetMapping("/{requestId}")
     public SwapRequestResponse getSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
@@ -88,15 +85,13 @@ public class SwapRequestController {
     @Operation(summary = "Створити запит на обмін чергою",
             description = "Ініціатор (поточний користувач) і отримувач мають бути в групі виконання обов'язку. "
                     + "Для TEMPORARY потрібен номер майбутнього циклу.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Запит створено",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = SwapRequestResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Некоректні дані: обмін із самим собою "
-                    + "або хибний номер циклу (INVALID_SWAP_REQUEST_RECIPIENT / ...)"),
-            @ApiResponse(responseCode = "409", description = "Сторона обміну не в групі виконання обов'язку "
-                    + "(NOT_CHORE_PARTICIPANT) або такий запит уже очікує відповіді (SWAP_REQUEST_ALREADY_EXISTS)")
-    })
+        @ApiResponse(responseCode = "201", description = "Запит створено",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = SwapRequestResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Некоректні дані: обмін із самим собою "
+    + "або хибний номер циклу (INVALID_SWAP_REQUEST_RECIPIENT / ...)")
+    @ApiResponse(responseCode = "409", description = "Сторона обміну не в групі виконання обов'язку "
+    + "(NOT_CHORE_PARTICIPANT) або такий запит уже очікує відповіді (SWAP_REQUEST_ALREADY_EXISTS)")
     @PostMapping
     public ResponseEntity<SwapRequestResponse> createSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
@@ -114,14 +109,12 @@ public class SwapRequestController {
 
     @Operation(summary = "Змінити запит на обмін",
             description = "Лише ініціатор і лише поки запит у статусі PENDING.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Запит оновлено"),
-            @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані або номер циклу"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)"),
-            @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запит уже не можна змінити (SWAP_REQUEST_NOT_EDITABLE)"
-                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "200", description = "Запит оновлено")
+    @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані або номер циклу")
+    @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)")
+    @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Запит уже не можна змінити (SWAP_REQUEST_NOT_EDITABLE)"
+    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @PutMapping("/{requestId}")
     public SwapRequestResponse updateSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
@@ -136,14 +129,12 @@ public class SwapRequestController {
 
     @Operation(summary = "Прийняти або відхилити запит на обмін",
             description = "Лише отримувач. Прийняття запускає обмін чергою в ротації.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Відповідь збережено"),
-            @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є отримувачем (NOT_SWAP_REQUEST_RECEIVER)"),
-            @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Учасники вже не в одній групі (NOT_IN_SAME_GROUP), "
-                    + "запит уже розглянуто (INVALID_SWAP_REQUEST_STATUS) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "200", description = "Відповідь збережено")
+    @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "403", description = "Користувач не є отримувачем (NOT_SWAP_REQUEST_RECEIVER)")
+    @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Учасники вже не в одній групі (NOT_IN_SAME_GROUP), "
+    + "запит уже розглянуто (INVALID_SWAP_REQUEST_STATUS) або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @PatchMapping("/{requestId}")
     public SwapRequestResponse respondToSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
@@ -158,13 +149,11 @@ public class SwapRequestController {
 
     @Operation(summary = "Видалити запит на обмін",
             description = "Лише ініціатор і лише поки запит у статусі PENDING.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Запит видалено"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)"),
-            @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Запит уже не можна видалити (SWAP_REQUEST_NOT_EDITABLE)"
-                    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
-    })
+        @ApiResponse(responseCode = "204", description = "Запит видалено")
+    @ApiResponse(responseCode = "403", description = "Користувач не є ініціатором (NOT_SWAP_REQUEST_INITIATOR)")
+    @ApiResponse(responseCode = "404", description = "Запит не знайдено (SWAP_REQUEST_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Запит уже не можна видалити (SWAP_REQUEST_NOT_EDITABLE)"
+    + " або дані змінили паралельно (CONCURRENT_MODIFICATION)")
     @DeleteMapping("/{requestId}")
     public ResponseEntity<Void> deleteSwapRequest(
             @Parameter(description = "Ідентифікатор дому", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")

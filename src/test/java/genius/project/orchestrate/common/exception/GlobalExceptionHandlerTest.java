@@ -226,7 +226,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getProperties().get("errors")).isNotNull();
+        assertThat(response.getBody().getProperties()).containsKey("errors");
     }
 
     @Test
@@ -241,7 +241,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getProperties().get("code")).isEqualTo("AI_UNAVAILABLE");
+        assertThat(response.getBody().getProperties()).containsEntry("code", "AI_UNAVAILABLE");
     }
 
     /** Бін із порушенням обмеження: потрібен, щоб отримати справжній ConstraintViolation. */
@@ -274,8 +274,8 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isInstanceOf(org.springframework.http.ProblemDetail.class);
         var body = (org.springframework.http.ProblemDetail) response.getBody();
-        assertThat(body.getProperties().get("code")).isEqualTo("MALFORMED_REQUEST_BODY");
-        assertThat(body.getProperties().get("errors")).isNull();
+        assertThat(body.getProperties()).containsEntry("code", "MALFORMED_REQUEST_BODY");
+        assertThat(body.getProperties()).doesNotContainKey("errors");
     }
 
     @Test

@@ -43,16 +43,16 @@ class AuditLoggingAspectTest {
         String result = target.work("abc", 3);
 
         assertThat(result).isEqualTo("abc3");
-        AuditRecord record = captured();
-        assertThat(record.userId()).isEqualTo(USER_ID);
-        assertThat(record.action()).isEqualTo("WORK");
-        assertThat(record.methodName()).isEqualTo("Target.work");
-        assertThat(record.arguments()).isEqualTo("name=abc, n=3");
-        assertThat(record.result()).isEqualTo("abc3");
-        assertThat(record.success()).isTrue();
-        assertThat(record.errorType()).isNull();
-        assertThat(record.occurredAt()).isNotNull();
-        assertThat(record.durationMs()).isGreaterThanOrEqualTo(0);
+        AuditRecord entry = captured();
+        assertThat(entry.userId()).isEqualTo(USER_ID);
+        assertThat(entry.action()).isEqualTo("WORK");
+        assertThat(entry.methodName()).isEqualTo("Target.work");
+        assertThat(entry.arguments()).isEqualTo("name=abc, n=3");
+        assertThat(entry.result()).isEqualTo("abc3");
+        assertThat(entry.success()).isTrue();
+        assertThat(entry.errorType()).isNull();
+        assertThat(entry.occurredAt()).isNotNull();
+        assertThat(entry.durationMs()).isGreaterThanOrEqualTo(0);
     }
 
     @Test
@@ -62,11 +62,11 @@ class AuditLoggingAspectTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("bad s3cret");
 
-        AuditRecord record = captured();
-        assertThat(record.success()).isFalse();
-        assertThat(record.errorType()).isEqualTo(IllegalArgumentException.class.getName());
-        assertThat(record.arguments()).isNull();
-        assertThat(record.errorMessage()).isNull();
+        AuditRecord entry = captured();
+        assertThat(entry.success()).isFalse();
+        assertThat(entry.errorType()).isEqualTo(IllegalArgumentException.class.getName());
+        assertThat(entry.arguments()).isNull();
+        assertThat(entry.errorMessage()).isNull();
     }
 
 

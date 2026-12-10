@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,13 +37,11 @@ public class ChoreParticipantController {
     @Operation(summary = "Приєднатися до виконання обов'язку",
             description = "Поточний користувач добровільно входить до групи виконання. "
                     + "Якщо група була порожня, він одразу стає відповідальним на поточний цикл.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Користувач приєднався до групи виконання",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = ParticipantResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
-    })
+        @ApiResponse(responseCode = "201", description = "Користувач приєднався до групи виконання",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = ParticipantResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
     @PostMapping
     public ResponseEntity<ParticipantResponse> join(@PathVariable UUID householdId,
                                                     @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -60,14 +57,12 @@ public class ChoreParticipantController {
 
     @Operation(summary = "Додати учасника до групи виконання (адміністратор)",
             description = "Адміністратор додає іншого мешканця до групи виконання вручну. Потребує права ASSIGN_PARTICIPANTS.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Учасника додано",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = ParticipantResponse.class))),
-            @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
-    })
+        @ApiResponse(responseCode = "201", description = "Учасника додано",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = ParticipantResponse.class)))
+    @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Користувач уже в групі (ALREADY_PARTICIPANT)")
     @PutMapping("/{userId}")
     public ResponseEntity<ParticipantResponse> addParticipant(@PathVariable UUID householdId,
                                                               @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -84,10 +79,8 @@ public class ChoreParticipantController {
     }
 
     @Operation(summary = "Отримати учасників групи виконання")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Список учасників"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Список учасників")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
     @GetMapping
     public List<ParticipantResponse> list(@PathVariable UUID householdId,
                                           @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")
@@ -97,11 +90,9 @@ public class ChoreParticipantController {
 
     @Operation(summary = "Вийти з групи виконання або видалити учасника",
             description = "Користувач може вийти сам, або адміністратор (MANAGE_CHORES) може видалити іншого.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Учасника видалено з групи"),
-            @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок або учасника не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "204", description = "Учасника видалено з групи")
+    @ApiResponse(responseCode = "403", description = "Недостатньо прав (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок або учасника не знайдено (RESOURCE_NOT_FOUND)")
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> remove(@PathVariable UUID householdId,
                                        @Parameter(description = "Ідентифікатор обов'язку", example = "7c9e6679-7425-40de-944b-e07fc1f90ae7")

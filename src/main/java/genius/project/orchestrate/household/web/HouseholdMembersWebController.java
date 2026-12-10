@@ -29,6 +29,8 @@ import java.util.UUID;
 @RequestMapping("/households/{householdId}")
 class HouseholdMembersWebController {
 
+    private static final String SUCCESS_MESSAGE = "successMessage";
+
     static final String MEMBERS_VIEW = "households/members";
     static final String SETTINGS_VIEW = "households/settings";
 
@@ -67,7 +69,7 @@ class HouseholdMembersWebController {
             return settingsView(householdService.getHousehold(householdId), principal.getId(), model);
         }
         householdService.renameHousehold(householdId, form.name());
-        redirectAttributes.addFlashAttribute("successMessage", "Домогосподарство перейменовано.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Домогосподарство перейменовано.");
         return settingsRedirect(householdId);
     }
 
@@ -80,7 +82,7 @@ class HouseholdMembersWebController {
                 ? EnumSet.noneOf(MembershipPermission.class)
                 : EnumSet.copyOf(permissions);
         householdService.updatePermissions(householdId, userId, granted);
-        redirectAttributes.addFlashAttribute("successMessage", "Права мешканця оновлено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Права мешканця оновлено.");
         return membersRedirect(householdId);
     }
 
@@ -89,7 +91,7 @@ class HouseholdMembersWebController {
                         @PathVariable UUID userId,
                         RedirectAttributes redirectAttributes) {
         householdService.removeMember(householdId, userId, false);
-        redirectAttributes.addFlashAttribute("successMessage", "Мешканця вилучено з домогосподарства.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Мешканця вилучено з домогосподарства.");
         return membersRedirect(householdId);
     }
 
@@ -98,7 +100,7 @@ class HouseholdMembersWebController {
                  @AuthenticationPrincipal UserPrincipal principal,
                  RedirectAttributes redirectAttributes) {
         householdService.removeMember(householdId, principal.getId(), false);
-        redirectAttributes.addFlashAttribute("successMessage", "Ви вийшли з домогосподарства.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Ви вийшли з домогосподарства.");
         return "redirect:/households";
     }
 
@@ -107,7 +109,7 @@ class HouseholdMembersWebController {
                              @RequestParam UUID newOwnerUserId,
                              RedirectAttributes redirectAttributes) {
         householdService.transferOwnership(householdId, newOwnerUserId);
-        redirectAttributes.addFlashAttribute("successMessage", "Право власності передано.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Право власності передано.");
         return settingsRedirect(householdId);
     }
 
@@ -121,7 +123,7 @@ class HouseholdMembersWebController {
             return settingsRedirect(householdId);
         }
         householdService.deleteHousehold(householdId);
-        redirectAttributes.addFlashAttribute("successMessage", "Домогосподарство видалено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Домогосподарство видалено.");
         return "redirect:/households";
     }
 

@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 class RateLimitFilter extends OncePerRequestFilter {
 
+    private static final String LOGIN_PATH = "login";
+
     static final String RATE_LIMITED = "RATE_LIMITED";
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
@@ -41,9 +43,9 @@ class RateLimitFilter extends OncePerRequestFilter {
     RateLimitFilter(RateLimitProperties properties, Clock clock, SecurityProblemWriter problemWriter) {
         PathPatternParser parser = PathPatternParser.defaultInstance;
         this.rules = List.of(
-                new Rule("login", HttpMethod.POST, parser.parse("/api/v1/auth/login"), properties.login()),
-                new Rule("login", HttpMethod.POST, parser.parse("/api/v1/auth/refresh"), properties.login()),
-                new Rule("login", HttpMethod.POST, parser.parse("/login"), properties.login()),
+                new Rule(LOGIN_PATH, HttpMethod.POST, parser.parse("/api/v1/auth/login"), properties.login()),
+                new Rule(LOGIN_PATH, HttpMethod.POST, parser.parse("/api/v1/auth/refresh"), properties.login()),
+                new Rule(LOGIN_PATH, HttpMethod.POST, parser.parse("/login"), properties.login()),
                 new Rule("registration", HttpMethod.POST, parser.parse("/api/v1/users"), properties.registration()),
                 new Rule("registration", HttpMethod.POST, parser.parse("/register"), properties.registration()),
                 new Rule("join", HttpMethod.POST, parser.parse("/api/v1/households/join"), properties.join()),

@@ -27,5 +27,6 @@ class ChoreHouseholdIndex {
 
     @CacheEvict(cacheNames = CACHE)
     public void forget(UUID choreId) {
+        // Тіло навмисно порожнє: анотація прибирає запис із кешу, іншої роботи метод не виконує.
     }
 }

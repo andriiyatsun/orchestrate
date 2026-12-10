@@ -13,15 +13,15 @@
         <div th:if="${param.error}" class="alert alert-danger" role="alert">
             <p>Невірне ім’я користувача або пароль.</p>
         </div>
-        <div th:if="${param.logout}" class="alert alert-info" role="status">
+        <output th:if="${param.logout}" class="alert alert-info">
             <p>Ви вийшли із системи.</p>
-        </div>
-        <div th:if="${param.registered}" class="alert alert-success" role="status">
+        </output>
+        <output th:if="${param.registered}" class="alert alert-success">
             <p>Акаунт створено. Увійдіть зі своєю електронною поштою та паролем.</p>
-        </div>
-        <div th:if="${param.deleted}" class="alert alert-info" role="status">
+        </output>
+        <output th:if="${param.deleted}" class="alert alert-info">
             <p>Акаунт видалено.</p>
-        </div>
+        </output>
 
         <form th:action="@{/login}" method="post" class="form-bare">
             <div class="field">

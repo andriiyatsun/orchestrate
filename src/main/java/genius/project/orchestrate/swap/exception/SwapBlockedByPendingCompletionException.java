@@ -12,7 +12,7 @@ public class SwapBlockedByPendingCompletionException extends BusinessRuleViolati
 
     public SwapBlockedByPendingCompletionException(UUID choreId) {
         super("SWAP_BLOCKED_BY_PENDING_COMPLETION",
-                "Chore '%s' has a pending completion in the current cycle; "
-                        + "confirm or reject it before swapping the responsible user.".formatted(choreId));
+                ("Chore '%s' has a pending completion in the current cycle; "
+                        + "confirm or reject it before swapping the responsible user.").formatted(choreId));
     }
 }

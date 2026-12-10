@@ -1,6 +1,26 @@
-# Кеш і Spring Batch
+# Фонові задачі, кеш і пакетна обробка
 
-## 1. Кеш
+Документ описує роботу, яка виконується за розкладом, кешування та завдання Spring Batch.
+
+## Зміст
+
+1. [Задачі за розкладом](#1-задачі-за-розкладом)
+2. [Кеш](#2-кеш)
+3. [Spring Batch](#3-spring-batch)
+
+## 1. Задачі за розкладом
+
+| Задача | Клас | Коли |
+|---|---|---|
+| Видалення прострочених кодів запрошення | `InvitationCodeCleanupJob` | кожні 10 хвилин |
+| Видалення старих тимчасових обмінів | `ScheduledSwapCleanupJob` | кожні 15 хвилин |
+| Нагадування про виконання, які чекають понад 24 години | `PendingCompletionReminderJob` | кожні 30 хвилин |
+| Експорт і очищення аудиту | `AuditExportSchedule` | щодня о 03:30 |
+| Демонстраційні записи в лог (лише `dev`) | `*LogJob`, `InstanceDiagnosticsJob` | щохвилини |
+
+Розклади задаються властивостями `orchestrate.scheduling.*` та `orchestrate.audit.export.cron`. ShedLock не дає кільком екземплярам застосунку виконувати ту саму задачу одночасно там, де задача позначена `@SchedulerLock`.
+
+## 2. Кеш
 
 Caffeine, конфігурація `common/config/CacheConfiguration`. Кожен модуль оголошує свої кеші біном `CacheDefinition`. Запис і очищення виконуються після коміту транзакції.
 
@@ -19,11 +39,11 @@ Caffeine, конфігурація `common/config/CacheConfiguration`. Коже�
 
 Статистика: `GET /actuator/metrics/cache.gets` (теги `cache`, `result`).
 
-## 2. Spring Batch
+## 3. Spring Batch
 
 Стартер `spring-boot-starter-batch-jdbc`, таблиці `BATCH_*` створює міграція `V15__batch_schema.sql`, автозапуск завдань вимкнено. Файли лежать у теці `orchestrate.batch.directory` (у Docker — том `batch-data`).
 
-### 2.1. Експорт і очищення журналу аудиту
+### Експорт і очищення журналу аудиту
 
 - Крок `exportAuditLog`: записи, старші за межу `before`, порціями по 500 пишуться в CSV.
 - Крок `purgeExportedAuditLog`: виконується лише після успішного експорту і видаляє ідентифікатори, прочитані з цього файлу.
@@ -31,7 +51,7 @@ Caffeine, конфігурація `common/config/CacheConfiguration`. Коже�
 - Ручний запуск (роль `ADMIN`): `POST /api/v1/admin/audit-log/exports?before=2026-09-01T00:00:00Z`.
 - Повторний запуск тієї самої завершеної межі: `409 AUDIT_EXPORT_ALREADY_DONE`.
 
-### 2.2. Імпорт обов'язків із CSV
+### Імпорт обов'язків із CSV
 
 `POST /api/v1/households/{householdId}/chores/imports`, поле `file`, право `MANAGE_CHORES`.
 
@@ -42,24 +62,4 @@ name,description,recurrenceDays,requiresConfirmation
 
 Рядки перевіряються обмеженнями `ChoreCreateRequest` і записуються через `ChoreLifecycleService`. Помилкові рядки пропускаються (до 100) і повертаються у звіті з номером і причиною. Порції по 20 рядків комітяться окремо: якщо ліміт пропусків перевищено, раніше збережені порції лишаються. Завантажений файл видаляється після завдання.
 
-### 2.3. Результати з автотестів
-
-| Завдання | Прочитано | Записано | Пропущено |
-|---|---|---|---|
-| `auditExportJob`, експорт | 2 | 2 | 0 |
-| `auditExportJob`, видалення | 2 | 2 | 0 |
-| `choreImportJob` | 7 | 2 | 5 |
-
-Метрики: `orchestrate.batch.jobs` (завдання, стан), `orchestrate.batch.items` (завдання, крок, тип).
-
-## 3. Інші метрики
-
-| Метрика | Що рахує |
-|---|---|
-| `orchestrate.ai.analysis` | тривалість аналізу фото, тег `outcome`: `success`, `cached`, `fallback` |
-| `orchestrate.audit.write.failures` | незбережені записи аудиту |
-| `orchestrate.notification.failures` | недоставлені webhook-сповіщення |
-| `orchestrate.swap.requests` | запити на обмін за статусом |
-| `tasks.scheduled.execution` | запуски задач планувальника |
-
-Готовність: `GET /actuator/health/readiness` перевіряє стан застосунку й БД. Gemini та webhook у готовність не входять.
+Метрики завдань описані в [моніторингу](monitoring.md#4-метрики).

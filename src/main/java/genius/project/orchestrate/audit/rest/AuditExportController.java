@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,13 +29,11 @@ class AuditExportController {
 
     @Operation(summary = "Експортувати й очистити журнал аудиту",
             description = "Пише записи, старші за межу before, у CSV-файл на сервері і видаляє саме експортовані.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Завдання виконано, у відповіді звіт"),
-            @ApiResponse(responseCode = "403", description = "Потрібна роль ADMIN (ACCESS_DENIED)",
-                    content = @Content(mediaType = "application/problem+json")),
-            @ApiResponse(responseCode = "409", description = "Межу вже експортовано або завдання триває",
-                    content = @Content(mediaType = "application/problem+json"))
-    })
+        @ApiResponse(responseCode = "200", description = "Завдання виконано, у відповіді звіт")
+    @ApiResponse(responseCode = "403", description = "Потрібна роль ADMIN (ACCESS_DENIED)",
+    content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "409", description = "Межу вже експортовано або завдання триває",
+    content = @Content(mediaType = "application/problem+json"))
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     AuditExportReport export(

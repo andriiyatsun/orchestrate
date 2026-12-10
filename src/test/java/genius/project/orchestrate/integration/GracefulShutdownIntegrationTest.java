@@ -115,7 +115,7 @@ class GracefulShutdownIntegrationTest {
         @org.springframework.context.annotation.Bean
         @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
         org.springframework.security.web.SecurityFilterChain slowEndpointChain(
-                org.springframework.security.config.annotation.web.builders.HttpSecurity http) throws Exception {
+                org.springframework.security.config.annotation.web.builders.HttpSecurity http) {
             http.securityMatcher("/__slow")
                     .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                     .csrf(csrf -> csrf.disable());
@@ -141,9 +141,9 @@ class GracefulShutdownIntegrationTest {
                 if (response.statusCode() == 503 || response.statusCode() == 502) {
                     return true;
                 }
-            } catch (IOException refused) {
+            } catch (IOException _) {
                 return true;
-            } catch (InterruptedException interrupted) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 return false;
             }

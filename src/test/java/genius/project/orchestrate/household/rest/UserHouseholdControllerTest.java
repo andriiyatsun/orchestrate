@@ -4,13 +4,12 @@ import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.MembershipPermission;
 
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
-import genius.project.orchestrate.household.internal.domain.Household;
-import genius.project.orchestrate.household.internal.domain.Membership;
-import genius.project.orchestrate.household.internal.domain.UserHousehold;
-import genius.project.orchestrate.household.dto.HouseholdResponse;
-import genius.project.orchestrate.household.dto.HouseholdCreatedResponse;
-import genius.project.orchestrate.household.dto.MembershipResponse;
-import genius.project.orchestrate.household.dto.InvitationCodeResponse;
+
+
+
+
+
+
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,6 @@ class UserHouseholdControllerTest {
     private HouseholdService householdService;
 
     private static final UUID USER_ID = UUID.fromString("55555555-5555-5555-5555-555555555555");
-    private static final UUID OTHER_ID = UUID.fromString("66666666-6666-6666-6666-666666666666");
 
     @Test
     @DisplayName("GET /api/v1/users/{userId}/households повертає всі доми користувача з ознакою власника")

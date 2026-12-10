@@ -1,6 +1,5 @@
 package genius.project.orchestrate.user.internal.security;
 
-import genius.project.orchestrate.user.internal.domain.User;
 import genius.project.orchestrate.user.UserPrincipal;
 import genius.project.orchestrate.user.UserService;
 import genius.project.orchestrate.user.dto.UserResponse;
@@ -8,8 +7,8 @@ import genius.project.orchestrate.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
+
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

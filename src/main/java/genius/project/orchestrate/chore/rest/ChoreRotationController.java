@@ -7,7 +7,6 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,11 +25,9 @@ public class ChoreRotationController {
 
     @Operation(summary = "Отримати розклад ротації",
             description = "Порядок учасників, поточний відповідальний і номер циклу.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Розклад ротації"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Розкладу ще немає (NO_ROTATION_SCHEDULE)")
-    })
+        @ApiResponse(responseCode = "200", description = "Розклад ротації")
+    @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Розкладу ще немає (NO_ROTATION_SCHEDULE)")
     @GetMapping
     public RotationScheduleResponse getRotation(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                 @PathVariable UUID householdId,

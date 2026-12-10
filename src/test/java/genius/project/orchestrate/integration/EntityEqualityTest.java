@@ -1,6 +1,5 @@
 package genius.project.orchestrate.integration;
 
-import genius.project.orchestrate.chore.internal.persistence.ChoreCompletionEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
 import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
@@ -12,7 +11,7 @@ import genius.project.orchestrate.household.internal.persistence.MembershipEntit
 import genius.project.orchestrate.household.internal.persistence.MembershipId;
 import genius.project.orchestrate.support.IntegrationTest;
 import genius.project.orchestrate.support.IntegrationTestBase;
-import genius.project.orchestrate.swap.internal.persistence.SwapRequestEntity;
+
 import genius.project.orchestrate.user.internal.persistence.UserEntity;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
@@ -89,7 +88,7 @@ class EntityEqualityTest extends IntegrationTestBase {
             assertThat(proxy).isNotSameAs(loaded);
             assertThat(proxy).isEqualTo(loaded);
             assertThat(loaded).isEqualTo(proxy);
-            assertThat(proxy.hashCode()).isEqualTo(loaded.hashCode());
+            assertThat(proxy).hasSameHashCodeAs(loaded);
             return null;
         });
     }
@@ -105,9 +104,18 @@ class EntityEqualityTest extends IntegrationTestBase {
                 Set.of(),
                 AT);
 
-        assertThat(first).isEqualTo(first);
-        assertThat(first).isNotEqualTo(new ChoreCompletionEntity(
-                null, null, null, AT, null, null, null, null, null));
+        MembershipEntity sameKey = new MembershipEntity(
+                new HouseholdEntity(householdId, "Дім", userId, AT),
+                new MembershipId(householdId, userId),
+                Set.of(),
+                AT);
+
+        assertThat(first).isEqualTo(sameKey).hasSameHashCodeAs(sameKey);
+        assertThat(first).isNotEqualTo(new MembershipEntity(
+                new HouseholdEntity(householdId, "Дім", userId, AT),
+                new MembershipId(householdId, UUID.randomUUID()),
+                Set.of(),
+                AT));
         assertThat(new ChoreParticipantEntity(null, new ChoreParticipantId(householdId, userId), AT, false))
                 .isNotEqualTo(new ChoreParticipantEntity(null, new ChoreParticipantId(householdId, UUID.randomUUID()), AT, false));
     }

@@ -20,7 +20,7 @@ import java.net.UnknownHostException;
 public class InstanceDiagnosticsJob {
 
     private static final Logger log = LoggerFactory.getLogger(InstanceDiagnosticsJob.class);
-    private static final long MB = 1024 * 1024;
+    private static final long MB = 1024L * 1024L;
 
     private final String port;
 
@@ -31,7 +31,9 @@ public class InstanceDiagnosticsJob {
     @Scheduled(initialDelayString = "${orchestrate.scheduling.instance-diagnostics.initial-delay:PT5S}",
             fixedDelayString = "${orchestrate.scheduling.instance-diagnostics.interval:PT1M}")
     public void logInstanceDiagnostics() {
-        log.info(describe());
+        if (log.isInfoEnabled()) {
+            log.info(describe());
+        }
     }
 
     String describe() {
@@ -52,7 +54,7 @@ public class InstanceDiagnosticsJob {
     private static String hostName() {
         try {
             return InetAddress.getLocalHost().getHostName();
-        } catch (UnknownHostException e) {
+        } catch (UnknownHostException _) {
             return "unknown";
         }
     }

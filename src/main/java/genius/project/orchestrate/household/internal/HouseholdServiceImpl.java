@@ -217,7 +217,7 @@ class HouseholdServiceImpl implements HouseholdService {
     public void removeMember(UUID householdId, UUID userId, boolean deleteHousehold) {
         UUID actorId = currentUserProvider.getUserId();
         Household household = getHouseholdOrThrow(householdId);
-        Membership actor = requireMembership(householdId, actorId);
+        requireMembership(householdId, actorId);
 
         if (actorId.equals(userId)) {
             leave(household, actorId, deleteHousehold);
@@ -306,7 +306,7 @@ class HouseholdServiceImpl implements HouseholdService {
 
         String normalizedCode = code.trim().toUpperCase(Locale.ROOT);
         InvitationCode invitation = invitationCodeRepository.findByCode(normalizedCode)
-                .orElseThrow(() -> new InvitationCodeNotFoundException());
+                .orElseThrow(InvitationCodeNotFoundException::new);
         if (invitation.isExpiredAt(clock.instant())) {
             throw new InvitationCodeExpiredException();
         }

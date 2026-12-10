@@ -1,0 +1,2182 @@
+{
+  "name": "orchestrate",
+  "desc": "Схема бази даних застосунку Orchestrate (PostgreSQL 17, міграції Flyway V1-V15).",
+  "tables": [
+    {
+      "name": "public.users",
+      "type": "BASE TABLE",
+      "comment": "Акаунти користувачів. Тут лежить пошта, хеш пароля, роль і ознака анонімізації акаунта. Рядки користувачів з бази не видаляються, а анонімізуються, бо на них посилається історія виконань і обмінів.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер користувача (UUID). Створює застосунок."
+        },
+        {
+          "name": "display_name",
+          "type": "varchar(100)",
+          "nullable": false,
+          "comment": "Ім'я, яке бачать інші користувачі, до 100 символів."
+        },
+        {
+          "name": "email",
+          "type": "varchar(254)",
+          "nullable": false,
+          "comment": "Пошта, за якою користувач входить, до 254 символів. У двох користувачів не може бути однакової пошти. Зберігається малими літерами."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час реєстрації."
+        },
+        {
+          "name": "password_hash",
+          "type": "varchar(255)",
+          "nullable": true,
+          "comment": "Хеш пароля (алгоритм Argon2id). Сам пароль не зберігається. Порожнє значення означає акаунт без пароля, з ним увійти неможливо."
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true",
+          "comment": "TRUE, якщо користувач може входити, FALSE, якщо вхід заблоковано. За замовчуванням TRUE."
+        },
+        {
+          "name": "role",
+          "type": "varchar(20)",
+          "nullable": false,
+          "default": "'USER'::character varying",
+          "comment": "USER (звичайний користувач) або ADMIN (адміністратор системи). За замовчуванням USER."
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "comment": "Дата й час, коли акаунт анонімізовано. Порожнє значення означає активного користувача."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_users",
+          "def": "CREATE UNIQUE INDEX pk_users ON public.users USING btree (id)",
+          "table": "public.users",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук користувача за id."
+        },
+        {
+          "name": "uq_users_email",
+          "def": "CREATE UNIQUE INDEX uq_users_email ON public.users USING btree (email)",
+          "table": "public.users",
+          "columns": [
+            "email"
+          ],
+          "comment": "Індекс, який PostgreSQL створює сам для обмеження uq_users_email. Прискорює пошук користувача за поштою під час входу."
+        },
+        {
+          "name": "idx_users_deleted_at",
+          "def": "CREATE INDEX idx_users_deleted_at ON public.users USING btree (deleted_at)",
+          "table": "public.users",
+          "columns": [
+            "deleted_at"
+          ],
+          "comment": "Прискорює пошук активних користувачів, тобто тих, у кого deleted_at порожнє."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_users_role",
+          "type": "CHECK",
+          "def": "CHECK (((role)::text = ANY ((ARRAY['USER'::character varying, 'ADMIN'::character varying])::text[])))",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "role"
+          ],
+          "comment": "Колонка role приймає тільки USER або ADMIN."
+        },
+        {
+          "name": "pk_users",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два користувачі не можуть мати однаковий id, і id не може бути порожнім."
+        },
+        {
+          "name": "uq_users_email",
+          "type": "UNIQUE",
+          "def": "UNIQUE (email)",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "email"
+          ],
+          "comment": "Забороняє двом користувачам мати однакову пошту."
+        }
+      ]
+    },
+    {
+      "name": "public.households",
+      "type": "BASE TABLE",
+      "comment": "Домівки (групи людей, які ділять обов'язки). У кожної домівки є власник.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер домівки (UUID)."
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)",
+          "nullable": false,
+          "comment": "Назва домівки, до 120 символів."
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Власник домівки (користувач з таблиці users). Поки існує домівка, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення домівки."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_households",
+          "def": "CREATE UNIQUE INDEX pk_households ON public.households USING btree (id)",
+          "table": "public.households",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук домівки за id."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_households_owner",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.households",
+          "referenced_table": "public.users",
+          "columns": [
+            "owner_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує власника домівки з таблицею users. Користувача-власника видалити не можна, поки існує його домівка."
+        },
+        {
+          "name": "pk_households",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.households",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Дві домівки не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.memberships",
+      "type": "BASE TABLE",
+      "comment": "Хто в якій домівці живе. Один рядок означає одну людину в одній домівці. Одна людина не може бути в одній домівці двічі.",
+      "columns": [
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Домівка, до якої належить учасник. Якщо домівку видалити, її учасники видаляються разом з нею."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Користувач, який є учасником. Якщо користувача видалити, його членства видаляються разом з ним."
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час, коли людина приєдналась до домівки."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_memberships",
+          "def": "CREATE UNIQUE INDEX pk_memberships ON public.memberships USING btree (household_id, user_id)",
+          "table": "public.memberships",
+          "columns": [
+            "household_id",
+            "user_id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює перевірку, чи є людина в домівці, і пошук усіх учасників однієї домівки (household_id стоїть першим)."
+        },
+        {
+          "name": "idx_memberships_user",
+          "def": "CREATE INDEX idx_memberships_user ON public.memberships USING btree (user_id)",
+          "table": "public.memberships",
+          "columns": [
+            "user_id"
+          ],
+          "comment": "Прискорює пошук усіх домівок одного користувача."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_memberships_user",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.memberships",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує учасника з користувачем. Видалення користувача видаляє й усі його членства."
+        },
+        {
+          "name": "fk_memberships_household",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE",
+          "table": "public.memberships",
+          "referenced_table": "public.households",
+          "columns": [
+            "household_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує учасника з домівкою. Видалення домівки видаляє й усіх її учасників."
+        },
+        {
+          "name": "pk_memberships",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (household_id, user_id)",
+          "table": "public.memberships",
+          "referenced_table": "",
+          "columns": [
+            "household_id",
+            "user_id"
+          ],
+          "comment": "Первинний ключ по парі household_id і user_id. Через нього одна людина не може бути в одній домівці двічі."
+        }
+      ]
+    },
+    {
+      "name": "public.membership_permissions",
+      "type": "BASE TABLE",
+      "comment": "Права учасника в домівці. Один рядок означає одне право однієї людини в одній домівці. Те саме право не можна видати одній людині в одній домівці двічі.",
+      "columns": [
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Домівка, у якій діє право. Разом з user_id вказує на конкретного учасника домівки (таблиця memberships). Якщо учасника видалять з домівки, його права видаляються автоматично."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Користувач, якому видано право. Разом з household_id вказує на конкретного учасника домівки."
+        },
+        {
+          "name": "permission",
+          "type": "varchar(50)",
+          "nullable": false,
+          "comment": "Яке право видано. MANAGE_CHORES (керувати обов'язками), CONFIRM_COMPLETIONS (підтверджувати виконання), ASSIGN_PARTICIPANTS (вручну додавати людей до групи виконавців обов'язку), INVITE_MEMBERS (запрошувати людей у домівку), MANAGE_MEMBERS (керувати учасниками домівки, зокрема видавати їм права)."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_membership_permissions",
+          "def": "CREATE UNIQUE INDEX pk_membership_permissions ON public.membership_permissions USING btree (household_id, user_id, permission)",
+          "table": "public.membership_permissions",
+          "columns": [
+            "household_id",
+            "user_id",
+            "permission"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук усіх прав одного учасника домівки."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_membership_permissions_permission",
+          "type": "CHECK",
+          "def": "CHECK (((permission)::text = ANY ((ARRAY['MANAGE_CHORES'::character varying, 'CONFIRM_COMPLETIONS'::character varying, 'ASSIGN_PARTICIPANTS'::character varying, 'INVITE_MEMBERS'::character varying, 'MANAGE_MEMBERS'::character varying])::text[])))",
+          "table": "public.membership_permissions",
+          "referenced_table": "",
+          "columns": [
+            "permission"
+          ],
+          "comment": "Колонка permission приймає тільки MANAGE_CHORES, CONFIRM_COMPLETIONS, ASSIGN_PARTICIPANTS, INVITE_MEMBERS або MANAGE_MEMBERS."
+        },
+        {
+          "name": "fk_membership_permissions_membership",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (household_id, user_id) REFERENCES memberships(household_id, user_id) ON DELETE CASCADE",
+          "table": "public.membership_permissions",
+          "referenced_table": "public.memberships",
+          "columns": [
+            "household_id",
+            "user_id"
+          ],
+          "referenced_columns": [
+            "household_id",
+            "user_id"
+          ],
+          "comment": "Зв'язує право з учасником домівки. Якщо учасника видалити, його права видаляються разом з ним."
+        },
+        {
+          "name": "pk_membership_permissions",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (household_id, user_id, permission)",
+          "table": "public.membership_permissions",
+          "referenced_table": "",
+          "columns": [
+            "household_id",
+            "user_id",
+            "permission"
+          ],
+          "comment": "Первинний ключ по трійці household_id, user_id і permission. Через нього одне право не можна видати одній людині в одній домівці двічі."
+        }
+      ]
+    },
+    {
+      "name": "public.invitation_codes",
+      "type": "BASE TABLE",
+      "comment": "Код, за яким людина приєднується до домівки. У домівки може бути лише один код.",
+      "columns": [
+        {
+          "name": "code",
+          "type": "varchar(32)",
+          "nullable": false,
+          "comment": "Сам код, до 32 символів. Унікальний."
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Домівка, у яку запрошує код. Другий код для тієї самої домівки створити не можна. Якщо домівку видалити, її код видаляється."
+        },
+        {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Користувач, який створив код. Поки код існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення коду."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час, після яких код уже не діє."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_invitation_codes",
+          "def": "CREATE UNIQUE INDEX pk_invitation_codes ON public.invitation_codes USING btree (code)",
+          "table": "public.invitation_codes",
+          "columns": [
+            "code"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук коду, який людина ввела, щоб приєднатися до домівки."
+        },
+        {
+          "name": "uq_invitation_codes_household",
+          "def": "CREATE UNIQUE INDEX uq_invitation_codes_household ON public.invitation_codes USING btree (household_id)",
+          "table": "public.invitation_codes",
+          "columns": [
+            "household_id"
+          ],
+          "comment": "Індекс, який PostgreSQL створює сам для обмеження uq_invitation_codes_household. Прискорює пошук коду за домівкою."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_invitation_codes_creator",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.invitation_codes",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує код з користувачем, який його створив. Цього користувача видалити не можна, поки існує код."
+        },
+        {
+          "name": "fk_invitation_codes_household",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE",
+          "table": "public.invitation_codes",
+          "referenced_table": "public.households",
+          "columns": [
+            "household_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує код з домівкою. Видалення домівки видаляє й її код."
+        },
+        {
+          "name": "pk_invitation_codes",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (code)",
+          "table": "public.invitation_codes",
+          "referenced_table": "",
+          "columns": [
+            "code"
+          ],
+          "comment": "Первинний ключ по колонці code. Двох однакових кодів бути не може."
+        },
+        {
+          "name": "uq_invitation_codes_household",
+          "type": "UNIQUE",
+          "def": "UNIQUE (household_id)",
+          "table": "public.invitation_codes",
+          "referenced_table": "",
+          "columns": [
+            "household_id"
+          ],
+          "comment": "Забороняє мати два коди запрошення в одній домівці."
+        }
+      ]
+    },
+    {
+      "name": "public.chores",
+      "type": "BASE TABLE",
+      "comment": "Обов'язки домівки, наприклад прибирання кухні чи винесення сміття.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер обов'язку (UUID)."
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Домівка, якій належить обов'язок. Якщо домівку видалити, її обов'язки видаляються разом з усім, що до них прив'язано (група виконавців, черга, виконання, обміни)."
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)",
+          "nullable": false,
+          "comment": "Назва обов'язку, до 120 символів."
+        },
+        {
+          "name": "description",
+          "type": "varchar(1000)",
+          "nullable": true,
+          "comment": "Необов'язковий опис, до 1000 символів."
+        },
+        {
+          "name": "recurrence_days",
+          "type": "integer",
+          "nullable": false,
+          "comment": "Через скільки днів обов'язок повторюється, тобто довжина одного циклу. Число від 1 до 365."
+        },
+        {
+          "name": "requires_confirmation",
+          "type": "boolean",
+          "nullable": false,
+          "comment": "TRUE, якщо виконання має підтвердити інша людина. FALSE, якщо підтвердження не потрібне."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення обов'язку."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_chores",
+          "def": "CREATE UNIQUE INDEX pk_chores ON public.chores USING btree (id)",
+          "table": "public.chores",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук обов'язку за id."
+        },
+        {
+          "name": "idx_chores_household",
+          "def": "CREATE INDEX idx_chores_household ON public.chores USING btree (household_id)",
+          "table": "public.chores",
+          "columns": [
+            "household_id"
+          ],
+          "comment": "Прискорює пошук усіх обов'язків однієї домівки."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_chores_recurrence",
+          "type": "CHECK",
+          "def": "CHECK (((recurrence_days \u003e= 1) AND (recurrence_days \u003c= 365)))",
+          "table": "public.chores",
+          "referenced_table": "",
+          "columns": [
+            "recurrence_days"
+          ],
+          "comment": "Колонка recurrence_days має бути від 1 до 365 включно."
+        },
+        {
+          "name": "fk_chores_household",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE",
+          "table": "public.chores",
+          "referenced_table": "public.households",
+          "columns": [
+            "household_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує обов'язок з домівкою. Видалення домівки видаляє й усі її обов'язки."
+        },
+        {
+          "name": "pk_chores",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.chores",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два обов'язки не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.chore_participants",
+      "type": "BASE TABLE",
+      "comment": "Група виконавців обов'язку, тобто мешканці, які можуть його виконувати. Один рядок означає одну людину в групі одного обов'язку. Одна людина не може бути в групі одного обов'язку двічі.",
+      "columns": [
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Обов'язок, до групи якого належить людина. Якщо обов'язок видалити, рядок видаляється разом з ним."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Користувач у групі. Якщо користувача видалити, його участь у групах видаляється разом з ним."
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час, коли людина потрапила до групи."
+        },
+        {
+          "name": "added_by_admin",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "comment": "TRUE, якщо людину до групи додав адміністратор вручну. FALSE, якщо вона приєдналась сама. За замовчуванням FALSE."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_chore_participants",
+          "def": "CREATE UNIQUE INDEX pk_chore_participants ON public.chore_participants USING btree (chore_id, user_id)",
+          "table": "public.chore_participants",
+          "columns": [
+            "chore_id",
+            "user_id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює перевірку, чи є людина в групі обов'язку, і пошук усієї групи одного обов'язку (chore_id стоїть першим)."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_chore_participants_user",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.chore_participants",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує учасника групи з користувачем. Видалення користувача видаляє його участь у групах."
+        },
+        {
+          "name": "fk_chore_participants_chore",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE",
+          "table": "public.chore_participants",
+          "referenced_table": "public.chores",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує учасника групи з обов'язком. Видалення обов'язку видаляє й групу."
+        },
+        {
+          "name": "pk_chore_participants",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (chore_id, user_id)",
+          "table": "public.chore_participants",
+          "referenced_table": "",
+          "columns": [
+            "chore_id",
+            "user_id"
+          ],
+          "comment": "Первинний ключ по парі chore_id і user_id. Через нього одна людина не може бути в групі одного обов'язку двічі."
+        }
+      ]
+    },
+    {
+      "name": "public.rotation_schedules",
+      "type": "BASE TABLE",
+      "comment": "Стан черги по обов'язку, тобто хто зараз відповідальний і який іде цикл. Один рядок на один обов'язок. Сам порядок людей лежить у таблиці rotation_order.",
+      "columns": [
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Обов'язок, якому належить черга. Він же є унікальним номером рядка, тому в обов'язку не більше однієї черги. Якщо обов'язок видалити, його черга видаляється."
+        },
+        {
+          "name": "current_index",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "comment": "Позиція поточного відповідального в таблиці rotation_order (відлік з 0). Не може бути від'ємною."
+        },
+        {
+          "name": "current_cycle_number",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "comment": "Номер поточного циклу (відлік з 0). Не може бути від'ємним."
+        },
+        {
+          "name": "cycle_started_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час початку поточного циклу."
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "Лічильник змін рядка. Збільшується на 1 при кожній зміні. Якщо двоє одночасно змінюють цей рядок, друга зміна відхиляється, бо її значення version уже застаріло."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_rotation_schedules",
+          "def": "CREATE UNIQUE INDEX pk_rotation_schedules ON public.rotation_schedules USING btree (chore_id)",
+          "table": "public.rotation_schedules",
+          "columns": [
+            "chore_id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук черги за обов'язком."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_rotation_schedules_cycle",
+          "type": "CHECK",
+          "def": "CHECK ((current_cycle_number \u003e= 0))",
+          "table": "public.rotation_schedules",
+          "referenced_table": "",
+          "columns": [
+            "current_cycle_number"
+          ],
+          "comment": "Колонка current_cycle_number не може бути менше 0."
+        },
+        {
+          "name": "chk_rotation_schedules_index",
+          "type": "CHECK",
+          "def": "CHECK ((current_index \u003e= 0))",
+          "table": "public.rotation_schedules",
+          "referenced_table": "",
+          "columns": [
+            "current_index"
+          ],
+          "comment": "Колонка current_index не може бути менше 0."
+        },
+        {
+          "name": "fk_rotation_schedules_chore",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE",
+          "table": "public.rotation_schedules",
+          "referenced_table": "public.chores",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує чергу з обов'язком. Видалення обов'язку видаляє й чергу."
+        },
+        {
+          "name": "pk_rotation_schedules",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (chore_id)",
+          "table": "public.rotation_schedules",
+          "referenced_table": "",
+          "columns": [
+            "chore_id"
+          ],
+          "comment": "Первинний ключ по колонці chore_id. Через нього в одного обов'язку не може бути двох черг."
+        }
+      ]
+    },
+    {
+      "name": "public.rotation_order",
+      "type": "BASE TABLE",
+      "comment": "Порядок людей у черзі по обов'язку. Один рядок означає одну людину на одній позиції.",
+      "columns": [
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Черга (за номером обов'язку), до якої належить рядок. Якщо чергу видалити, видаляється й порядок."
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false,
+          "comment": "Номер у черзі. Перша людина має 0. Не може бути від'ємним."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Людина, яка стоїть на цій позиції. Якщо користувача видалити, його рядок у порядку видаляється."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_rotation_order",
+          "def": "CREATE UNIQUE INDEX pk_rotation_order ON public.rotation_order USING btree (chore_id, \"position\")",
+          "table": "public.rotation_order",
+          "columns": [
+            "chore_id",
+            "position"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює читання всієї черги одного обов'язку по порядку позицій."
+        },
+        {
+          "name": "uq_rotation_order_user",
+          "def": "CREATE UNIQUE INDEX uq_rotation_order_user ON public.rotation_order USING btree (chore_id, user_id)",
+          "table": "public.rotation_order",
+          "columns": [
+            "chore_id",
+            "user_id"
+          ],
+          "comment": "Індекс, який PostgreSQL створює сам для обмеження uq_rotation_order_user. Прискорює пошук позиції конкретної людини в черзі обов'язку."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_rotation_order_position",
+          "type": "CHECK",
+          "def": "CHECK ((\"position\" \u003e= 0))",
+          "table": "public.rotation_order",
+          "referenced_table": "",
+          "columns": [
+            "position"
+          ],
+          "comment": "Колонка position не може бути менше 0."
+        },
+        {
+          "name": "fk_rotation_order_user",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.rotation_order",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує позицію в порядку з користувачем. Видалення користувача видаляє його позицію."
+        },
+        {
+          "name": "fk_rotation_order_schedule",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES rotation_schedules(chore_id) ON DELETE CASCADE",
+          "table": "public.rotation_order",
+          "referenced_table": "public.rotation_schedules",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "chore_id"
+          ],
+          "comment": "Зв'язує порядок з чергою. Видалення черги видаляє й порядок."
+        },
+        {
+          "name": "pk_rotation_order",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (chore_id, \"position\")",
+          "table": "public.rotation_order",
+          "referenced_table": "",
+          "columns": [
+            "chore_id",
+            "position"
+          ],
+          "comment": "Первинний ключ по парі chore_id і position. Через нього в черзі одного обов'язку дві людини не можуть стояти на одній позиції."
+        },
+        {
+          "name": "uq_rotation_order_user",
+          "type": "UNIQUE",
+          "def": "UNIQUE (chore_id, user_id)",
+          "table": "public.rotation_order",
+          "referenced_table": "",
+          "columns": [
+            "chore_id",
+            "user_id"
+          ],
+          "comment": "Забороняє ставити одну людину в чергу одного обов'язку двічі."
+        }
+      ]
+    },
+    {
+      "name": "public.chore_completions",
+      "type": "BASE TABLE",
+      "comment": "Відмітки про виконання обов'язків та їх підтвердження. Один рядок означає одну відмітку.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер відмітки (UUID)."
+        },
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Обов'язок, який виконано. Якщо обов'язок видалити, його відмітки видаляються разом з ним."
+        },
+        {
+          "name": "completed_by_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Хто виконав. Поки відмітка існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час, коли виконавець відмітив виконання."
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "nullable": false,
+          "comment": "Стан відмітки. NOT_REQUIRED (підтвердження не потрібне), PENDING (чекає підтвердження), CONFIRMED (підтверджено), REJECTED (відхилено)."
+        },
+        {
+          "name": "confirmed_by_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "comment": "Хто підтвердив або відхилив. Заповнене тільки в статусах CONFIRMED і REJECTED, в інших статусах порожнє. Поки відмітка існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "comment": "Дата й час підтвердження або відхилення. Заповнене тільки в статусах CONFIRMED і REJECTED, в інших статусах порожнє."
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "Лічильник змін рядка. Збільшується на 1 при кожній зміні. Якщо двоє одночасно змінюють цей рядок, друга зміна відхиляється, бо її значення version уже застаріло."
+        },
+        {
+          "name": "cycle_number",
+          "type": "integer",
+          "nullable": true,
+          "comment": "Номер циклу черги, у якому відмічено виконання. Не може бути від'ємним. Порожнє в рядках, створених до міграції V8, бо тоді номер циклу не зберігався і відновити його неможливо."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_chore_completions",
+          "def": "CREATE UNIQUE INDEX pk_chore_completions ON public.chore_completions USING btree (id)",
+          "table": "public.chore_completions",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук відмітки за id, наприклад під час підтвердження."
+        },
+        {
+          "name": "idx_chore_completions_chore",
+          "def": "CREATE INDEX idx_chore_completions_chore ON public.chore_completions USING btree (chore_id)",
+          "table": "public.chore_completions",
+          "columns": [
+            "chore_id"
+          ],
+          "comment": "Прискорює пошук усіх відміток одного обов'язку."
+        },
+        {
+          "name": "idx_chore_completions_status_completed_at",
+          "def": "CREATE INDEX idx_chore_completions_status_completed_at ON public.chore_completions USING btree (status, completed_at)",
+          "table": "public.chore_completions",
+          "columns": [
+            "status",
+            "completed_at"
+          ],
+          "comment": "Прискорює пошук відміток за статусом і часом виконання, наприклад відміток зі статусом PENDING, які чекають підтвердження давно. Цим користуються нагадування про непідтверджені виконання і список виконань."
+        },
+        {
+          "name": "uq_chore_completions_chore_cycle",
+          "def": "CREATE UNIQUE INDEX uq_chore_completions_chore_cycle ON public.chore_completions USING btree (chore_id, cycle_number) WHERE ((status)::text \u003c\u003e 'REJECTED'::text)",
+          "table": "public.chore_completions",
+          "columns": [
+            "chore_id",
+            "cycle_number"
+          ],
+          "comment": "Забороняє мати в одному циклі одного обов'язку дві відмітки, якщо жодна з них не REJECTED. Відхилена відмітка не заважає відмітити виконання ще раз у тому самому циклі. Рядки з порожнім cycle_number (створені до V8) цією перевіркою не охоплюються."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_chore_completions_confirmation",
+          "type": "CHECK",
+          "def": "CHECK (((((status)::text = ANY ((ARRAY['CONFIRMED'::character varying, 'REJECTED'::character varying])::text[])) AND (confirmed_by_user_id IS NOT NULL) AND (confirmed_at IS NOT NULL)) OR (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'NOT_REQUIRED'::character varying])::text[])) AND (confirmed_by_user_id IS NULL) AND (confirmed_at IS NULL))))",
+          "table": "public.chore_completions",
+          "referenced_table": "",
+          "columns": [
+            "status",
+            "confirmed_by_user_id",
+            "confirmed_at"
+          ],
+          "comment": "Якщо status дорівнює CONFIRMED або REJECTED, колонки confirmed_by_user_id і confirmed_at обидві заповнені. Якщо status дорівнює PENDING або NOT_REQUIRED, обидві порожні. Інші комбінації база не приймає."
+        },
+        {
+          "name": "chk_chore_completions_cycle_number",
+          "type": "CHECK",
+          "def": "CHECK ((cycle_number \u003e= 0))",
+          "table": "public.chore_completions",
+          "referenced_table": "",
+          "columns": [
+            "cycle_number"
+          ],
+          "comment": "Колонка cycle_number не може бути менше 0."
+        },
+        {
+          "name": "chk_chore_completions_status",
+          "type": "CHECK",
+          "def": "CHECK (((status)::text = ANY ((ARRAY['NOT_REQUIRED'::character varying, 'PENDING'::character varying, 'CONFIRMED'::character varying, 'REJECTED'::character varying])::text[])))",
+          "table": "public.chore_completions",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ],
+          "comment": "Колонка status приймає тільки NOT_REQUIRED, PENDING, CONFIRMED або REJECTED."
+        },
+        {
+          "name": "fk_chore_completions_confirmer",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (confirmed_by_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.chore_completions",
+          "referenced_table": "public.users",
+          "columns": [
+            "confirmed_by_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує відмітку з тим, хто підтвердив або відхилив. Цього користувача видалити не можна, поки існує відмітка."
+        },
+        {
+          "name": "fk_chore_completions_executor",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (completed_by_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.chore_completions",
+          "referenced_table": "public.users",
+          "columns": [
+            "completed_by_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує відмітку з тим, хто виконав. Цього користувача видалити не можна, поки існує відмітка."
+        },
+        {
+          "name": "fk_chore_completions_chore",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE",
+          "table": "public.chore_completions",
+          "referenced_table": "public.chores",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує відмітку з обов'язком. Видалення обов'язку видаляє й усі його відмітки."
+        },
+        {
+          "name": "pk_chore_completions",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.chore_completions",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Дві відмітки не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.swap_requests",
+      "type": "BASE TABLE",
+      "comment": "Запити на обмін чергою. Одна людина пропонує іншій помінятися чергою на обов'язок.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер запиту (UUID)."
+        },
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Обов'язок, чергою на який міняються. Якщо обов'язок видалити, його запити видаляються разом з ним."
+        },
+        {
+          "name": "initiator_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Хто пропонує обмін. Поки запит існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "receiver_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Кому пропонують обмін. Поки запит існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "nullable": false,
+          "comment": "PENDING (чекає відповіді), ACCEPTED (прийнято) або REJECTED (відхилено)."
+        },
+        {
+          "name": "swap_type",
+          "type": "varchar(20)",
+          "nullable": false,
+          "comment": "PERMANENT (обмін назавжди) або TEMPORARY (обмін лише на один цикл)."
+        },
+        {
+          "name": "cycle_number",
+          "type": "integer",
+          "nullable": true,
+          "comment": "Номер циклу, у якому діє тимчасовий обмін. Заповнене тільки для TEMPORARY, для PERMANENT порожнє."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення запиту. З міграції V9 зберігається з часовою зоною. Значення, записані раніше без зони, вважаються UTC."
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "Лічильник змін рядка. Збільшується на 1 при кожній зміні. Якщо двоє одночасно змінюють цей рядок, друга зміна відхиляється, бо її значення version уже застаріло."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_swap_requests",
+          "def": "CREATE UNIQUE INDEX pk_swap_requests ON public.swap_requests USING btree (id)",
+          "table": "public.swap_requests",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук запиту за id, наприклад коли отримувач приймає чи відхиляє його."
+        },
+        {
+          "name": "idx_swap_requests_chore",
+          "def": "CREATE INDEX idx_swap_requests_chore ON public.swap_requests USING btree (chore_id)",
+          "table": "public.swap_requests",
+          "columns": [
+            "chore_id"
+          ],
+          "comment": "Прискорює пошук усіх запитів на обмін одного обов'язку."
+        },
+        {
+          "name": "idx_swap_requests_pending",
+          "def": "CREATE INDEX idx_swap_requests_pending ON public.swap_requests USING btree (chore_id, initiator_user_id, receiver_user_id, status)",
+          "table": "public.swap_requests",
+          "columns": [
+            "chore_id",
+            "initiator_user_id",
+            "receiver_user_id",
+            "status"
+          ],
+          "comment": "Прискорює пошук запиту за обов'язком, ініціатором, отримувачем і статусом. Потрібен, щоб швидко перевіряти, чи такий запит уже існує."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_swap_requests_cycle_number",
+          "type": "CHECK",
+          "def": "CHECK (((((swap_type)::text = 'TEMPORARY'::text) AND (cycle_number IS NOT NULL)) OR (((swap_type)::text = 'PERMANENT'::text) AND (cycle_number IS NULL))))",
+          "table": "public.swap_requests",
+          "referenced_table": "",
+          "columns": [
+            "swap_type",
+            "cycle_number"
+          ],
+          "comment": "Для TEMPORARY колонка cycle_number обов'язкова, для PERMANENT вона має бути порожньою."
+        },
+        {
+          "name": "chk_swap_requests_initiator_receiver",
+          "type": "CHECK",
+          "def": "CHECK ((initiator_user_id \u003c\u003e receiver_user_id))",
+          "table": "public.swap_requests",
+          "referenced_table": "",
+          "columns": [
+            "initiator_user_id",
+            "receiver_user_id"
+          ],
+          "comment": "initiator_user_id і receiver_user_id мають бути різними людьми. Пропонувати обмін самому собі не можна."
+        },
+        {
+          "name": "chk_swap_requests_status",
+          "type": "CHECK",
+          "def": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'ACCEPTED'::character varying, 'REJECTED'::character varying])::text[])))",
+          "table": "public.swap_requests",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ],
+          "comment": "Колонка status приймає тільки PENDING, ACCEPTED або REJECTED."
+        },
+        {
+          "name": "chk_swap_requests_swap_type",
+          "type": "CHECK",
+          "def": "CHECK (((swap_type)::text = ANY ((ARRAY['PERMANENT'::character varying, 'TEMPORARY'::character varying])::text[])))",
+          "table": "public.swap_requests",
+          "referenced_table": "",
+          "columns": [
+            "swap_type"
+          ],
+          "comment": "Колонка swap_type приймає тільки PERMANENT або TEMPORARY."
+        },
+        {
+          "name": "fk_swap_requests_initiator",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (initiator_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.swap_requests",
+          "referenced_table": "public.users",
+          "columns": [
+            "initiator_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує запит з тим, хто його створив. Цього користувача видалити не можна, поки існує запит."
+        },
+        {
+          "name": "fk_swap_requests_receiver",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (receiver_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.swap_requests",
+          "referenced_table": "public.users",
+          "columns": [
+            "receiver_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує запит з тим, кому він адресований. Цього користувача видалити не можна, поки існує запит."
+        },
+        {
+          "name": "fk_swap_requests_chore",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE",
+          "table": "public.swap_requests",
+          "referenced_table": "public.chores",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує запит з обов'язком. Видалення обов'язку видаляє й усі його запити."
+        },
+        {
+          "name": "pk_swap_requests",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.swap_requests",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два запити не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.scheduled_swaps",
+      "type": "BASE TABLE",
+      "comment": "Погоджений тимчасовий обмін, який діє лише в одному вказаному циклі. Базовий порядок черги він не змінює.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер запису (UUID)."
+        },
+        {
+          "name": "chore_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Обов'язок, якого стосується обмін. Якщо обов'язок видалити, запис видаляється разом з ним."
+        },
+        {
+          "name": "from_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Кого замінюють у цьому циклі. Поки запис існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "to_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Хто замінює. Поки запис існує, цього користувача видалити з бази не вдасться."
+        },
+        {
+          "name": "cycle_number",
+          "type": "integer",
+          "nullable": false,
+          "comment": "Номер циклу, у якому діє обмін. Не може бути від'ємним. Коли починається наступний цикл, запис уже не діє і прибирається."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення запису."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_scheduled_swaps",
+          "def": "CREATE UNIQUE INDEX pk_scheduled_swaps ON public.scheduled_swaps USING btree (id)",
+          "table": "public.scheduled_swaps",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук запису за id."
+        },
+        {
+          "name": "idx_scheduled_swaps_chore_cycle",
+          "def": "CREATE INDEX idx_scheduled_swaps_chore_cycle ON public.scheduled_swaps USING btree (chore_id, cycle_number)",
+          "table": "public.scheduled_swaps",
+          "columns": [
+            "chore_id",
+            "cycle_number"
+          ],
+          "comment": "Прискорює пошук відкладених обмінів одного обов'язку в конкретному циклі і видалення застарілих."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_scheduled_swaps_cycle_number",
+          "type": "CHECK",
+          "def": "CHECK ((cycle_number \u003e= 0))",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "",
+          "columns": [
+            "cycle_number"
+          ],
+          "comment": "Колонка cycle_number не може бути менше 0."
+        },
+        {
+          "name": "chk_scheduled_swaps_participants",
+          "type": "CHECK",
+          "def": "CHECK ((from_user_id \u003c\u003e to_user_id))",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "",
+          "columns": [
+            "from_user_id",
+            "to_user_id"
+          ],
+          "comment": "from_user_id і to_user_id мають бути різними людьми."
+        },
+        {
+          "name": "fk_scheduled_swaps_from",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "public.users",
+          "columns": [
+            "from_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує обмін з тим, кого замінюють. Цього користувача видалити не можна, поки існує запис."
+        },
+        {
+          "name": "fk_scheduled_swaps_to",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (to_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "public.users",
+          "columns": [
+            "to_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує обмін з тим, хто замінює. Цього користувача видалити не можна, поки існує запис."
+        },
+        {
+          "name": "fk_scheduled_swaps_chore",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "public.chores",
+          "columns": [
+            "chore_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує обмін з обов'язком. Видалення обов'язку видаляє й його відкладені обміни."
+        },
+        {
+          "name": "pk_scheduled_swaps",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.scheduled_swaps",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два записи не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.audit_log",
+      "type": "BASE TABLE",
+      "comment": "Журнал викликів методів застосунку, позначених @AuditAction. Один рядок означає один виклик. Таблиця не має зв'язків з іншими таблицями, тому записи лишаються навіть після видалення користувача.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер запису (UUID)."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час початку виклику."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true,
+          "comment": "Номер користувача, який викликав метод. Це просто збережене значення, зв'язку з таблицею users немає. Порожнє, якщо викликав неавторизований користувач."
+        },
+        {
+          "name": "action",
+          "type": "varchar(100)",
+          "nullable": false,
+          "comment": "Назва операції, задана в @AuditAction, до 100 символів."
+        },
+        {
+          "name": "method_name",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "Клас і метод у форматі Клас.метод."
+        },
+        {
+          "name": "arguments",
+          "type": "varchar(4000)",
+          "nullable": true,
+          "comment": "Аргументи виклику текстом, до 4000 символів (довші обрізаються). Порожнє, якщо запис аргументів вимкнено."
+        },
+        {
+          "name": "result",
+          "type": "varchar(4000)",
+          "nullable": true,
+          "comment": "Результат виклику текстом, до 4000 символів. Порожнє, якщо метод нічого не повертає або завершився помилкою."
+        },
+        {
+          "name": "success",
+          "type": "boolean",
+          "nullable": false,
+          "comment": "TRUE, якщо метод завершився без помилки. FALSE, якщо він викинув виняток."
+        },
+        {
+          "name": "error_type",
+          "type": "varchar(255)",
+          "nullable": true,
+          "comment": "Повна назва класу помилки. Заповнене тільки коли success дорівнює FALSE."
+        },
+        {
+          "name": "error_message",
+          "type": "varchar(2000)",
+          "nullable": true,
+          "comment": "Текст помилки, до 2000 символів."
+        },
+        {
+          "name": "duration_ms",
+          "type": "bigint",
+          "nullable": false,
+          "comment": "Скільки мілісекунд тривав виклик. Не може бути від'ємним."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_audit_log",
+          "def": "CREATE UNIQUE INDEX pk_audit_log ON public.audit_log USING btree (id)",
+          "table": "public.audit_log",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук запису журналу за id."
+        },
+        {
+          "name": "idx_audit_log_occurred_at",
+          "def": "CREATE INDEX idx_audit_log_occurred_at ON public.audit_log USING btree (occurred_at)",
+          "table": "public.audit_log",
+          "columns": [
+            "occurred_at"
+          ],
+          "comment": "Прискорює пошук записів за часом виклику."
+        },
+        {
+          "name": "idx_audit_log_user",
+          "def": "CREATE INDEX idx_audit_log_user ON public.audit_log USING btree (user_id)",
+          "table": "public.audit_log",
+          "columns": [
+            "user_id"
+          ],
+          "comment": "Прискорює пошук записів одного користувача."
+        },
+        {
+          "name": "idx_audit_log_action",
+          "def": "CREATE INDEX idx_audit_log_action ON public.audit_log USING btree (action)",
+          "table": "public.audit_log",
+          "columns": [
+            "action"
+          ],
+          "comment": "Прискорює пошук записів однієї операції."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_audit_log_duration",
+          "type": "CHECK",
+          "def": "CHECK ((duration_ms \u003e= 0))",
+          "table": "public.audit_log",
+          "referenced_table": "",
+          "columns": [
+            "duration_ms"
+          ],
+          "comment": "Колонка duration_ms не може бути менше 0."
+        },
+        {
+          "name": "chk_audit_log_outcome",
+          "type": "CHECK",
+          "def": "CHECK ((((success = true) AND (error_type IS NULL) AND (error_message IS NULL)) OR ((success = false) AND (error_type IS NOT NULL))))",
+          "table": "public.audit_log",
+          "referenced_table": "",
+          "columns": [
+            "success",
+            "error_type",
+            "error_message"
+          ],
+          "comment": "Якщо success дорівнює TRUE, error_type і error_message порожні. Якщо success дорівнює FALSE, error_type обов'язково заповнений."
+        },
+        {
+          "name": "pk_audit_log",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.audit_log",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два записи журналу не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.image_analyses",
+      "type": "BASE TABLE",
+      "comment": "Історія аналізів фото кімнат за допомогою моделі. Один рядок означає один виклик моделі. Пов'язана лише з домівкою, зв'язку з користувачем немає.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер аналізу (UUID)."
+        },
+        {
+          "name": "file_name",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "Назва завантаженого файлу, до 255 символів."
+        },
+        {
+          "name": "content_type",
+          "type": "varchar(100)",
+          "nullable": false,
+          "comment": "Тип файлу (наприклад image/jpeg), до 100 символів."
+        },
+        {
+          "name": "photo_status",
+          "type": "varchar(20)",
+          "nullable": false,
+          "comment": "Чи придатне фото для аналізу. USABLE (придатне), POOR_QUALITY (низька якість), NOT_A_ROOM (на фото не кімната)."
+        },
+        {
+          "name": "dominant_zone",
+          "type": "varchar(20)",
+          "nullable": false,
+          "comment": "Яка зона переважає на фото. KITCHEN (кухня), BATHROOM (ванна), LIVING_ROOM (вітальня), BEDROOM (спальня), HALLWAY (коридор), BALCONY (балкон), OTHER (інше)."
+        },
+        {
+          "name": "summary",
+          "type": "varchar(500)",
+          "nullable": false,
+          "comment": "Короткий підсумок від моделі, до 500 символів."
+        },
+        {
+          "name": "suggestions_json",
+          "type": "varchar(8000)",
+          "nullable": false,
+          "comment": "Список пропозицій від моделі, збережений як JSON-текст, до 8000 символів."
+        },
+        {
+          "name": "model",
+          "type": "varchar(100)",
+          "nullable": false,
+          "comment": "Назва моделі, яка робила аналіз."
+        },
+        {
+          "name": "fallback",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "comment": "TRUE, якщо результат узято з резервного значення, а не від моделі. За замовчуванням FALSE."
+        },
+        {
+          "name": "processing_time_ms",
+          "type": "bigint",
+          "nullable": false,
+          "comment": "Скільки мілісекунд тривала обробка. Не може бути від'ємним."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час створення аналізу."
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Домівка, для якої зроблено аналіз (додано в V13). Якщо домівку видалити, її аналізи видаляються разом з нею."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_image_analyses",
+          "def": "CREATE UNIQUE INDEX pk_image_analyses ON public.image_analyses USING btree (id)",
+          "table": "public.image_analyses",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук аналізу за id."
+        },
+        {
+          "name": "idx_image_analyses_created_at",
+          "def": "CREATE INDEX idx_image_analyses_created_at ON public.image_analyses USING btree (created_at)",
+          "table": "public.image_analyses",
+          "columns": [
+            "created_at"
+          ],
+          "comment": "Прискорює пошук аналізів за часом створення."
+        },
+        {
+          "name": "idx_image_analyses_photo_status",
+          "def": "CREATE INDEX idx_image_analyses_photo_status ON public.image_analyses USING btree (photo_status)",
+          "table": "public.image_analyses",
+          "columns": [
+            "photo_status"
+          ],
+          "comment": "Прискорює пошук аналізів за статусом фото."
+        },
+        {
+          "name": "idx_image_analyses_dominant_zone",
+          "def": "CREATE INDEX idx_image_analyses_dominant_zone ON public.image_analyses USING btree (dominant_zone)",
+          "table": "public.image_analyses",
+          "columns": [
+            "dominant_zone"
+          ],
+          "comment": "Прискорює пошук аналізів за зоною."
+        },
+        {
+          "name": "idx_image_analyses_household_created_at",
+          "def": "CREATE INDEX idx_image_analyses_household_created_at ON public.image_analyses USING btree (household_id, created_at)",
+          "table": "public.image_analyses",
+          "columns": [
+            "household_id",
+            "created_at"
+          ],
+          "comment": "Прискорює показ історії аналізів однієї домівки від найновіших."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_image_analyses_dominant_zone",
+          "type": "CHECK",
+          "def": "CHECK (((dominant_zone)::text = ANY ((ARRAY['KITCHEN'::character varying, 'BATHROOM'::character varying, 'LIVING_ROOM'::character varying, 'BEDROOM'::character varying, 'HALLWAY'::character varying, 'BALCONY'::character varying, 'OTHER'::character varying])::text[])))",
+          "table": "public.image_analyses",
+          "referenced_table": "",
+          "columns": [
+            "dominant_zone"
+          ],
+          "comment": "Колонка dominant_zone приймає тільки KITCHEN, BATHROOM, LIVING_ROOM, BEDROOM, HALLWAY, BALCONY або OTHER."
+        },
+        {
+          "name": "chk_image_analyses_photo_status",
+          "type": "CHECK",
+          "def": "CHECK (((photo_status)::text = ANY ((ARRAY['USABLE'::character varying, 'POOR_QUALITY'::character varying, 'NOT_A_ROOM'::character varying])::text[])))",
+          "table": "public.image_analyses",
+          "referenced_table": "",
+          "columns": [
+            "photo_status"
+          ],
+          "comment": "Колонка photo_status приймає тільки USABLE, POOR_QUALITY або NOT_A_ROOM."
+        },
+        {
+          "name": "chk_image_analyses_processing_time",
+          "type": "CHECK",
+          "def": "CHECK ((processing_time_ms \u003e= 0))",
+          "table": "public.image_analyses",
+          "referenced_table": "",
+          "columns": [
+            "processing_time_ms"
+          ],
+          "comment": "Колонка processing_time_ms не може бути менше 0."
+        },
+        {
+          "name": "fk_image_analyses_household",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE",
+          "table": "public.image_analyses",
+          "referenced_table": "public.households",
+          "columns": [
+            "household_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує аналіз з домівкою. Видалення домівки видаляє й усі її аналізи."
+        },
+        {
+          "name": "pk_image_analyses",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.image_analyses",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два аналізи не можуть мати однаковий id."
+        }
+      ]
+    },
+    {
+      "name": "public.refresh_tokens",
+      "type": "BASE TABLE",
+      "comment": "Токени для оновлення входу без повторного введення пароля. У базі лежить тільки хеш токена, сам токен не зберігається.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Унікальний номер запису (UUID)."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "comment": "Користувач, якому видано токен. Якщо користувача видалити, його токени видаляються разом з ним."
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "nullable": false,
+          "comment": "Хеш токена, 64 символи. Не може повторюватись у двох записах."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час видачі токена."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "comment": "Дата й час, після яких токен не діє. Має бути пізніше за created_at."
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "comment": "Дата й час відкликання токена. Порожнє, якщо токен не відкликано."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pk_refresh_tokens",
+          "def": "CREATE UNIQUE INDEX pk_refresh_tokens ON public.refresh_tokens USING btree (id)",
+          "table": "public.refresh_tokens",
+          "columns": [
+            "id"
+          ],
+          "comment": "Індекс первинного ключа, PostgreSQL створює його сам. Прискорює пошук запису токена за id."
+        },
+        {
+          "name": "uq_refresh_tokens_token_hash",
+          "def": "CREATE UNIQUE INDEX uq_refresh_tokens_token_hash ON public.refresh_tokens USING btree (token_hash)",
+          "table": "public.refresh_tokens",
+          "columns": [
+            "token_hash"
+          ],
+          "comment": "Індекс, який PostgreSQL створює сам для обмеження uq_refresh_tokens_token_hash. Прискорює пошук токена за хешем, коли клієнт оновлює вхід."
+        },
+        {
+          "name": "idx_refresh_tokens_user_id",
+          "def": "CREATE INDEX idx_refresh_tokens_user_id ON public.refresh_tokens USING btree (user_id)",
+          "table": "public.refresh_tokens",
+          "columns": [
+            "user_id"
+          ],
+          "comment": "Прискорює пошук усіх токенів одного користувача."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_refresh_tokens_expiry",
+          "type": "CHECK",
+          "def": "CHECK ((expires_at \u003e created_at))",
+          "table": "public.refresh_tokens",
+          "referenced_table": "",
+          "columns": [
+            "expires_at",
+            "created_at"
+          ],
+          "comment": "Колонка expires_at має бути пізніше за created_at."
+        },
+        {
+          "name": "fk_refresh_tokens_user",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.refresh_tokens",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ],
+          "comment": "Зв'язує токен з користувачем. Видалення користувача видаляє й усі його токени."
+        },
+        {
+          "name": "pk_refresh_tokens",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.refresh_tokens",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ],
+          "comment": "Первинний ключ по колонці id. Два записи не можуть мати однаковий id."
+        },
+        {
+          "name": "uq_refresh_tokens_token_hash",
+          "type": "UNIQUE",
+          "def": "UNIQUE (token_hash)",
+          "table": "public.refresh_tokens",
+          "referenced_table": "",
+          "columns": [
+            "token_hash"
+          ],
+          "comment": "Забороняє двом записам мати однаковий хеш токена."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "table": "public.households",
+      "columns": [
+        "owner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.memberships",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.memberships",
+      "columns": [
+        "household_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.households",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.membership_permissions",
+      "columns": [
+        "household_id",
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.memberships",
+      "parent_columns": [
+        "household_id",
+        "user_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (household_id, user_id) REFERENCES memberships(household_id, user_id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.invitation_codes",
+      "columns": [
+        "created_by_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.invitation_codes",
+      "columns": [
+        "household_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.households",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.chores",
+      "columns": [
+        "household_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.households",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.chore_participants",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.chore_participants",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.chores",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.rotation_schedules",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.chores",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.rotation_order",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.rotation_order",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.rotation_schedules",
+      "parent_columns": [
+        "chore_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES rotation_schedules(chore_id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.chore_completions",
+      "columns": [
+        "confirmed_by_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (confirmed_by_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.chore_completions",
+      "columns": [
+        "completed_by_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (completed_by_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.chore_completions",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.chores",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.swap_requests",
+      "columns": [
+        "initiator_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (initiator_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.swap_requests",
+      "columns": [
+        "receiver_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (receiver_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.swap_requests",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.chores",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.scheduled_swaps",
+      "columns": [
+        "from_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.scheduled_swaps",
+      "columns": [
+        "to_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (to_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.scheduled_swaps",
+      "columns": [
+        "chore_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.chores",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.image_analyses",
+      "columns": [
+        "household_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.households",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.refresh_tokens",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    }
+  ],
+  "driver": {
+    "name": "postgres",
+    "database_version": "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "meta": {
+      "current_schema": "public",
+      "search_paths": [
+        "orchestrate",
+        "public"
+      ],
+      "dict": {
+        "Functions": "Stored procedures and functions"
+      }
+    }
+  }
+}

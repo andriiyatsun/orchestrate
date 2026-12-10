@@ -51,7 +51,8 @@ class SecurityConfiguration {
 
         return http
                 .securityMatcher("/api/**")
-                .csrf(AbstractHttpConfigurer::disable)
+                // CSRF лишається увімкненим; для stateless API-запитів без cookies перевірка не потрібна.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))

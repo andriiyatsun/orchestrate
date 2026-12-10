@@ -45,6 +45,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final String ERRORS_FIELD = "errors";
+
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final URI ABOUT_BLANK = URI.create("about:blank");
@@ -91,7 +93,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Invalid request parameters",
                 "One or more request parameters are invalid.",
                 "CONSTRAINT_VIOLATION", request.getRequestURI());
-        body.setProperty("errors", errors);
+        body.setProperty(ERRORS_FIELD, errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -114,7 +116,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         ProblemDetail body = Problems.create(HttpStatus.BAD_REQUEST, "Validation failed",
                 "Request body failed validation.", "VALIDATION_FAILED", requestUri(request));
-        body.setProperty("errors", errors);
+        body.setProperty(ERRORS_FIELD, errors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -128,7 +130,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, String> fieldError = bodyFieldError(ex);
         if (fieldError != null) {
             body.setDetail("Request body contains an invalid or unknown field.");
-            body.setProperty("errors", List.of(fieldError));
+            body.setProperty(ERRORS_FIELD, List.of(fieldError));
         }
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);

@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import org.springframework.web.util.UriComponentsBuilder;
+
 
 import java.net.URI;
 import java.util.List;
@@ -43,13 +42,11 @@ public class ChoreController {
     @Operation(summary = "Створити обов'язок",
             description = "Новий обов'язок без учасників позначається як такий, що потребує уваги (needsAttention = true), "
                     + "доки хтось не приєднається до його виконання.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Обов'язок створено",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = ChoreResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)")
-    })
+        @ApiResponse(responseCode = "201", description = "Обов'язок створено",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = ChoreResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)")
     @PostMapping
     public ResponseEntity<ChoreResponse> createChore(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                      @PathVariable UUID householdId,
@@ -69,10 +66,8 @@ public class ChoreController {
 
     @Operation(summary = "Отримати список обов'язків дому",
             description = "Лише для учасників дому; відсортовані за часом створення.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Список обов'язків"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)")
-    })
+        @ApiResponse(responseCode = "200", description = "Список обов'язків")
+    @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)")
     @GetMapping
     public List<ChoreResponse> listChores(
             @Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
@@ -81,10 +76,8 @@ public class ChoreController {
     }
 
     @Operation(summary = "Отримати обов'язок за ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Обов'язок знайдено"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Обов'язок знайдено")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (RESOURCE_NOT_FOUND)")
     @GetMapping("/{choreId}")
     public ChoreResponse getChore(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                   @PathVariable UUID householdId,
@@ -94,12 +87,10 @@ public class ChoreController {
     }
 
     @Operation(summary = "Змінити обов'язок", description = "Повна заміна назви, опису, інтервалу та ознаки підтвердження.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Обов'язок оновлено"),
-            @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено в цьому домі (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Обов'язок оновлено")
+    @ApiResponse(responseCode = "400", description = "Некоректні вхідні дані (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено в цьому домі (RESOURCE_NOT_FOUND)")
     @PutMapping("/{choreId}")
     public ChoreResponse updateChore(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                      @PathVariable UUID householdId,
@@ -116,11 +107,9 @@ public class ChoreController {
     }
 
     @Operation(summary = "Видалити обов'язок")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Обов'язок видалено"),
-            @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено в цьому домі (RESOURCE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "204", description = "Обов'язок видалено")
+    @ApiResponse(responseCode = "403", description = "Бракує права MANAGE_CHORES (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено в цьому домі (RESOURCE_NOT_FOUND)")
     @DeleteMapping("/{choreId}")
     public ResponseEntity<Void> deleteChore(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                             @PathVariable UUID householdId,

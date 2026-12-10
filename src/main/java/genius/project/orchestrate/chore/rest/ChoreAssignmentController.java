@@ -6,7 +6,6 @@ import genius.project.orchestrate.chore.dto.AssignmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,12 +27,10 @@ public class ChoreAssignmentController {
 
     @Operation(summary = "Отримати поточного відповідального",
             description = "Відповідального визначає ротація серед групи виконання.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Поточне призначення; для порожньої групи "
-                    + "currentResponsible = null (обов'язок потребує уваги)"),
-            @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (CHORE_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Поточне призначення; для порожньої групи "
+    + "currentResponsible = null (обов'язок потребує уваги)")
+    @ApiResponse(responseCode = "403", description = "Користувач не є учасником (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Обов'язок не знайдено (CHORE_NOT_FOUND)")
     @GetMapping
     public AssignmentResponse getCurrentAssignment(@Parameter(description = "Ідентифікатор домогосподарства", example = "9b2f6c3e-1a4d-4e5b-8f7a-0c1d2e3f4a5b")
                                                    @PathVariable UUID householdId,

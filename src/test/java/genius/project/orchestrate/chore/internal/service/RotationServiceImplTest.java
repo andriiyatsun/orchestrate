@@ -27,7 +27,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.util.List;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -223,7 +222,7 @@ class RotationServiceImplTest {
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
             assertThat(captor.getValue().baseOrder()).containsExactly(USER_A, USER_B);
-            assertThat(captor.getValue().currentIndex()).isEqualTo(0);
+            assertThat(captor.getValue().currentIndex()).isZero();
             assertThat(captor.getValue().currentCycleNumber()).isEqualTo(2);
         }
 
@@ -359,7 +358,7 @@ class RotationServiceImplTest {
 
             ArgumentCaptor<RotationSchedule> captor = ArgumentCaptor.forClass(RotationSchedule.class);
             verify(rotationRepository).save(captor.capture());
-            assertThat(captor.getValue().currentIndex()).isEqualTo(0);
+            assertThat(captor.getValue().currentIndex()).isZero();
         }
 
         @Test

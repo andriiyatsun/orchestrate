@@ -37,28 +37,24 @@ class ModelCallGuard {
             throw new ServiceUnavailableException(BUSY_CODE,
                     "Too many photo analyses are running. Try again later.");
         }
-        CompletableFuture<T> outcome = new CompletableFuture<>();
         Map<String, String> context = MDC.getCopyOfContextMap();
-        executor.execute(() -> {
-            if (context != null) {
-                MDC.setContextMap(context);
-            }
-            try {
-                T value = modelCall.get();
-                permits.release();
-                outcome.complete(value);
-            } catch (Throwable ex) {
-                permits.release();
-                outcome.completeExceptionally(ex);
-            }
-        });
+        // supplyAsync переносить будь-який Throwable, включно з Error, у майбутнє, тому catch не потрібен,
+        // а слот звільняється в whenComplete незалежно від результату виклику.
+        CompletableFuture<T> outcome = CompletableFuture
+                .supplyAsync(() -> {
+                    if (context != null) {
+                        MDC.setContextMap(context);
+                    }
+                    return modelCall.get();
+                }, executor)
+                .whenComplete((value, failure) -> permits.release());
         return await(outcome);
     }
 
     private <T> T await(CompletableFuture<T> outcome) {
         try {
             return outcome.get(totalTimeout.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException ex) {
+        } catch (TimeoutException _) {
             throw new ModelCallTimeoutException(totalTimeout);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();

@@ -86,7 +86,7 @@ class RotationServiceImplEdgeCasesTest {
 
         RotationSchedule saved = savedSchedule();
         assertThat(saved.baseOrder()).containsExactly(USER_A, USER_B);
-        assertThat(saved.currentIndex()).isEqualTo(0);
+        assertThat(saved.currentIndex()).isZero();
         assertThat(saved.currentCycleNumber()).isEqualTo(4);
     }
 
@@ -100,7 +100,7 @@ class RotationServiceImplEdgeCasesTest {
 
         RotationSchedule saved = savedSchedule();
         assertThat(saved.baseOrder()).containsExactly(USER_A, USER_B);
-        assertThat(saved.currentIndex()).isEqualTo(0);
+        assertThat(saved.currentIndex()).isZero();
         assertThat(saved.currentCycleNumber()).isEqualTo(5);
         assertThat(saved.cycleStartedAt()).isEqualTo(NOW);
     }

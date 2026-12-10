@@ -237,13 +237,4 @@ class SwapRulesIntegrationTest extends IntegrationTestBase {
                 """).andExpect(status().isOk());
     }
 
-    private void bobMarksAndAliceConfirms() throws Exception {
-        String body = call(post(COMPLETIONS, household, chore), bobToken)
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        String completionId = JsonPath.read(body, "$.id");
-        call(post(CONFIRMATION, household, chore, completionId), aliceToken, """
-                {"approved":true}
-                """).andExpect(status().isOk());
-    }
 }

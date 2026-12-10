@@ -42,7 +42,7 @@ class ChoreRowProcessor implements ItemProcessor<ChoreRow, ImportedChore> {
         }
         try {
             return Integer.valueOf(value);
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             throw new RejectedRowException(row.line(), "recurrenceDays must be a number");
         }
     }

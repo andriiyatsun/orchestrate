@@ -159,7 +159,7 @@ class HouseholdRulesIntegrationTest extends IntegrationTestBase {
 
     @Test
     @DisplayName("власник має всі п'ять прав, новий мешканець — лише CONFIRM_COMPLETIONS")
-    void permissionSets() throws Exception {
+    void permissionSets() {
         UUID household = db.household(alice);
         db.member(household, bob, MembershipPermission.defaultForNewMember().toArray(new MembershipPermission[0]));
 

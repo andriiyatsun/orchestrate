@@ -51,10 +51,10 @@
 </header>
 
 <div th:fragment="flash" class="flash" th:if="${successMessage != null or errorMessage != null}">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" data-dismissible>
+    <output th:if="${successMessage}" class="alert alert-success" data-dismissible>
         <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
         <p th:text="${successMessage}">Готово</p>
-    </div>
+    </output>
     <div th:if="${errorMessage}" class="alert alert-danger" role="alert" data-dismissible>
         <svg th:replace="~{fragments/icons :: icon('alert')}"></svg>
         <p th:text="${errorMessage}">Помилка</p>

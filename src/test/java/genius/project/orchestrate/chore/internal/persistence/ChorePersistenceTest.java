@@ -8,10 +8,7 @@ import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
-import genius.project.orchestrate.chore.internal.persistence.ChoreCompletionEntity;
-import genius.project.orchestrate.chore.internal.persistence.ChoreEntity;
-import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
-import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
+import genius.project.orchestrate.chore.internal.domain.ChoreParticipant;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
 import genius.project.orchestrate.TestcontainersConfiguration;
 import genius.project.orchestrate.support.SecurityContexts;
@@ -58,7 +55,7 @@ class ChorePersistenceTest {
     private ChoreLifecycleService lifecycleService;
 
     @Autowired
-    private ChoreRepository ChoreRepository;
+    private ChoreRepository choreRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -186,7 +183,7 @@ class ChorePersistenceTest {
             entityManager.clear();
 
             assertThat(updated.name()).isEqualTo("Renamed");
-            Chore reloaded = ChoreRepository.findById(SEED_CHORE_1).orElseThrow();
+            Chore reloaded = choreRepository.findById(SEED_CHORE_1).orElseThrow();
             assertThat(reloaded.name()).isEqualTo("Renamed");
             assertThat(reloaded.description()).isEqualTo("New text");
             assertThat(reloaded.recurrenceDays()).isEqualTo(30);
@@ -237,15 +234,15 @@ class ChorePersistenceTest {
         @Test
         @DisplayName("findAll повертає обов'язки всіх домів")
         void findAll_ReturnsChores() {
-            assertThat(ChoreRepository.findAll())
-                    .extracting(chore -> chore.id())
+            assertThat(choreRepository.findAll())
+                    .extracting(Chore::id)
                     .contains(SEED_CHORE_1, SEED_CHORE_2);
         }
 
         @Test
         @DisplayName("findAllWithParticipants віддає учасників завантаженими")
         void findAllWithParticipants_ReturnsParticipants() {
-            assertThat(ChoreRepository.findAllWithParticipants(HOUSEHOLD))
+            assertThat(choreRepository.findAllWithParticipants(HOUSEHOLD))
                     .isNotEmpty()
                     .allSatisfy(chore -> assertThat(chore.participants()).isNotNull());
         }
@@ -253,7 +250,7 @@ class ChorePersistenceTest {
         @Test
         @DisplayName("findAll для дому без обов'язків порожній")
         void findAllByHouseholdId_EmptyForUnknownHousehold() {
-            assertThat(ChoreRepository.findAllByHouseholdId(UUID.randomUUID())).isEmpty();
+            assertThat(choreRepository.findAllByHouseholdId(UUID.randomUUID())).isEmpty();
         }
 
         @Test
@@ -296,7 +293,7 @@ class ChorePersistenceTest {
             entityManager.clear();
 
             assertThat(participantRepository.findByChoreId(SEED_CHORE_1))
-                    .extracting(participant -> participant.userId())
+                    .extracting(ChoreParticipant::userId)
                     .containsExactly(USER_1);
             assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, USER_1)).isPresent();
             assertThat(participantRepository.findByChoreIdAndUserId(SEED_CHORE_1, UUID.randomUUID()))

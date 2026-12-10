@@ -26,29 +26,29 @@ class JpaAuditLogService implements AuditLogService {
     }
 
     @Override
-    public void record(AuditRecord record) {
+    public void record(AuditRecord entry) {
         try {
-            writer.save(toEntity(record));
+            writer.save(toEntity(entry));
         } catch (RuntimeException ex) {
             meterRegistry.counter(FAILURES_METRIC).increment();
             log.error("Could not store audit record: action={}, method={}",
-                    record.action(), record.methodName(), ex);
+                    entry.action(), entry.methodName(), ex);
         }
     }
 
-    private static AuditLogEntity toEntity(AuditRecord record) {
+    private static AuditLogEntity toEntity(AuditRecord entry) {
         return new AuditLogEntity(
                 UUID.randomUUID(),
-                record.occurredAt(),
-                record.userId(),
-                record.action(),
-                record.methodName(),
-                truncate(record.arguments(), AuditLogEntity.ARGUMENTS_LENGTH),
-                truncate(record.result(), AuditLogEntity.RESULT_LENGTH),
-                record.success(),
-                record.errorType(),
-                truncate(record.errorMessage(), AuditLogEntity.ERROR_MESSAGE_LENGTH),
-                Math.max(0, record.durationMs()));
+                entry.occurredAt(),
+                entry.userId(),
+                entry.action(),
+                entry.methodName(),
+                truncate(entry.arguments(), AuditLogEntity.ARGUMENTS_LENGTH),
+                truncate(entry.result(), AuditLogEntity.RESULT_LENGTH),
+                entry.success(),
+                entry.errorType(),
+                truncate(entry.errorMessage(), AuditLogEntity.ERROR_MESSAGE_LENGTH),
+                Math.max(0, entry.durationMs()));
     }
 
     static String truncate(String value, int maxLength) {

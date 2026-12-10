@@ -65,16 +65,18 @@ class AssignParticipantsMigrationTest {
             assertThat(hasPermission(connection, PLAIN_MEMBER, "ASSIGN_PARTICIPANTS")).isTrue();
 
             // Невідоме значення так само відхиляється.
-            assertThatThrownBy(() -> {
-                try (Statement statement = connection.createStatement()) {
-                    statement.execute("insert into membership_permissions (household_id, user_id, permission) "
-                            + "values ('" + HOUSEHOLD + "', '" + PLAIN_MEMBER + "', 'SUPER_ADMIN')");
-                }
-            }).isInstanceOf(SQLException.class)
+            assertThatThrownBy(() -> insertPermission(connection, PLAIN_MEMBER, "SUPER_ADMIN"))
+                    .isInstanceOf(SQLException.class)
                     .hasMessageContaining("chk_membership_permissions_permission");
         }
     }
 
+    private static void insertPermission(Connection connection, UUID member, String permission) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("insert into membership_permissions (household_id, user_id, permission) values "
+                    + "('" + HOUSEHOLD + "', '" + member + "', '" + permission + "')");
+        }
+    }
     private void migrateTo(String version) {
         var configuration = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())

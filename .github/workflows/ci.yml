@@ -29,14 +29,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Playwright Chromium with system dependencies
+      - name: Install Playwright Chromium
         run: ./gradlew installPlaywright
 
       - name: Run check (fast tests, then E2E tests)
         run: ./gradlew check
 
-      # Покриття: звіт будується навіть після падіння тестів, а гейт перевіряється лише
-      # тоді, коли тести пройшли — інакше порожні дані дали б другу, оманливу помилку.
       - name: Coverage report
         if: always()
         run: ./gradlew jacocoTestReport

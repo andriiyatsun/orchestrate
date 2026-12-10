@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import org.springframework.web.util.UriComponentsBuilder;
+
 
 import java.net.URI;
 import java.util.List;
@@ -45,13 +44,11 @@ public class UserController {
 
     @Operation(summary = "Створити користувача",
             description = "Реєструє нового користувача з паролем. Електронна пошта має бути унікальною; пароль зберігається лише як Argon2id-хеш.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Користувача створено; заголовок Location вказує на новий ресурс",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = UserResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Помилка валідації полів запиту"),
-            @ApiResponse(responseCode = "409", description = "Користувач із такою електронною поштою вже існує")
-    })
+        @ApiResponse(responseCode = "201", description = "Користувача створено; заголовок Location вказує на новий ресурс",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Помилка валідації полів запиту")
+    @ApiResponse(responseCode = "409", description = "Користувач із такою електронною поштою вже існує")
     @SecurityRequirements
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {
@@ -64,10 +61,8 @@ public class UserController {
 
     @Operation(summary = "Отримати список користувачів",
             description = "Лише для адміністратора. Повертає всіх користувачів, відсортованих за часом створення.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Список користувачів"),
-            @ApiResponse(responseCode = "403", description = "Лише для ролі ADMIN (ACCESS_DENIED)")
-    })
+        @ApiResponse(responseCode = "200", description = "Список користувачів")
+    @ApiResponse(responseCode = "403", description = "Лише для ролі ADMIN (ACCESS_DENIED)")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<UserResponse> listUsers() {
@@ -77,13 +72,11 @@ public class UserController {
     @Operation(summary = "Змінити профіль користувача",
             description = "Доступно самому користувачу або адміністратору. Email унікальний і після зміни "
                     + "є новим суб'єктом JWT, тому клієнт має увійти заново.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Профіль оновлено"),
-            @ApiResponse(responseCode = "400", description = "Некоректні дані (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Email уже зайнятий (EMAIL_ALREADY_TAKEN)")
-    })
+        @ApiResponse(responseCode = "200", description = "Профіль оновлено")
+    @ApiResponse(responseCode = "400", description = "Некоректні дані (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Email уже зайнятий (EMAIL_ALREADY_TAKEN)")
     @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     @PutMapping("/{userId}")
     public UserResponse updateUser(@Parameter(description = "Ідентифікатор користувача",
@@ -96,13 +89,11 @@ public class UserController {
     @Operation(summary = "Змінити пароль",
             description = "Доступно лише самому користувачу. Старий пароль перевіряється, новий хешується "
                     + "тим самим Argon2id-кодувальником.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Пароль змінено"),
-            @ApiResponse(responseCode = "400", description = "Некоректний новий пароль (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "403", description = "Чужий пароль (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Невірний старий пароль (INVALID_OLD_PASSWORD)")
-    })
+        @ApiResponse(responseCode = "204", description = "Пароль змінено")
+    @ApiResponse(responseCode = "400", description = "Некоректний новий пароль (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "403", description = "Чужий пароль (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Невірний старий пароль (INVALID_OLD_PASSWORD)")
     @PreAuthorize("#userId == authentication.principal.id")
     @PostMapping("/{userId}/password")
     public ResponseEntity<Void> changePassword(@Parameter(description = "Ідентифікатор користувача",
@@ -116,13 +107,11 @@ public class UserController {
     @Operation(summary = "Видалити користувача (анонімізація)",
             description = "Доступно самому користувачу або адміністратору. Дані анонімізуються, історія "
                     + "лишається; власник дому з іншими учасниками має спершу передати власність.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Користувача видалено (анонімізовано)"),
-            @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)"),
-            @ApiResponse(responseCode = "409", description = "Користувач — власник дому з іншими учасниками "
-                    + "(OWNER_MUST_TRANSFER_OWNERSHIP)")
-    })
+        @ApiResponse(responseCode = "204", description = "Користувача видалено (анонімізовано)")
+    @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Користувач — власник дому з іншими учасниками "
+    + "(OWNER_MUST_TRANSFER_OWNERSHIP)")
     @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> deleteUser(@Parameter(description = "Ідентифікатор користувача",
@@ -133,11 +122,9 @@ public class UserController {
     }
 
     @Operation(summary = "Отримати користувача за ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Користувача знайдено"),
-            @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)"),
-            @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
-    })
+        @ApiResponse(responseCode = "200", description = "Користувача знайдено")
+    @ApiResponse(responseCode = "403", description = "Чужий профіль без ролі ADMIN (ACCESS_DENIED)")
+    @ApiResponse(responseCode = "404", description = "Користувача не знайдено (USER_NOT_FOUND)")
     @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     @GetMapping("/{userId}")
     public UserResponse getUser(

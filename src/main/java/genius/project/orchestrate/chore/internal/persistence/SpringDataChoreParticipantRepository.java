@@ -1,7 +1,5 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
-import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantEntity;
-import genius.project.orchestrate.chore.internal.persistence.ChoreParticipantId;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

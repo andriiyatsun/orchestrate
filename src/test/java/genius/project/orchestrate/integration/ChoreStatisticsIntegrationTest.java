@@ -13,7 +13,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,7 +33,6 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
     private UUID choreOne;
     private UUID choreTwo;
     private String aliceToken;
-    private String bobToken;
 
     private Instant from;
     private Instant to;
@@ -48,7 +46,6 @@ class ChoreStatisticsIntegrationTest extends IntegrationTestBase {
         choreOne = db.chore(household, "Сміття", false);
         choreTwo = db.chore(household, "Пил", false);
         aliceToken = login("alice@example.com");
-        bobToken = login("bob@example.com");
         from = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.DAYS);
         to = from.plus(30, ChronoUnit.DAYS);
     }

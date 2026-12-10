@@ -19,7 +19,7 @@ import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.chore.internal.domain.ChoreCompletion;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreRepository;
-import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
+
 import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.household.MembershipPermission;
 import genius.project.orchestrate.household.RequireMember;
@@ -32,7 +32,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +50,8 @@ import java.util.stream.Stream;
  */
 @Service
 class ChoreCompletionServiceImpl implements ChoreCompletionService {
+
+    private static final String COMPLETION = "completion";
 
     private static final Logger log = LoggerFactory.getLogger(ChoreCompletionServiceImpl.class);
 
@@ -143,7 +144,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
         getChoreOrThrow(householdId, choreId);
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
-                .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
+                .orElseThrow(() -> ResourceNotFoundException.of(COMPLETION, completionId));
         return toResponse(completion);
     }
 
@@ -164,7 +165,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
-                .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
+                .orElseThrow(() -> ResourceNotFoundException.of(COMPLETION, completionId));
 
         ConfirmationStatus targetStatus = approved ? ConfirmationStatus.CONFIRMED : ConfirmationStatus.REJECTED;
 
@@ -207,7 +208,7 @@ class ChoreCompletionServiceImpl implements ChoreCompletionService {
 
         ChoreCompletion completion = completionStore.findById(completionId)
                 .filter(c -> c.choreId().equals(choreId))
-                .orElseThrow(() -> ResourceNotFoundException.of("completion", completionId));
+                .orElseThrow(() -> ResourceNotFoundException.of(COMPLETION, completionId));
 
         if (!completion.completedByUserId().equals(actorId)
                 && !householdClient.hasPermission(householdId, actorId, MembershipPermission.MANAGE_CHORES)) {

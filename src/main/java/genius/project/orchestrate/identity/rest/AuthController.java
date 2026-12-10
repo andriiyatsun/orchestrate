@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -52,13 +51,11 @@ public class AuthController {
 
     @Operation(summary = "Увійти й отримати access- та refresh-токени")
     @SecurityRequirements
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Токени видано",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = AuthResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "401", description = "Невірні облікові дані (INVALID_CREDENTIALS)")
-    })
+        @ApiResponse(responseCode = "200", description = "Токени видано",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = AuthResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "401", description = "Невірні облікові дані (INVALID_CREDENTIALS)")
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
@@ -76,14 +73,12 @@ public class AuthController {
             description = "Пред'явлений refresh-токен відкликається. Повторне пред'явлення відкликаного токена "
                     + "відкликає всі refresh-токени користувача. Новий access-токен містить актуальні права в домах.")
     @SecurityRequirements
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Токени видано",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = AuthResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)"),
-            @ApiResponse(responseCode = "401", description = "Refresh-токен недійсний, прострочений або відкликаний "
-                    + "(INVALID_REFRESH_TOKEN)")
-    })
+        @ApiResponse(responseCode = "200", description = "Токени видано",
+    content = @Content(mediaType = "application/json",
+    schema = @Schema(implementation = AuthResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "401", description = "Refresh-токен недійсний, прострочений або відкликаний "
+    + "(INVALID_REFRESH_TOKEN)")
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         RefreshTokens.Rotation rotation = refreshTokens.rotate(request.refreshToken());
@@ -93,10 +88,8 @@ public class AuthController {
     @Operation(summary = "Вийти: відкликати refresh-токен",
             description = "Ідемпотентна операція. Access-токен лишається чинним до завершення свого терміну.")
     @SecurityRequirements
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Refresh-токен відкликано"),
-            @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)")
-    })
+        @ApiResponse(responseCode = "204", description = "Refresh-токен відкликано")
+    @ApiResponse(responseCode = "400", description = "Помилка валідації (VALIDATION_FAILED)")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
         refreshTokens.revoke(request.refreshToken());

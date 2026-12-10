@@ -60,10 +60,10 @@ class BatchAuditExportService implements AuditExportService {
     private JobExecution run(JobParameters parameters) {
         try {
             return jobOperator.start(auditExportJob, parameters);
-        } catch (JobInstanceAlreadyCompleteException ex) {
+        } catch (JobInstanceAlreadyCompleteException _) {
             throw new BusinessRuleViolationException("AUDIT_EXPORT_ALREADY_DONE",
                     "The audit log has already been exported up to this boundary");
-        } catch (JobExecutionAlreadyRunningException ex) {
+        } catch (JobExecutionAlreadyRunningException _) {
             throw new BusinessRuleViolationException("AUDIT_EXPORT_RUNNING", "The export is already running");
         } catch (InvalidJobParametersException | JobRestartException ex) {
             throw new IllegalStateException("The audit export job could not be started", ex);

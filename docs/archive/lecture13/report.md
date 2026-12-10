@@ -148,7 +148,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### 3.5. Жива модель
 
-Окремий запуск 29.11.2026 з `GEMINI_API_KEY` у `.env` (порт 8090, бо 8080 був зайнятий).
+Окремий запуск 29.11.2026 з `GEMINI_API_KEY` у `../../../.env` (порт 8090, бо 8080 був зайнятий).
 Замість особистого фото надіслано згенеровану картинку: однотонне світле тло з коричневим прямокутником.
 
 Запит 3.1 → `HTTP 201` (1,8 с):
@@ -181,7 +181,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ## 4. Інтеграційний тест
 
-`src/test/java/genius/project/orchestrate/integration/ImageAnalysisApiIntegrationTest.java`
+`../../../src/test/java/genius/project/orchestrate/integration/ImageAnalysisApiIntegrationTest.java`
 
 `@SpringBootTest` + `MockMvc`. Замінено лише `ChatModel` (`@MockitoBean`): security, контролер,
 сервіс, `ChatClient`, мапінг `.entity()`, JPA і міграції Flyway працюють по-справжньому.
@@ -198,7 +198,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 | Історія | Пагінація, сортування (нові спочатку), фільтри окремо та разом |
 | Невідоме поле сортування (2 випадки) | `400` `INVALID_SORT_PROPERTY` з фільтром і без нього |
 
-Для очищення між тестами в `src/test/resources/sql/reset-data.sql` додано `DELETE FROM image_analyses`.
+Для очищення між тестами в `../../../src/test/resources/sql/reset-data.sql` додано `DELETE FROM image_analyses`.
 
 ### Результат запуску
 
@@ -214,7 +214,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ## 5. Налаштування
 
-Ключ береться зі змінної оточення `GEMINI_API_KEY` або з `.env` (не комітиться).
+Ключ береться зі змінної оточення `GEMINI_API_KEY` або з `../../../.env` (не комітиться).
 Без ключа застосунок стартує, а кожен аналіз повертає fallback. Це стосується й профілю `prod`:
 `ProdProfileNotificationTest` піднімає його без `GEMINI_API_KEY`. Тому твердження про обов'язковий
 ключ у `prod` з [`report-ai-analysis.md`](report-ai-analysis.md) не підтверджується.

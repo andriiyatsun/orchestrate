@@ -9,5 +9,5 @@ package genius.project.orchestrate.audit;
  */
 public interface AuditLogService {
 
-    void record(AuditRecord record);
+    void record(AuditRecord entry);
 }

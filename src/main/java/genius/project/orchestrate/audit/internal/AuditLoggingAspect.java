@@ -71,7 +71,7 @@ public class AuditLoggingAspect {
             String resultText = auditAction.logResult() && result != null
                     ? String.valueOf(result) : null;
 
-            AuditRecord record = new AuditRecord(
+            AuditRecord entry = new AuditRecord(
                     userId,
                     auditAction.action(),
                     methodName,
@@ -83,9 +83,9 @@ public class AuditLoggingAspect {
                     occurredAt,
                     durationMs);
 
-            auditLogService.record(record);
+            auditLogService.record(entry);
             log.debug("Audited operation finished: action={}, method={}, success={}, durationMs={}",
-                    record.action(), record.methodName(), record.success(), record.durationMs());
+                    entry.action(), entry.methodName(), entry.success(), entry.durationMs());
         } catch (RuntimeException ex) {
             log.error("Could not store audit record for action={}", auditAction.action(), ex);
         }
