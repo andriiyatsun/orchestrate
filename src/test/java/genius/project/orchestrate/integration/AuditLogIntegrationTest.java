@@ -51,12 +51,12 @@ class AuditLogIntegrationTest extends IntegrationTestBase {
     @DisplayName("реєстрація фіксується без аргументів, пароль не зберігається")
     void registration_IsAuditedWithoutArguments() throws Exception {
         call(post("/api/v1/users"), null, """
-                {"displayName":"Нова","email":"new@example.com","password":"brand-new-password"}
+                {"displayName":"Нова","email":"new@example.com","password":"brand-new-password-1"}
                 """).andExpect(status().isCreated());
 
         assertThat(db.count("audit_log", "action = 'REGISTER_USER' and success = true and arguments is null"))
                 .isEqualTo(1);
-        assertThat(db.count("audit_log", "coalesce(result, '') like '%brand-new-password%'")).isZero();
+        assertThat(db.count("audit_log", "coalesce(result, '') like '%brand-new-password-1%'")).isZero();
     }
 
     @Test

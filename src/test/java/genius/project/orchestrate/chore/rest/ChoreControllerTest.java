@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.rest;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 
 import genius.project.orchestrate.chore.dto.ChoreCreateRequest;
@@ -50,17 +51,17 @@ class ChoreControllerTest {
 
     private static ChoreResponse choreResponse(UUID id, UUID householdId) {
         return new ChoreResponse(id, householdId, "Прибирання", "Помити підлогу", 7, true, true, Instant.now(),
-                null, 0, false, false);
+                null, 0, false, false, ChoreDifficulty.MEDIUM);
     }
 
     @Test
     @DisplayName("POST /api/v1/households/{householdId}/chores з валідними даними повертає 201 Created")
     void createChore_WithValidData_ReturnsCreated() throws Exception {
         ChoreCreateRequest request = new ChoreCreateRequest(
-                "Прибирання", "Помити підлогу", 7, true);
+                "Прибирання", "Помити підлогу", 7, true, null);
         ChoreResponse response = choreResponse(CHORE_ID, HOUSEHOLD_ID);
 
-        when(choreLifecycleService.createChore(HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true))
+        when(choreLifecycleService.createChore(HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true, null))
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/chores", HOUSEHOLD_ID)
@@ -76,13 +77,13 @@ class ChoreControllerTest {
                 .andExpect(jsonPath("$.requiresConfirmation").value(true))
                 .andExpect(jsonPath("$.needsAttention").value(true));
 
-        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true);
+        verify(choreLifecycleService).createChore(HOUSEHOLD_ID, "Прибирання", "Помити підлогу", 7, true, null);
     }
 
     @Test
     @DisplayName("POST /api/v1/households/{householdId}/chores з пустим name повертає 400 Bad Request")
     void createChore_WithBlankName_ReturnsBadRequest() throws Exception {
-        ChoreCreateRequest request = new ChoreCreateRequest("", "Помити підлогу", 7, true);
+        ChoreCreateRequest request = new ChoreCreateRequest("", "Помити підлогу", 7, true, null);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/chores", HOUSEHOLD_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -128,10 +129,10 @@ class ChoreControllerTest {
     @Test
     @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} з валідними даними повертає оновлений Chore")
     void updateChore_WithValidData_ReturnsUpdated() throws Exception {
-        ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", "Вітальня", 14, false);
+        ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", "Вітальня", 14, false, null);
         ChoreResponse response = new ChoreResponse(CHORE_ID, HOUSEHOLD_ID, "Пилосос", "Вітальня",
-                14, false, false, Instant.now(), null, 0, false, false);
-        when(choreLifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Пилосос", "Вітальня", 14, false))
+                14, false, false, Instant.now(), null, 0, false, false, ChoreDifficulty.MEDIUM);
+        when(choreLifecycleService.updateChore(HOUSEHOLD_ID, CHORE_ID, "Пилосос", "Вітальня", 14, false, null))
                 .thenReturn(response);
 
         mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)
@@ -147,7 +148,7 @@ class ChoreControllerTest {
     @Test
     @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} з пустим name повертає 400 Bad Request")
     void updateChore_WithBlankName_ReturnsBadRequest() throws Exception {
-        ChoreUpdateRequest request = new ChoreUpdateRequest(" ", null, 7, true);
+        ChoreUpdateRequest request = new ChoreUpdateRequest(" ", null, 7, true, null);
 
         mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -158,8 +159,8 @@ class ChoreControllerTest {
     @Test
     @DisplayName("PUT /api/v1/households/{householdId}/chores/{choreId} для неіснуючого Chore повертає 404 Not Found")
     void updateChore_WithMissingId_ReturnsNotFound() throws Exception {
-        ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", null, 7, true);
-        when(choreLifecycleService.updateChore(any(UUID.class), any(UUID.class), any(), any(), anyInt(), anyBoolean()))
+        ChoreUpdateRequest request = new ChoreUpdateRequest("Пилосос", null, 7, true, null);
+        when(choreLifecycleService.updateChore(any(UUID.class), any(UUID.class), any(), any(), anyInt(), anyBoolean(), any()))
                 .thenThrow(new ResourceNotFoundException("CHORE_NOT_FOUND", "Chore not found"));
 
         mockMvc.perform(put("/api/v1/households/{householdId}/chores/{choreId}", HOUSEHOLD_ID, CHORE_ID)

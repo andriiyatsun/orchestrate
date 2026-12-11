@@ -1,2 +1,2 @@
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {"chore"})
+@org.springframework.modulith.ApplicationModule(allowedDependencies = {"chore", "user"})
 package genius.project.orchestrate.notification;

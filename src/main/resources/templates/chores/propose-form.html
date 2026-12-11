@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Запропонувати обов’язок')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'board')}"></nav>
+<main class="container narrow">
+    <a th:href="@{/households/{id}/board(id=${householdId})}" class="back-link">
+        <svg th:replace="~{fragments/icons :: icon('back')}"></svg>
+        <span>До дошки</span>
+    </a>
+
+    <div class="page-head">
+        <div>
+            <h1>Запропонувати обов’язок</h1>
+            <p>У вас немає права додавати обов’язки самостійно. Пропозицію отримають мешканці з цим правом:
+                якщо її приймуть, обов’язок з’явиться на дошці.</p>
+        </div>
+    </div>
+
+    <form th:action="@{/households/{id}/chore-proposals(id=${householdId})}" th:object="${form}" method="post" class="form">
+        <th:block th:replace="~{chores/fragments :: fields}"></th:block>
+
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Надіслати пропозицію</button>
+            <a th:href="@{/households/{id}/board(id=${householdId})}" class="btn">Скасувати</a>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

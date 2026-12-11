@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.household.MembershipPermission;
@@ -34,6 +35,11 @@ class ChoreWebController {
         this.choreLifecycleService = choreLifecycleService;
     }
 
+    @ModelAttribute("difficulties")
+    ChoreDifficulty[] difficulties() {
+        return ChoreDifficulty.values();
+    }
+
     @GetMapping
     String showBoard(@PathVariable UUID householdId) {
         return redirectToBoard(householdId);
@@ -59,7 +65,7 @@ class ChoreWebController {
         }
 
         choreLifecycleService.createChore(householdId, form.name(), form.description(),
-                form.recurrenceDaysValue(), form.requiresConfirmation());
+                form.recurrenceDaysValue(), form.requiresConfirmation(), form.difficulty());
 
         redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE,
                 "Обов’язок «" + form.name() + "» створено.");
@@ -73,7 +79,7 @@ class ChoreWebController {
         model.addAttribute(HOUSEHOLD_ID_ATTR, householdId);
         model.addAttribute("choreId", choreId);
         model.addAttribute("form", new CreateChoreForm(chore.name(), chore.description(),
-                String.valueOf(chore.recurrenceDays()), chore.requiresConfirmation()));
+                String.valueOf(chore.recurrenceDays()), chore.requiresConfirmation(), chore.difficulty()));
         return EDIT_FORM_VIEW;
     }
 
@@ -90,7 +96,7 @@ class ChoreWebController {
             return EDIT_FORM_VIEW;
         }
         choreLifecycleService.updateChore(householdId, choreId, form.name(), form.description(),
-                form.recurrenceDaysValue(), form.requiresConfirmation());
+                form.recurrenceDaysValue(), form.requiresConfirmation(), form.difficulty());
         redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Зміни збережено.");
         return ChoreDetailWebController.detailRedirect(householdId, choreId);
     }

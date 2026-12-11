@@ -15,9 +15,9 @@ public record LoginRequest(
         String username,
 
         @Schema(description = "Пароль користувача", example = "correct-horse-battery",
-                accessMode = Schema.AccessMode.WRITE_ONLY, maxLength = PasswordPolicy.MAX_LENGTH)
+                accessMode = Schema.AccessMode.WRITE_ONLY, maxLength = PasswordPolicy.MAX_INPUT_LENGTH)
         @NotBlank(message = "password must not be blank")
-        @Size(max = PasswordPolicy.MAX_LENGTH, message = "password must be at most 128 characters")
+        @Size(max = PasswordPolicy.MAX_INPUT_LENGTH, message = "password must be at most 128 characters")
         String password
 ) {
 

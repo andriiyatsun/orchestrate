@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.dto;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -36,7 +37,19 @@ public record ChoreStatisticsDto(
             long totalCount,
 
             @Schema(description = "Обов'язки з ненульовою кількістю виконань")
-            List<ChoreCount> byChore
+            List<ChoreCount> byChore,
+
+            @Schema(description = "Кількість обов'язків, до груп виконання яких входить мешканець", example = "3")
+            int participations,
+
+            @Schema(description = "Сума складності обов'язків, у яких бере участь мешканець", example = "6")
+            int assignedLoad,
+
+            @Schema(description = "Виконання за період, зважені за складністю обов'язку", example = "9")
+            long loadPoints,
+
+            @Schema(description = "Частка мешканця в зважених виконаннях дому, у відсотках", example = "45")
+            int engagementPercent
     ) {
     }
 
@@ -50,7 +63,10 @@ public record ChoreStatisticsDto(
             String choreName,
 
             @Schema(description = "Кількість виконань", example = "2")
-            long count
+            long count,
+
+            @Schema(description = "Складність обов'язку", example = "MEDIUM")
+            ChoreDifficulty difficulty
     ) {
     }
 }

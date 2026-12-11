@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.internal.repository.RotationRepository;
 import genius.project.orchestrate.chore.internal.repository.ScheduledSwapRepository;
 import genius.project.orchestrate.chore.internal.repository.ChoreCompletionRepository;
@@ -178,7 +179,7 @@ class ChorePersistenceTest {
             entityManager.flush();
             entityManager.clear();
 
-            ChoreResponse updated = lifecycleService.updateChore(HOUSEHOLD, SEED_CHORE_1, "Renamed", "New text", 30, false);
+            ChoreResponse updated = lifecycleService.updateChore(HOUSEHOLD, SEED_CHORE_1, "Renamed", "New text", 30, false, ChoreDifficulty.MEDIUM);
             entityManager.flush();
             entityManager.clear();
 

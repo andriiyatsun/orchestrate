@@ -75,7 +75,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"alice@example.com","password":"correct-horse-battery"}
+                                {"username":"alice@example.com","password":"correct-horse-battery-7"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("signed.jwt.token"))
@@ -151,7 +151,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"","password":"correct-horse-battery"}
+                                {"username":"","password":"correct-horse-battery-7"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
@@ -197,7 +197,7 @@ class AuthControllerTest {
     void login_withOverlongUsername_returns400ValidationFailed() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + "a".repeat(250) + "@x.io\",\"password\":\"correct-horse-battery\"}"))
+                        .content("{\"username\":\"" + "a".repeat(250) + "@x.io\",\"password\":\"correct-horse-battery-7\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[0].field").value("username"));

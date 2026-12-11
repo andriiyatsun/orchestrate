@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.service;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.SwapType;
 import genius.project.orchestrate.chore.dto.RotationScheduleResponse;
 import genius.project.orchestrate.chore.internal.domain.Chore;
@@ -536,7 +537,7 @@ class RotationServiceImplTest {
         }
 
         private Chore chore(int recurrenceDays) {
-            return new Chore(CHORE_ID, HOUSEHOLD_ID, "Сміття", null, recurrenceDays, false, FIXED_INSTANT);
+            return new Chore(CHORE_ID, HOUSEHOLD_ID, "Сміття", null, recurrenceDays, false, ChoreDifficulty.MEDIUM, FIXED_INSTANT);
         }
     }
     @Nested

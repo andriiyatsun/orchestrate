@@ -26,6 +26,7 @@ class ChoreStatisticsWebController {
 
     static final String STATISTICS_VIEW = "chores/statistics";
     static final ZoneId ZONE = ZoneId.of("Europe/Kyiv");
+    static final String ALL_TIME = "all";
 
     private final ChoreStatisticsService choreStatisticsService;
     private final Clock clock;
@@ -40,29 +41,44 @@ class ChoreStatisticsWebController {
     public String showStatistics(@PathVariable UUID householdId,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                          @RequestParam(required = false) String period,
                           Model model) {
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
+        boolean allTime = ALL_TIME.equals(period);
         LocalDate periodFrom = from != null ? from : today.withDayOfMonth(1);
-        LocalDate periodTo = to != null ? to : today;
+        LocalDate periodTo = allTime || to == null ? today : to;
         model.addAttribute("householdId", householdId);
-        model.addAttribute("from", periodFrom);
-        model.addAttribute("to", periodTo);
+        model.addAttribute("allTime", allTime);
         model.addAttribute("presets", presets(today));
         try {
-            ChoreStatisticsDto statistics = choreStatisticsService.statistics(householdId,
-                    periodFrom.atStartOfDay(ZONE).toInstant(),
-                    periodTo.plusDays(1).atStartOfDay(ZONE).toInstant());
+            ChoreStatisticsDto statistics = allTime
+                    ? choreStatisticsService.allTimeStatistics(householdId,
+                            periodTo.plusDays(1).atStartOfDay(ZONE).toInstant())
+                    : choreStatisticsService.statistics(householdId,
+                            periodFrom.atStartOfDay(ZONE).toInstant(),
+                            periodTo.plusDays(1).atStartOfDay(ZONE).toInstant());
+            if (allTime) {
+                periodFrom = LocalDate.ofInstant(statistics.from(), ZONE);
+            }
             model.addAttribute("members", statistics.members().stream()
-                    .sorted(Comparator.comparingLong(ChoreStatisticsDto.MemberStatistics::totalCount).reversed())
+                    .sorted(Comparator.comparingLong(ChoreStatisticsDto.MemberStatistics::loadPoints)
+                            .thenComparingLong(ChoreStatisticsDto.MemberStatistics::totalCount)
+                            .reversed())
                     .toList());
             model.addAttribute("total", statistics.members().stream()
                     .mapToLong(ChoreStatisticsDto.MemberStatistics::totalCount)
+                    .sum());
+            model.addAttribute("totalPoints", statistics.members().stream()
+                    .mapToLong(ChoreStatisticsDto.MemberStatistics::loadPoints)
                     .sum());
         } catch (ValidationException ex) {
             model.addAttribute("errorMessage", WebErrorMessages.forCode(ex.getErrorCode(), WebErrorMessages.INVALID_INPUT));
             model.addAttribute("members", List.of());
             model.addAttribute("total", 0L);
+            model.addAttribute("totalPoints", 0L);
         }
+        model.addAttribute("from", periodFrom);
+        model.addAttribute("to", periodTo);
         return STATISTICS_VIEW;
     }
 

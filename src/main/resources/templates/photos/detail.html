@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Результат аналізу фото')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/household :: nav(${householdId}, 'photos')}"></nav>
+<main class="container">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <a th:href="@{/households/{id}/photos(id=${householdId})}" class="back-link">
+        <svg th:replace="~{fragments/icons :: icon('back')}"></svg>
+        <span>До історії аналізів</span>
+    </a>
+
+    <div class="page-head">
+        <div>
+            <h1>Результат аналізу</h1>
+            <p th:text="|${analysis.fileName} · ${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm')}|">kitchen.jpg · 05.10.2026 10:00</p>
+        </div>
+        <div class="badges">
+            <span class="badge" th:classappend="${analysis.result.photoStatus.name() == 'USABLE'} ? 'badge-ok' : 'badge-warning'"
+                  th:text="${statusLabels[analysis.result.photoStatus]}">Придатне</span>
+            <span class="badge badge-primary" th:text="${zoneLabels[analysis.result.dominantZone]}">Кухня</span>
+            <span th:if="${analysis.fallback}" class="badge">резервний</span>
+        </div>
+    </div>
+
+    <div class="grid grid-sidebar">
+        <section class="card result">
+            <div class="card-head">
+                <h2>Що побачила модель</h2>
+            </div>
+            <div th:if="${analysis.fallback}" class="alert alert-info">
+                <p>Модель тоді була недоступна, збережено резервний результат.</p>
+            </div>
+            <p class="result-summary" th:text="${analysis.result.summary}">Кухня з невимитим посудом.</p>
+            <h3 class="section-title" th:text="|Запропоновані обов’язки (${#lists.size(analysis.result.suggestions)})|">Запропоновані обов’язки (3)</h3>
+            <th:block th:replace="~{photos/fragments :: suggestions(${analysis})}"></th:block>
+        </section>
+
+        <aside class="stack">
+            <section class="card">
+                <h2>Деталі</h2>
+                <dl class="details">
+                    <dt>Файл</dt>
+                    <dd class="file-name" th:text="${analysis.fileName}">kitchen.jpg</dd>
+                    <dt>Тип</dt>
+                    <dd th:text="${analysis.contentType}">image/jpeg</dd>
+                    <dt>Модель</dt>
+                    <dd th:text="${analysis.model}">gemini-2.5-flash</dd>
+                    <dt>Час обробки</dt>
+                    <dd th:text="|${analysis.processingTimeMs} мс|">2310 мс</dd>
+                    <dt>Створено</dt>
+                    <dd th:text="${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm:ss')}">05.10.2026 10:00:00</dd>
+                </dl>
+            </section>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

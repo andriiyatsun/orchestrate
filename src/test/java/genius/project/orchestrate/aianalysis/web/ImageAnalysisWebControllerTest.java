@@ -6,6 +6,7 @@ import genius.project.orchestrate.aianalysis.RoomZone;
 import genius.project.orchestrate.aianalysis.dto.ChoreSuggestion;
 import genius.project.orchestrate.aianalysis.dto.ImageAnalysisResponse;
 import genius.project.orchestrate.aianalysis.dto.RoomAnalysisResult;
+import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
@@ -170,6 +171,54 @@ class ImageAnalysisWebControllerTest {
                         .file(new MockMultipartFile("file", "room.png", "image/png", PNG)))
                 .andExpect(status().isForbidden());
         verify(imageAnalysisService, never()).analyzeRoomPhoto(any(), any(), any());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Рядок історії веде на повний результат аналізу")
+    void history_LinksToFullResult() throws Exception {
+        ImageAnalysisResponse analysis = analysis("kitchen.jpg", false);
+        when(imageAnalysisService.findHistory(eq(HOUSEHOLD_ID), any(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(analysis), PageRequest.of(0, 10), 1));
+
+        mockMvc.perform(get("/households/{h}/photos", HOUSEHOLD_ID))
+                .andExpect(content().string(containsString(
+                        "href=\"/households/" + HOUSEHOLD_ID + "/photos/" + analysis.id() + "\"")))
+                .andExpect(content().string(containsString("Пропозицій: 1 · детальніше →")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Сторінка аналізу показує повний результат моделі: опис, пропозиції та технічні деталі")
+    void detail_ShowsFullResult() throws Exception {
+        ImageAnalysisResponse analysis = analysis("kitchen.jpg", false);
+        when(imageAnalysisService.findAnalysis(HOUSEHOLD_ID, analysis.id())).thenReturn(analysis);
+
+        mockMvc.perform(get("/households/{h}/photos/{id}", HOUSEHOLD_ID, analysis.id()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(ImageAnalysisWebController.DETAIL_VIEW))
+                .andExpect(content().string(containsString("Кухня з посудом у мийці")))
+                .andExpect(content().string(containsString("Помити посуд у мийці")))
+                .andExpect(content().string(containsString("кожні 1 дн.")))
+                .andExpect(content().string(containsString("≈ 15 хв")))
+                .andExpect(content().string(containsString("gemini-2.5-flash")))
+                .andExpect(content().string(containsString("1200 мс")))
+                .andExpect(content().string(containsString("Запропоновані обов’язки (1)")))
+                .andExpect(content().string(containsString("/photos/" + analysis.id() + "/chores")))
+                .andExpect(content().string(containsString("name=\"suggestion\"")))
+                .andExpect(content().string(containsString("Додати вибрані до обов’язків дому")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Аналіз іншого дому не знайдено")
+    void detail_OfOtherHousehold_IsNotFound() throws Exception {
+        UUID analysisId = UUID.randomUUID();
+        when(imageAnalysisService.findAnalysis(HOUSEHOLD_ID, analysisId))
+                .thenThrow(ResourceNotFoundException.of("image analysis", analysisId));
+
+        mockMvc.perform(get("/households/{h}/photos/{id}", HOUSEHOLD_ID, analysisId))
+                .andExpect(status().isNotFound());
     }
 
     private static Pageable pageable(int page) {

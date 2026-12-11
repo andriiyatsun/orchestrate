@@ -6,6 +6,7 @@ plugins {
     jacoco
     id("org.springframework.boot") version "4.1.1"
     id("io.spring.dependency-management") version "1.1.7"
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "genius.project"
@@ -228,5 +229,16 @@ tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
                 minimum = "0.70".toBigDecimal()
             }
         }
+    }
+}
+
+// SonarQube: покриття береться зі зведеного звіту обох модулів (jacocoAggregatedReport).
+sonar {
+    properties {
+        property("sonar.projectKey", "orchestrate")
+        property(
+            "sonar.coverage.jacoco.xmlReportPaths",
+            layout.buildDirectory.file("reports/jacoco/aggregated/jacocoAggregatedReport.xml").get().asFile.path
+        )
     }
 }

@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.internal.persistence;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,6 +29,10 @@ public class ChoreEntity {
     @Column(name = "requires_confirmation", nullable = false)
     private boolean requiresConfirmation;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private ChoreDifficulty difficulty = ChoreDifficulty.MEDIUM;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -50,6 +55,12 @@ public class ChoreEntity {
         this.createdAt = createdAt;
     }
 
+    public ChoreEntity(UUID id, UUID householdId, String name, String description,
+                       int recurrenceDays, boolean requiresConfirmation, ChoreDifficulty difficulty, Instant createdAt) {
+        this(id, householdId, name, description, recurrenceDays, requiresConfirmation, createdAt);
+        this.difficulty = difficulty;
+    }
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public UUID getHouseholdId() { return householdId; }
@@ -62,6 +73,8 @@ public class ChoreEntity {
     public void setRecurrenceDays(int recurrenceDays) { this.recurrenceDays = recurrenceDays; }
     public boolean isRequiresConfirmation() { return requiresConfirmation; }
     public void setRequiresConfirmation(boolean requiresConfirmation) { this.requiresConfirmation = requiresConfirmation; }
+    public ChoreDifficulty getDifficulty() { return difficulty; }
+    public void setDifficulty(ChoreDifficulty difficulty) { this.difficulty = difficulty; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 

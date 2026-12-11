@@ -53,8 +53,12 @@ public record RotationSchedule(
      * @param swapsForCurrentCycle записи {@code scheduled_swaps} саме цього циклу
      */
     public UUID responsibleWith(List<ScheduledSwap> swapsForCurrentCycle) {
-        UUID base = currentResponsible();
-        for (ScheduledSwap swap : swapsForCurrentCycle) {
+        return responsibleAtCycle(currentCycleNumber, swapsForCurrentCycle);
+    }
+
+    public UUID responsibleAtCycle(int cycleNumber, List<ScheduledSwap> swapsForCycle) {
+        UUID base = baseResponsibleAtCycle(cycleNumber);
+        for (ScheduledSwap swap : swapsForCycle) {
             UUID replacement = null;
             if (swap.fromUserId().equals(base)) {
                 replacement = swap.toUserId();

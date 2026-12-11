@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreStatisticsService;
 import genius.project.orchestrate.chore.dto.ChoreStatisticsDto;
 import genius.project.orchestrate.common.exception.ValidationException;
@@ -34,6 +35,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -99,6 +101,27 @@ class ChoreStatisticsWebControllerTest {
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Таблиця показує участь, навантаження, бали та залученість мешканця")
+    void table_ShowsEngagementColumns() throws Exception {
+        when(choreStatisticsService.statistics(eq(HOUSEHOLD_ID), any(), any())).thenReturn(new ChoreStatisticsDto(
+                Instant.now(), Instant.now(), List.of(new ChoreStatisticsDto.MemberStatistics(
+                        new UserSummary(USER_ID, "Анна"), 4,
+                        List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Вікна", 4, ChoreDifficulty.HARD)),
+                        3, 7, 12, 63))));
+
+        mockMvc.perform(get("/households/{h}/statistics", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Обов’язків")))
+                .andExpect(content().string(containsString("Навантаження")))
+                .andExpect(content().string(containsString("Залученість")))
+                .andExpect(content().string(containsString(">7</span>")))
+                .andExpect(content().string(containsString("63%")))
+                .andExpect(content().string(containsString("difficulty-hard")))
+                .andExpect(content().string(containsString("Бали з урахуванням складності")));
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Обраний період включає останній день")
     void customPeriod_IncludesLastDay() throws Exception {
         when(choreStatisticsService.statistics(eq(HOUSEHOLD_ID), any(), any()))
@@ -128,6 +151,39 @@ class ChoreStatisticsWebControllerTest {
     }
 
     @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Кнопка «За весь час» показує статистику від першого обов'язку дому до сьогодні")
+    void allTime_UsesWholeHistory() throws Exception {
+        when(choreStatisticsService.allTimeStatistics(eq(HOUSEHOLD_ID), any())).thenReturn(new ChoreStatisticsDto(
+                Instant.parse("2026-03-14T08:00:00Z"), Instant.parse("2026-12-06T22:00:00Z"), List.of(
+                member(USER_ID, "Анна", 42))));
+
+        mockMvc.perform(get("/households/{h}/statistics", HOUSEHOLD_ID).param("period", "all"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("За весь час")))
+                .andExpect(content().string(containsString("Усього зараховано виконань за весь час")))
+                .andExpect(content().string(containsString("value=\"2026-03-14\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-06\"")))
+                .andExpect(content().string(containsString("<strong>42</strong>")));
+
+        verify(choreStatisticsService).allTimeStatistics(HOUSEHOLD_ID, Instant.parse("2026-12-06T22:00:00Z"));
+        verify(choreStatisticsService, never()).statistics(any(), any(), any());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Звичайний період показує кнопку «За весь час» неактивною")
+    void defaultPeriod_ShowsAllTimeChip() throws Exception {
+        when(choreStatisticsService.statistics(eq(HOUSEHOLD_ID), any(), any()))
+                .thenReturn(new ChoreStatisticsDto(Instant.now(), Instant.now(), List.of()));
+
+        mockMvc.perform(get("/households/{h}/statistics", HOUSEHOLD_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("period=all")))
+                .andExpect(content().string(containsString("Усього зараховано виконань за період")));
+    }
+
+    @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000003")
     @DisplayName("Не-мешканець дому статистики не бачить")
     void outsider_IsForbidden() throws Exception {
@@ -138,7 +194,8 @@ class ChoreStatisticsWebControllerTest {
 
     private static ChoreStatisticsDto.MemberStatistics member(UUID id, String name, long count) {
         return new ChoreStatisticsDto.MemberStatistics(new UserSummary(id, name), count,
-                List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Посуд", count)));
+                List.of(new ChoreStatisticsDto.ChoreCount(CHORE_ID, "Посуд", count, ChoreDifficulty.MEDIUM)),
+                1, 2, count * 2, 50);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

@@ -27,21 +27,27 @@
             </div>
 
             <div th:unless="${#lists.isEmpty(households)}" class="grid grid-2">
-                <a th:each="household : ${households}" class="card card-link household-card"
-                   th:href="@{/households/{id}/board(id=${household.householdId})}">
+                <article th:each="household : ${households}" class="card household-card">
                     <div class="household-card-top">
                         <span class="household-icon"><svg th:replace="~{fragments/icons :: icon('home')}"></svg></span>
                         <span th:if="${household.owner}" class="badge badge-ok">Власник</span>
                         <span th:unless="${household.owner}" class="badge">Мешканець</span>
                     </div>
-                    <h2 th:text="${household.householdName}">Квартира</h2>
+                    <h2>
+                        <a th:href="@{/households/{id}/board(id=${household.householdId})}"
+                           th:text="${household.householdName}">Квартира</a>
+                    </h2>
                     <p class="hint" th:if="${household.joinedAt != null}"
                        th:text="|З нами з ${#temporals.format(household.joinedAt, 'dd.MM.yyyy')}|">З нами з 01.10.2026</p>
+                    <th:block th:with="overview=${choreOverviews?.get(household.householdId)}">
+                        <th:block th:if="${overview != null}"
+                                  th:insert="~{chores/overview :: household(${overview})}"></th:block>
+                    </th:block>
                     <p class="household-card-meta">
                         <span th:text="|Прав: ${#sets.size(household.permissions)} з 5|">Прав: 2 з 5</span>
-                        <span class="household-card-open">Відкрити обов’язки →</span>
+                        <a class="household-card-open" th:href="@{/households/{id}/board(id=${household.householdId})}">Відкрити обов’язки →</a>
                     </p>
-                </a>
+                </article>
             </div>
         </section>
 

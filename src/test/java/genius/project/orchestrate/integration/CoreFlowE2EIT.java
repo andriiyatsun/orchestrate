@@ -38,7 +38,7 @@ class CoreFlowE2EIT {
         client.post().uri("/api/v1/users")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"displayName":"%s","email":"%s","password":"correct-horse-battery"}
+                        {"displayName":"%s","email":"%s","password":"correct-horse-battery-7"}
                         """.formatted(name, email))
                 .exchange()
                 .expectStatus().isCreated();
@@ -48,7 +48,7 @@ class CoreFlowE2EIT {
         String body = client.post().uri("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"username":"%s","password":"correct-horse-battery"}
+                        {"username":"%s","password":"correct-horse-battery-7"}
                         """.formatted(email))
                 .exchange()
                 .expectStatus().isOk()

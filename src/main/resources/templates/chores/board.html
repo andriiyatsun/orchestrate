@@ -23,6 +23,11 @@
                 <svg th:replace="~{fragments/icons :: icon('plus')}"></svg>
                 <span>Додати обов’язок</span>
             </a>
+            <a th:unless="${canManageChores}" th:href="@{/households/{id}/chores/propose(id=${householdId})}"
+               class="btn btn-primary">
+                <svg th:replace="~{fragments/icons :: icon('plus')}"></svg>
+                <span>Запропонувати обов’язок</span>
+            </a>
         </div>
     </div>
 
@@ -88,6 +93,7 @@
                                     <svg th:replace="~{fragments/icons :: icon('users')}"></svg>
                                     <span th:text="|учасників: ${chore.participantCount}|">учасників: 2</span>
                                 </span>
+                                <span th:replace="~{fragments/ui :: difficulty(${chore.difficulty})}"></span>
                             </p>
                         </td>
                         <td>
@@ -124,6 +130,53 @@
         </section>
 
         <aside class="stack">
+            <section th:if="${canManageChores and !#lists.isEmpty(proposals)}" class="card proposals-card">
+                <div class="card-head">
+                    <h2>Пропозиції мешканців</h2>
+                    <span class="badge badge-warning" th:text="${#lists.size(proposals)}">2</span>
+                </div>
+                <ul class="proposal-list">
+                    <li th:each="proposal : ${proposals}" class="proposal">
+                        <div class="proposal-main">
+                            <strong th:text="${proposal.name}">Помити вікна</strong>
+                            <p class="hint" th:if="${proposal.description}" th:text="${proposal.description}">Опис</p>
+                            <p class="chore-meta">
+                                <span th:text="|кожні ${proposal.recurrenceDays} дн.|">кожні 30 дн.</span>
+                                <span th:replace="~{fragments/ui :: difficulty(${proposal.difficulty})}"></span>
+                            </p>
+                            <p class="hint" th:text="|Від: ${proposal.proposedBy != null ? proposal.proposedBy.displayName : '—'}|">Від: Анна</p>
+                        </div>
+                        <div class="row-actions">
+                            <form method="post" th:action="@{/households/{h}/chore-proposals/{p}/accept(h=${householdId},p=${proposal.id})}">
+                                <button type="submit" class="btn btn-primary btn-sm">Додати</button>
+                            </form>
+                            <form method="post" th:action="@{/households/{h}/chore-proposals/{p}/reject(h=${householdId},p=${proposal.id})}">
+                                <button type="submit" class="btn btn-sm">Відхилити</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <section th:if="${!canManageChores and !#lists.isEmpty(proposals)}" class="card proposals-card">
+                <div class="card-head">
+                    <h2>Мої пропозиції</h2>
+                </div>
+                <ul class="proposal-list">
+                    <li th:each="proposal : ${proposals}" class="proposal">
+                        <div class="proposal-main">
+                            <strong th:text="${proposal.name}">Помити вікна</strong>
+                            <p class="hint" th:text="${#temporals.format(proposal.createdAt, 'dd.MM.yyyy')}">10.12.2026</p>
+                        </div>
+                        <span th:switch="${proposal.status.name()}">
+                            <span th:case="'PENDING'" class="badge badge-warning">На розгляді</span>
+                            <span th:case="'ACCEPTED'" class="badge badge-ok">Прийнято</span>
+                            <span th:case="*" class="badge badge-danger">Відхилено</span>
+                        </span>
+                    </li>
+                </ul>
+            </section>
+
             <section th:if="${canInvite}" class="card">
                 <div class="card-head">
                     <h2>Код запрошення</h2>

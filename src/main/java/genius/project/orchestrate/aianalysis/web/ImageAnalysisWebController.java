@@ -29,6 +29,7 @@ import java.util.UUID;
 class ImageAnalysisWebController {
 
     static final String PHOTOS_VIEW = "photos/list";
+    static final String DETAIL_VIEW = "photos/detail";
     static final int PAGE_SIZE = 10;
 
     static final Map<PhotoStatus, String> STATUS_LABELS = Map.of(
@@ -62,6 +63,17 @@ class ImageAnalysisWebController {
         model.addAttribute("statusLabels", STATUS_LABELS);
         model.addAttribute("zoneLabels", ZONE_LABELS);
         return PHOTOS_VIEW;
+    }
+
+    @GetMapping("/{analysisId}")
+    String showAnalysis(@PathVariable UUID householdId,
+                        @PathVariable UUID analysisId,
+                        Model model) {
+        model.addAttribute("householdId", householdId);
+        model.addAttribute("analysis", imageAnalysisService.findAnalysis(householdId, analysisId));
+        model.addAttribute("statusLabels", STATUS_LABELS);
+        model.addAttribute("zoneLabels", ZONE_LABELS);
+        return DETAIL_VIEW;
     }
 
     @PostMapping

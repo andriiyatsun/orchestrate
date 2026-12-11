@@ -55,7 +55,7 @@ flowchart LR
 | `ORCHESTRATE_DOMAIN` | так | домен для HTTPS |
 | `ORCHESTRATE_SECURITY_CORS_ALLOWED_ORIGINS` | так | дозволені джерела через кому |
 | `ORCHESTRATE_ACME_EMAIL` | ні | пошта для Let's Encrypt |
-| `ORCHESTRATE_ADMIN_EMAIL`, `ORCHESTRATE_ADMIN_PASSWORD` | ні, але разом | адміністратор, пароль 12–128 символів |
+| `ORCHESTRATE_ADMIN_EMAIL`, `ORCHESTRATE_ADMIN_PASSWORD` | ні, але разом | адміністратор, пароль 8–64 символи |
 
 ## 4. Запуск
 

@@ -163,7 +163,7 @@ class WebErrorAdviceTest {
     }
 
     private ChoreResponse createChore() {
-        return choreLifecycleService.createChore(any(), any(), any(), anyInt(), anyBoolean());
+        return choreLifecycleService.createChore(any(), any(), any(), anyInt(), anyBoolean(), any());
     }
 
     private static MockHttpServletRequestBuilder submitChore() {

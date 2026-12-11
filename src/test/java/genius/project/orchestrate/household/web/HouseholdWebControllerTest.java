@@ -5,6 +5,11 @@ import genius.project.orchestrate.common.exception.ResourceNotFoundException;
 import genius.project.orchestrate.user.UserSummary;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
+import genius.project.orchestrate.chore.dto.HouseholdChoresOverview;
+import genius.project.orchestrate.chore.dto.HouseholdChoresOverview.AwaitingConfirmation;
+import genius.project.orchestrate.chore.dto.HouseholdChoresOverview.MyChore;
+import genius.project.orchestrate.chore.dto.HouseholdChoresOverview.UpcomingTurn;
+import genius.project.orchestrate.household.HouseholdOverviewContributor;
 import genius.project.orchestrate.household.HouseholdService;
 import genius.project.orchestrate.household.dto.UserHouseholdResponse;
 import genius.project.orchestrate.household.dto.MembershipResponse;
@@ -32,6 +37,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,6 +69,9 @@ class HouseholdWebControllerTest {
 
     @MockitoBean
     private HouseholdService householdService;
+
+    @MockitoBean
+    private HouseholdOverviewContributor overviewContributor;
 
     @MockitoBean
     private JwtValidatorService jwtValidatorService;
@@ -214,5 +223,32 @@ class HouseholdWebControllerTest {
         mockMvc.perform(post("/households/join").param("code", "K7M2QX9P"))
                 .andExpect(status().isForbidden());
         verify(householdService, never()).joinByInvitationCode(any());
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Картка дому показує мої обов'язки, виконання на підтвердженні та наступні черги")
+    void list_ShowsChoreOverviewPerHousehold() throws Exception {
+        UUID dishes = UUID.randomUUID();
+        UUID trash = UUID.randomUUID();
+        Instant expected = Instant.parse("2026-12-14T10:00:00Z");
+        when(householdService.listHouseholdsOfUser(USER_ID)).thenReturn(List.of(new UserHouseholdResponse(
+                HOUSEHOLD_ID, "Квартира", false, Set.of(), Instant.now())));
+        when(overviewContributor.overviewAttributes(List.of(HOUSEHOLD_ID))).thenReturn(Map.of("choreOverviews",
+                Map.of(HOUSEHOLD_ID, new HouseholdChoresOverview(HOUSEHOLD_ID,
+                        List.of(new MyChore(dishes, "Посуд", true), new MyChore(trash, "Сміття", false)),
+                        List.of(new AwaitingConfirmation(dishes, "Посуд", Instant.parse("2026-12-10T16:00:00Z"))),
+                        List.of(new UpcomingTurn(dishes, "Посуд", 0, 3, Instant.now()),
+                                new UpcomingTurn(trash, "Сміття", 2, 4, expected))))));
+
+        mockMvc.perform(get("/households"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("мої обов’язки")))
+                .andExpect(content().string(containsString("чекають підтвердження")))
+                .andExpect(content().string(containsString("Мої наступні черги")))
+                .andExpect(content().string(containsString("Ваша черга зараз")))
+                .andExpect(content().string(containsString("2-й у черзі з 4")))
+                .andExpect(content().string(containsString("Очікують підтвердження")))
+                .andExpect(content().string(containsString("/households/" + HOUSEHOLD_ID + "/chores/" + trash)));
     }
 }

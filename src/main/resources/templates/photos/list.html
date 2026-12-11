@@ -29,22 +29,10 @@
                     <p>Модель зараз недоступна, збережено резервний результат. Спробуйте пізніше.</p>
                 </div>
                 <p class="result-summary" th:text="${result.result.summary}">Кухня з невимитим посудом.</p>
-                <div th:unless="${#lists.isEmpty(result.result.suggestions)}" class="grid grid-3 suggestions">
-                    <article th:each="suggestion : ${result.result.suggestions}" class="suggestion">
-                        <h3 th:text="${suggestion.name}">Помити посуд</h3>
-                        <p class="hint" th:text="${suggestion.description}">Помити посуд і протерти стіл</p>
-                        <p class="chore-meta">
-                            <span>
-                                <svg th:replace="~{fragments/icons :: icon('repeat')}"></svg>
-                                <span th:text="|кожні ${suggestion.recurrenceDays} дн.|">кожні 1 дн.</span>
-                            </span>
-                            <span>
-                                <svg th:replace="~{fragments/icons :: icon('clock')}"></svg>
-                                <span th:text="|≈ ${suggestion.estimatedMinutes} хв|">≈ 15 хв</span>
-                            </span>
-                        </p>
-                    </article>
-                </div>
+                <th:block th:replace="~{photos/fragments :: suggestions(${result})}"></th:block>
+                <p class="result-more">
+                    <a th:href="@{/households/{h}/photos/{id}(h=${householdId},id=${result.id})}">Відкрити повний результат →</a>
+                </p>
             </section>
 
             <section class="card card-flush">
@@ -68,7 +56,7 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="analysis : ${history.content}">
+                        <tr th:each="analysis : ${history.content}" class="history-row">
                             <td class="nowrap" th:text="${#temporals.format(analysis.createdAt, 'dd.MM.yyyy HH:mm')}">05.10.2026 10:00</td>
                             <td class="file-name" th:text="${analysis.fileName}">kitchen.jpg</td>
                             <td th:text="${zoneLabels[analysis.result.dominantZone]}">Кухня</td>
@@ -76,7 +64,12 @@
                                 <span th:text="${statusLabels[analysis.result.photoStatus]}">Придатне</span>
                                 <span th:if="${analysis.fallback}" class="badge">резервний</span>
                             </td>
-                            <td class="muted" th:text="${analysis.result.summary}">Кухня з посудом</td>
+                            <td>
+                                <a class="history-link" th:href="@{/households/{h}/photos/{id}(h=${householdId},id=${analysis.id})}">
+                                    <span class="muted" th:text="${analysis.result.summary}">Кухня з посудом</span>
+                                    <span class="history-more" th:text="|Пропозицій: ${#lists.size(analysis.result.suggestions)} · детальніше →|">Пропозицій: 3 · детальніше →</span>
+                                </a>
+                            </td>
                         </tr>
                         </tbody>
                     </table>

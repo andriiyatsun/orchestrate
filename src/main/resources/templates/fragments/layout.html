@@ -29,6 +29,12 @@
                 <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
                 <span>Адміністрування</span>
             </a>
+            <a class="site-nav-link notification-bell" th:href="@{/notifications}" title="Сповіщення">
+                <svg th:replace="~{fragments/icons :: icon('bell')}"></svg>
+                <span class="sr-only">Сповіщення</span>
+                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="notification-count"
+                      th:text="${unreadNotifications > 99 ? '99+' : unreadNotifications}">3</span>
+            </a>
             <div class="site-user">
                 <a class="site-user-link" th:href="@{/profile}" title="Профіль">
                     <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">А</span>

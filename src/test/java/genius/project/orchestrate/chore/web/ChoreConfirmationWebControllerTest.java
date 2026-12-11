@@ -1,10 +1,12 @@
 package genius.project.orchestrate.chore.web;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.ChoreResponse;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
+import genius.project.orchestrate.common.exception.ValidationException;
 import genius.project.orchestrate.common.exception.BusinessRuleViolationException;
 import genius.project.orchestrate.common.web.WebErrorAdvice;
 import genius.project.orchestrate.common.web.WebViewConfiguration;
@@ -103,6 +105,11 @@ class ChoreConfirmationWebControllerTest {
                 .andExpect(content().string(not(containsString("Старе"))))
                 .andExpect(content().string(containsString("Підтвердити")))
                 .andExpect(content().string(containsString("Відхилити")))
+                .andExpect(content().string(containsString("id=\"reject-dialog\"")))
+                .andExpect(content().string(containsString("name=\"comment\"")))
+                .andExpect(content().string(containsString("data-action=\"/households/" + HOUSEHOLD_ID + "/chores/"
+                        + CHORE_ID + "/completions/" + COMPLETION_ID + "/confirmation\"")))
+                .andExpect(content().string(not(containsString("data-confirm=\"Відхилити"))))
                 .andExpect(content().string(containsString("action=\"/households/" + HOUSEHOLD_ID + "/chores/"
                         + CHORE_ID + "/completions/" + COMPLETION_ID + "/confirmation\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
@@ -159,17 +166,46 @@ class ChoreConfirmationWebControllerTest {
                 .andExpect(redirectedUrl("/households/" + HOUSEHOLD_ID + "/confirmations"))
                 .andExpect(flash().attribute("successMessage", "Виконання підтверджено."));
         mockMvc.perform(post(url, HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID).with(csrf()).param("approved", "false"))
-                .andExpect(flash().attribute("successMessage", "Виконання відхилено."));
+                .andExpect(flash().attribute("successMessage", "Виконання відхилено. Виконавець отримав сповіщення."));
 
-        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true);
-        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false);
+        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, true, null);
+        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false, null);
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Відхилення передає коментар перевіряючого сервісу")
+    void decide_RejectWithComment_PassesComment() throws Exception {
+        mockMvc.perform(post("/households/{h}/chores/{c}/completions/{id}/confirmation",
+                        HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID).with(csrf())
+                        .param("approved", "false")
+                        .param("comment", "Лишився посуд у мийці"))
+                .andExpect(status().isFound());
+
+        verify(choreCompletionService).decideConfirmation(HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID, false,
+                "Лишився посуд у мийці");
+    }
+
+    @Test
+    @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
+    @DisplayName("Занадто довгий коментар повертає на список з українською помилкою")
+    void decide_TooLongComment_ShowsError() throws Exception {
+        when(choreCompletionService.decideConfirmation(any(), any(), any(), anyBoolean(), any()))
+                .thenThrow(new ValidationException("REJECTION_COMMENT_TOO_LONG", "too long"));
+
+        mockMvc.perform(post("/households/{h}/chores/{c}/completions/{id}/confirmation",
+                        HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID).with(csrf())
+                        .param("approved", "false")
+                        .param("comment", "x".repeat(600)))
+                .andExpect(status().isFound())
+                .andExpect(flash().attribute("errorMessage", "Коментар має містити не більше 500 символів."));
     }
 
     @Test
     @WithUserPrincipal(id = "00000000-0000-0000-0000-000000000001")
     @DisplayName("Спроба підтвердити власне виконання показує українське пояснення")
     void decide_SelfConfirmation_ShowsUkrainianMessage() throws Exception {
-        when(choreCompletionService.decideConfirmation(any(), any(), any(), anyBoolean()))
+        when(choreCompletionService.decideConfirmation(any(), any(), any(), anyBoolean(), any()))
                 .thenThrow(new BusinessRuleViolationException("SELF_CONFIRMATION_NOT_ALLOWED", "self"));
 
         mockMvc.perform(post("/households/{h}/chores/{c}/completions/{id}/confirmation",
@@ -185,15 +221,15 @@ class ChoreConfirmationWebControllerTest {
         mockMvc.perform(post("/households/{h}/chores/{c}/completions/{id}/confirmation",
                         HOUSEHOLD_ID, CHORE_ID, COMPLETION_ID).param("approved", "true"))
                 .andExpect(status().isForbidden());
-        verify(choreCompletionService, never()).decideConfirmation(any(), any(), any(), anyBoolean());
+        verify(choreCompletionService, never()).decideConfirmation(any(), any(), any(), anyBoolean(), any());
     }
 
     private static ChoreResponse chore(UUID id, String name, boolean pending) {
         return new ChoreResponse(id, HOUSEHOLD_ID, name, null, 7, true, false, Instant.now(),
-                new UserSummary(OTHER_ID, "Богдан"), 2, true, pending);
+                new UserSummary(OTHER_ID, "Богдан"), 2, true, pending, ChoreDifficulty.MEDIUM);
     }
 
     private static CompletionResponse completion(UUID id, UUID by, String name, ConfirmationStatus status) {
-        return new CompletionResponse(id, CHORE_ID, new UserSummary(by, name), Instant.now(), status, null, null);
+        return new CompletionResponse(id, CHORE_ID, new UserSummary(by, name), Instant.now(), status, null, null, null);
     }
 }

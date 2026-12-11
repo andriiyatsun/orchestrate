@@ -3,6 +3,7 @@ package genius.project.orchestrate.chore.web;
 import genius.project.orchestrate.chore.ChoreCompletionService;
 import genius.project.orchestrate.chore.ChoreLifecycleService;
 import genius.project.orchestrate.chore.ChoreParticipantService;
+import genius.project.orchestrate.chore.ChoreProposalService;
 import genius.project.orchestrate.chore.ConfirmationStatus;
 import genius.project.orchestrate.chore.dto.CompletionResponse;
 import genius.project.orchestrate.household.HouseholdService;
@@ -33,15 +34,18 @@ class ChoreBoardWebController {
     private final ChoreParticipantService choreParticipantService;
     private final ChoreCompletionService choreCompletionService;
     private final HouseholdService householdService;
+    private final ChoreProposalService choreProposalService;
 
     ChoreBoardWebController(ChoreLifecycleService choreLifecycleService,
                             ChoreParticipantService choreParticipantService,
                             ChoreCompletionService choreCompletionService,
-                            HouseholdService householdService) {
+                            HouseholdService householdService,
+                            ChoreProposalService choreProposalService) {
         this.choreLifecycleService = choreLifecycleService;
         this.choreParticipantService = choreParticipantService;
         this.choreCompletionService = choreCompletionService;
         this.householdService = householdService;
+        this.choreProposalService = choreProposalService;
     }
 
     @GetMapping("/board")
@@ -52,7 +56,11 @@ class ChoreBoardWebController {
         model.addAttribute("householdId", householdId);
         model.addAttribute("household", householdService.getHousehold(householdId));
         model.addAttribute("currentUserId", userId);
-        model.addAttribute("canManageChores", canManageChores(householdId, userId));
+        boolean canManageChores = canManageChores(householdId, userId);
+        model.addAttribute("canManageChores", canManageChores);
+        model.addAttribute("proposals", canManageChores
+                ? choreProposalService.listPending(householdId)
+                : choreProposalService.listOwn(householdId));
         model.addAttribute("chores", choreLifecycleService.listChores(householdId));
         boolean canInvite = householdService.hasPermission(householdId, userId, MembershipPermission.INVITE_MEMBERS);
         model.addAttribute("canInvite", canInvite);

@@ -1,5 +1,6 @@
 package genius.project.orchestrate.chore.dto;
 
+import genius.project.orchestrate.chore.ChoreDifficulty;
 import genius.project.orchestrate.chore.internal.domain.Chore;
 import genius.project.orchestrate.user.UserSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,7 +34,9 @@ public record ChoreResponse(
         @Schema(description = "Чи входить поточний користувач до групи виконання", example = "true")
         boolean joined,
         @Schema(description = "Чи є в поточному циклі виконання, що очікує підтвердження", example = "false")
-        boolean hasPendingCompletion
+        boolean hasPendingCompletion,
+        @Schema(description = "Складність обов'язку", example = "MEDIUM")
+        ChoreDifficulty difficulty
 ) {
 
     public static ChoreResponse from(Chore chore, UserSummary currentResponsible, int participantCount,
@@ -50,6 +53,7 @@ public record ChoreResponse(
                 currentResponsible,
                 participantCount,
                 joined,
-                hasPendingCompletion);
+                hasPendingCompletion,
+                chore.difficulty());
     }
 }
