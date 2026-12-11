@@ -8,8 +8,12 @@ import genius.project.orchestrate.notification.NotificationType;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 class InboxNotificationListener {
+
+    private static final String HOUSEHOLDS_PATH = "/households/";
 
     private final NotificationInbox inbox;
 
@@ -26,7 +30,7 @@ class InboxNotificationListener {
         inbox.send(event.executorId(), event.householdId(), NotificationType.COMPLETION_REJECTED,
                 "Потрібно переробити: " + event.choreName(),
                 message,
-                "/households/" + event.householdId() + "/chores/" + event.choreId());
+                choreLink(event.householdId(), event.choreId()));
     }
 
     @ApplicationModuleListener
@@ -36,7 +40,7 @@ class InboxNotificationListener {
             inbox.send(recipientId, event.householdId(), NotificationType.CHORE_PROPOSED,
                     "Нова пропозиція обов’язку: " + event.choreName(),
                     author + " пропонує додати обов’язок «" + event.choreName() + "».",
-                    "/households/" + event.householdId() + "/board");
+                    boardLink(event.householdId()));
         }
     }
 
@@ -47,12 +51,20 @@ class InboxNotificationListener {
             inbox.send(event.proposedById(), event.householdId(), NotificationType.CHORE_PROPOSAL_DECIDED,
                     "Пропозицію прийнято: " + event.choreName(),
                     reviewer + " додав обов’язок «" + event.choreName() + "» на дошку.",
-                    "/households/" + event.householdId() + "/chores/" + event.choreId());
+                    choreLink(event.householdId(), event.choreId()));
         } else {
             inbox.send(event.proposedById(), event.householdId(), NotificationType.CHORE_PROPOSAL_DECIDED,
                     "Пропозицію відхилено: " + event.choreName(),
                     reviewer + " відхилив пропозицію «" + event.choreName() + "».",
-                    "/households/" + event.householdId() + "/board");
+                    boardLink(event.householdId()));
         }
+    }
+
+    private static String choreLink(UUID householdId, UUID choreId) {
+        return HOUSEHOLDS_PATH + householdId + "/chores/" + choreId;
+    }
+
+    private static String boardLink(UUID householdId) {
+        return HOUSEHOLDS_PATH + householdId + "/board";
     }
 }

@@ -21,6 +21,7 @@ import java.util.UUID;
 class ChoreProposalWebController {
 
     static final String PROPOSE_FORM_VIEW = "chores/propose-form";
+    private static final String SUCCESS_MESSAGE = "successMessage";
 
     private final ChoreProposalService choreProposalService;
 
@@ -52,7 +53,7 @@ class ChoreProposalWebController {
         }
         choreProposalService.propose(householdId, form.name(), form.description(), form.recurrenceDaysValue(),
                 form.requiresConfirmation(), form.difficulty());
-        redirectAttributes.addFlashAttribute("successMessage",
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE,
                 "Пропозицію «" + form.name() + "» надіслано адміністраторам дому.");
         return boardRedirect(householdId);
     }
@@ -62,7 +63,7 @@ class ChoreProposalWebController {
                   @PathVariable UUID proposalId,
                   RedirectAttributes redirectAttributes) {
         ChoreResponse chore = choreProposalService.accept(householdId, proposalId);
-        redirectAttributes.addFlashAttribute("successMessage",
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE,
                 "Пропозицію прийнято: обов’язок «" + chore.name() + "» додано на дошку.");
         return boardRedirect(householdId);
     }
@@ -72,7 +73,7 @@ class ChoreProposalWebController {
                   @PathVariable UUID proposalId,
                   RedirectAttributes redirectAttributes) {
         choreProposalService.reject(householdId, proposalId);
-        redirectAttributes.addFlashAttribute("successMessage", "Пропозицію відхилено.");
+        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Пропозицію відхилено.");
         return boardRedirect(householdId);
     }
 

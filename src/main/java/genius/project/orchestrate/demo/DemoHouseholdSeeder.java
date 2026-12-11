@@ -40,14 +40,17 @@ class DemoHouseholdSeeder implements ApplicationRunner {
                      String difficulty, List<Integer> participants, Integer currentResponsible, boolean pendingNow) {
     }
 
-    private static final Set<String> ALL_PERMISSIONS = Set.of("MANAGE_CHORES", "CONFIRM_COMPLETIONS",
+    private static final String CONFIRM_COMPLETIONS = "CONFIRM_COMPLETIONS";
+    private static final String MEDIUM = "MEDIUM";
+
+    private static final Set<String> ALL_PERMISSIONS = Set.of("MANAGE_CHORES", CONFIRM_COMPLETIONS,
             "ASSIGN_PARTICIPANTS", "INVITE_MEMBERS", "MANAGE_MEMBERS");
 
     static final List<DemoUser> USERS = List.of(
             user(1, "Олена Коваль", "demo.olena@orchestrate.test", ALL_PERMISSIONS),
             user(2, "Андрій Мельник", "demo.andrii@orchestrate.test",
-                    Set.of("MANAGE_CHORES", "CONFIRM_COMPLETIONS", "ASSIGN_PARTICIPANTS")),
-            user(3, "Ірина Шевчук", "demo.iryna@orchestrate.test", Set.of("CONFIRM_COMPLETIONS")),
+                    Set.of("MANAGE_CHORES", CONFIRM_COMPLETIONS, "ASSIGN_PARTICIPANTS")),
+            user(3, "Ірина Шевчук", "demo.iryna@orchestrate.test", Set.of(CONFIRM_COMPLETIONS)),
             user(4, "Тарас Бондаренко", "demo.taras@orchestrate.test", Set.of()),
             user(5, "Марія Ткаченко", "demo.mariia@orchestrate.test", Set.of("INVITE_MEMBERS")),
             user(6, "Богдан Кравчук", "demo.bohdan@orchestrate.test", Set.of()),
@@ -61,11 +64,11 @@ class DemoHouseholdSeeder implements ApplicationRunner {
                     "EASY", List.of(0, 3, 5, 7), 0, false),
             new DemoChore("Прибрати ванну кімнату", "Раковина, ванна, дзеркало, підлога", 7, true, "HARD",
                     List.of(0, 1, 2, 4), 0, true),
-            new DemoChore("Пропилососити вітальню", "Килим, диван і під столом", 4, true, "MEDIUM",
+            new DemoChore("Пропилососити вітальню", "Килим, диван і під столом", 4, true, MEDIUM,
                     List.of(1, 3, 4, 6), 3, true),
-            new DemoChore("Помити підлогу на кухні", "Мокре прибирання з засобом", 5, true, "MEDIUM",
+            new DemoChore("Помити підлогу на кухні", "Мокре прибирання з засобом", 5, true, MEDIUM,
                     List.of(0, 2, 5, 6), 2, false),
-            new DemoChore("Купити продукти", "За спільним списком у нотатках", 3, false, "MEDIUM",
+            new DemoChore("Купити продукти", "За спільним списком у нотатках", 3, false, MEDIUM,
                     List.of(1, 2, 3, 4, 5), null, false),
             new DemoChore("Полити рослини", "Монстера і фікус — помірно, кактуси — раз на місяць", 3, false,
                     "EASY", List.of(4, 6, 7), null, false),
@@ -75,9 +78,9 @@ class DemoHouseholdSeeder implements ApplicationRunner {
                     List.of(2, 3, 6, 7), 3, false),
             new DemoChore("Помити вікна", "Зсередини і зовні, разом з підвіконнями", 45, true, "HARD",
                     List.of(0, 1, 4), 0, false),
-            new DemoChore("Розібрати пральню", "Розвішати й скласти чисту білизну", 2, false, "MEDIUM",
+            new DemoChore("Розібрати пральню", "Розвішати й скласти чисту білизну", 2, false, MEDIUM,
                     List.of(0, 2, 4, 6), null, false),
-            new DemoChore("Почистити плиту", "Конфорки, ручки й витяжка", 10, true, "MEDIUM",
+            new DemoChore("Почистити плиту", "Конфорки, ручки й витяжка", 10, true, MEDIUM,
                     List.of(1, 5, 6, 7), 5, true));
 
     private static final List<String> REJECTION_COMMENTS = List.of(
@@ -189,7 +192,7 @@ class DemoHouseholdSeeder implements ApplicationRunner {
         }
 
         List<UUID> confirmers = USERS.stream()
-                .filter(user -> user.permissions().contains("CONFIRM_COMPLETIONS"))
+                .filter(user -> user.permissions().contains(CONFIRM_COMPLETIONS))
                 .map(DemoUser::id)
                 .toList();
         int inserted = 0;
