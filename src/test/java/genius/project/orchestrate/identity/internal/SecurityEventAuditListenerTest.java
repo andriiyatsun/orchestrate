@@ -13,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.authorization.event.AuthorizationDeniedEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -74,6 +75,8 @@ class SecurityEventAuditListenerTest {
         assertThat(entry.action()).isEqualTo(SecurityEventAuditListener.ACCESS_DENIED);
         assertThat(entry.userId()).isEqualTo(USER_ID);
         assertThat(entry.methodName()).isEqualTo("GET /api/v1/users");
+        assertThat(entry.success()).isFalse();
+        assertThat(entry.errorType()).isEqualTo(AuthorizationDeniedException.class.getName());
     }
 
     @Test

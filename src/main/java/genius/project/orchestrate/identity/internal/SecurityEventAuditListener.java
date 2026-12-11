@@ -9,6 +9,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.authorization.event.AuthorizationDeniedEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -58,9 +59,10 @@ class SecurityEventAuditListener {
                 || !authentication.isAuthenticated()) {
             return;
         }
+        // Невдалий запис журналу потребує типу помилки (обмеження chk_audit_log_outcome).
         auditLogService.record(new AuditRecord(
                 userIdOf(authentication), ACCESS_DENIED, targetOf(event.getObject()), null, null,
-                false, null, null, clock.instant(), 0));
+                false, AuthorizationDeniedException.class.getName(), null, clock.instant(), 0));
     }
 
     private static UUID userIdOf(Authentication authentication) {
